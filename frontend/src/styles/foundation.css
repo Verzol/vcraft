@@ -1,0 +1,100 @@
+/*
+ * vCraft design tokens — "Mây tre đan Phú Vinh". Source of truth: docs/design/design-system.md.
+ * Names below are vCraft's own; src/styles/arc-theme.css maps Arc UI's tokens onto them,
+ * so Arc components and our own markup always share one palette.
+ *
+ * Palette "Nứa" (2026-11-29), 60 / 30 / 10:
+ *   giấy nứa    #F2F3E8  pale dried-nứa paper — 60 %: page canvas
+ *   lá tre non  #CFE0C3  young bamboo leaf — 30 %: large blocks (story band, tinted sections)
+ *   lá sen      #1A6840  lotus-leaf green (荷叶绿) — 10 %: primary actions, links, text accents
+ *   xanh trúc   #1BA784  bamboo green (竹绿) — small decorative accents only
+ *   mực lá      #1A3B2E  ink green (墨绿) — main text
+ * Rattan colours (honey, straw, shade) stay: they describe the material in drawings and swatches.
+ */
+
+:root {
+  /* Surfaces — 60 %: dried-nứa paper */
+  --bg-canvas: #f2f3e8;
+  --bg-surface: #fbfbf5;
+  --bg-subtle: #e4e9d6;
+  --bg-hover: #dae1c9;
+  --bg-warm-tint: #f6f7ee;
+
+  /* Actions & identity — 10 %: lotus-leaf green; dried-nứa olive for the craft accent */
+  --ink-primary: #1a3b2e;
+  --cta-bg: #1a6840;
+  --cta-hover: #145332;
+  --cta-fg: #fbfbf5;
+  --brand-bamboo: #1a6840;
+  --brand-bamboo-strong: #145332;
+  --brand-bamboo-soft: #e1eedc;
+  --brand-rattan: #7a6a1e;
+  --brand-rattan-soft: #eeedd6;
+  --accent-jade: #1ba784; /* 竹绿 — decorative accents (strip, markers), not for text */
+  --accent-terracotta: #b85634;
+  --accent-terracotta-soft: #fbede8;
+
+  /* The weave (decorative colours only — contrast is not guaranteed for text) */
+  --rattan-honey: #d2a266;
+  --rattan-straw: #e9d3a8;
+  --rattan-shade: #a26c33;
+
+  /* Text & borders — softened hairlines so surfaces carry hierarchy */
+  --text-primary: #1a3b2e;
+  --text-secondary: #4a5e52;
+  --text-muted: #5f6e62;
+  --border: #dee2cf;
+  --border-subtle: #e9ecdd;
+  --border-strong: #c8cfb4;
+
+  /* Business status (WCAG AA on their own background) */
+  --status-success-fg: #1f6442;
+  --status-success-bg: #edf6f0;
+  --status-success-border: #cbe6d5;
+  --status-warning-fg: #8f520b;
+  --status-warning-bg: #fdf5e6;
+  --status-warning-border: #f0d6a3;
+  --status-danger-fg: #b42318;
+  --status-danger-bg: #fef1f0;
+  --status-danger-border: #f6c8c4;
+  --status-info-fg: #1e4e8c;
+  --status-info-bg: #eff5fc;
+  --status-info-border: #c7dcf5;
+  --status-neutral-fg: #4a5e52;
+  --status-neutral-bg: #e9ecdd;
+  --status-neutral-border: #d6dcc6;
+
+  /* Shape — soft organic curves like a hand-curved rattan rim */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 18px;
+  --radius-lg: 24px;
+  --radius-pill: 9999px;
+
+  /* Elevation — ink-green tinted shadows, never harsh grey */
+  --shadow-xs: 0 1px 3px rgba(26, 59, 46, 0.05);
+  --shadow-sm: 0 4px 16px -4px rgba(26, 59, 46, 0.08), 0 1px 3px rgba(26, 59, 46, 0.04);
+  --shadow-md: 0 16px 36px -10px rgba(26, 59, 46, 0.14), 0 4px 10px -2px rgba(26, 59, 46, 0.05);
+  --shadow-cta: 0 8px 22px -6px rgba(26, 104, 64, 0.28);
+
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Page width for storefront containers (Tailwind: max-w-[var(--page-max)]). One place to tune. */
+  --page-max: 1360px;
+
+  /* Band — 30 %: the one large young-bamboo block per page (craft story, batch log). Light, not dark. */
+  --band-bg: #cfe0c3;
+  --band-fg: #1a3b2e;
+  --band-muted: #3f5a47;
+  --band-rule: #b3c9a5;
+  --band-accent: #1a6840;
+
+  /*
+   * Refined modern craft motifs (replaces the old heavy 3D checkerboard weave):
+   * - `--nan-rim-wave`: whisper-soft interlaced monoline double-wave (bamboo + champagne)
+   * - `--nan-weave`: clean tone-on-tone diagonal silk-rattan accent for compact indicators
+   */
+  --nan-rim-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='6' viewBox='0 0 32 6' fill='none'%3E%3Cpath d='M0 3Q8 0.7 16 3T32 3' stroke='%231A6840' stroke-opacity='0.22' stroke-width='1.1'/%3E%3Cpath d='M0 3Q8 5.3 16 3T32 3' stroke='%231BA784' stroke-opacity='0.34' stroke-width='1.1'/%3E%3C/svg%3E");
+  --nan-weave: linear-gradient(90deg, #1a6840 0%, #1ba784 55%, #9fd3b8 100%);
+}
+

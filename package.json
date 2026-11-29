@@ -1,0 +1,33 @@
+{
+  "name": "vcraft",
+  "version": "0.1.0",
+  "private": true,
+  "description": "vCraft monorepo helpers — infra, setup and dev scripts. Apps live in backend/ and frontend/.",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "doctor": "node scripts/doctor.mjs",
+    "dev": "concurrently -k -n api,web -c blue,magenta \"npm --prefix backend run start:dev\" \"npm --prefix frontend run dev\"",
+    "dev:api": "npm --prefix backend run start:dev",
+    "dev:web": "npm --prefix frontend run dev",
+    "infra:up": "docker compose up -d --wait postgres minio && docker compose run --rm minio-init",
+    "infra:down": "docker compose down",
+    "infra:logs": "docker compose logs -f --tail=100",
+    "infra:destroy": "docker compose down -v",
+    "db:generate": "npm --prefix backend run db:generate",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "db:deploy": "npm --prefix backend run db:deploy",
+    "db:seed": "npm --prefix backend run db:seed",
+    "db:reset": "npm --prefix backend run db:reset",
+    "db:studio": "npm --prefix backend run db:studio",
+    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
+    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
+    "test": "npm --prefix backend test",
+    "check": "npm run lint && npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

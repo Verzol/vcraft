@@ -1,0 +1,10 @@
+# Normalise line endings so Windows, macOS and Linux members produce identical diffs,
+# and shell scripts mounted into Linux containers never get CRLF.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary

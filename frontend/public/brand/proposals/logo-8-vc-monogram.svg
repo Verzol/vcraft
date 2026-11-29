@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="m8-c" x1="52" y1="12" x2="22" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7BF7B"/>
+      <stop offset="55%" stop-color="#C88842"/>
+      <stop offset="100%" stop-color="#B85634"/>
+    </linearGradient>
+    <linearGradient id="m8-v" x1="10" y1="16" x2="40" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#376F52"/>
+      <stop offset="100%" stop-color="#1E4435"/>
+    </linearGradient>
+  </defs>
+  <!-- Interlocking 'C' (Craft / Basket Rim) open loop -->
+  <path
+    d="M50.5 21.5C47.2 15.2 40.6 11 33 11C21.9 11 13 19.9 13 31C13 42.1 21.9 51 33 51C41 51 47.9 46.4 51.1 39.6"
+    stroke="url(#m8-c)"
+    stroke-width="8.5"
+    stroke-linecap="round"
+  />
+  <!-- Clean gap halo where 'V' weaves OVER the 'C' -->
+  <path
+    d="M11 22.5L26.2 45.5C27.5 47.5 30.4 47.5 31.7 45.5L46.5 22.5"
+    stroke="#F8F6F2"
+    stroke-opacity="0.85"
+    stroke-width="12.5"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Interlocking 'v' (vCraft) weaving dynamically through the C -->
+  <path
+    d="M11.5 22.5L26.2 45.2C27.5 47.2 30.4 47.2 31.7 45.2L46.2 22.5"
+    stroke="url(#m8-v)"
+    stroke-width="7.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Organic bamboo leaf tip finishing the C -->
+  <path
+    d="M47 17.5C51.5 16 55.2 17.8 55.8 22.2C51.2 23.2 47.6 21.4 47 17.5Z"
+    fill="#2D5A43"
+  />
+</svg>

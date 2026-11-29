@@ -1,0 +1,72 @@
+/*
+ * Arc UI → vCraft theme bridge.
+ * Arc components (src/components/arc/*) read only Arc's semantic tokens. We load Arc's
+ * foundation.css first, then this file overrides every role with vCraft's palette, so
+ * re-installing or updating an Arc component never needs a colour edit.
+ * Tokens with the same name in both systems (--border, --border-strong, --text-secondary,
+ * --text-muted) are defined once in foundation.css.
+ */
+
+:root {
+  /* Surfaces & text */
+  --background: var(--bg-canvas);
+  --surface: var(--bg-surface);
+  --surface-raised: var(--bg-surface);
+  --surface-muted: var(--bg-subtle);
+  --foreground: var(--text-primary);
+
+  /* Accent = old bamboo: selection, focus, links, switches, checkboxes */
+  --accent: var(--brand-bamboo);
+  --accent-strong: var(--brand-bamboo-strong);
+  --accent-subtle: color-mix(in oklab, var(--brand-bamboo) 12%, transparent);
+  --accent-foreground: #ffffff;
+  --control-on: var(--brand-bamboo);
+  --control-glyph: #ffffff;
+  --control-track: #d3dac4;
+  --control-track-hover: #c6cfb5;
+  --control-fill: var(--brand-bamboo);
+  --focus-outline: color-mix(in oklab, var(--brand-bamboo) 70%, transparent);
+
+  /* Status roles and the categorical palette, retuned from Arc's cool pastels to village tones */
+  --success: var(--status-success-fg);
+  --warning: var(--status-warning-fg);
+  --danger: var(--status-danger-fg);
+  --info: var(--status-info-fg);
+  --tone-green: var(--brand-bamboo);
+  --tone-amber: var(--brand-rattan);
+  --tone-teal: #2f6b68;
+  --tone-sky: var(--status-info-fg);
+  --tone-rose: #a2353a;
+  --tone-violet: #5b4a8a;
+  --tone-orchid: #8a3f72;
+
+  /* Chart series: bamboo, rattan, honey, smoke */
+  --series-1: var(--brand-bamboo);
+  --series-2: var(--brand-rattan);
+  --series-3: #c99556;
+  --series-4: #4a5e52;
+
+  /* Arc's lavender→peach gradient becomes sun-dried strip → honey rattan */
+  --arc-gradient-from: #e1eedc;
+  --arc-gradient-to: #cfe0c3;
+  --arc-gradient: linear-gradient(100deg, var(--arc-gradient-from), var(--arc-gradient-to));
+  --arc-gradient-foreground: var(--text-primary);
+  --arc-gradient-soft: linear-gradient(135deg, #f6f7ee, #e9efdf);
+  --arc-gradient-line: linear-gradient(100deg, #e0c592, #c99556);
+  --arc-gradient-ink: linear-gradient(100deg, var(--brand-rattan), #6b4022);
+
+  /* Shape & elevation */
+  --radius-control: var(--radius-sm);
+  --radius-panel: var(--radius-md);
+  --radius-surface: var(--radius-lg);
+  --shadow-resting: var(--shadow-xs);
+  --shadow-raised: var(--shadow-sm);
+  --shadow-floating: var(--shadow-md);
+
+  /* Type: Plus Jakarta Sans across display & body (loaded in app/layout.tsx) */
+  --font-display: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-body: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --tracking-display: -0.02em;
+}
+

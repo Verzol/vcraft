@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg-v2" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#33654B"/>
+      <stop offset="100%" stop-color="#1E4134"/>
+    </linearGradient>
+    <radialGradient id="glow-v2" cx="50%" cy="54%" r="36%">
+      <stop offset="0%" stop-color="#F7E6C2" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#F7E6C2" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#bg-v2)"/>
+  <circle cx="32" cy="35" r="21" fill="url(#glow-v2)"/>
+  <!-- Hanging cord & top bamboo cap -->
+  <path d="M32 10V17" stroke="#E9D3A8" stroke-width="2.4" stroke-linecap="round"/>
+  <rect x="24" y="16.5" width="16" height="4" rx="2" fill="#E9D3A8"/>
+  <!-- Outer woven lantern silhouette -->
+  <path
+    d="M25 20.5C16.5 25.5 15.5 39.5 23.5 47.5H40.5C48.5 39.5 47.5 25.5 39 20.5"
+    stroke="#F4E3C1"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Inner curved rattan ribs -->
+  <path
+    d="M28.5 20.5C23.5 27.5 23.5 39.5 27.5 47.5"
+    stroke="#D9AE6C"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+  <path
+    d="M35.5 20.5C40.5 27.5 40.5 39.5 36.5 47.5"
+    stroke="#D9AE6C"
+    stroke-width="2.4"
+    stroke-linecap="round"
+  />
+  <path d="M32 20.5V47.5" stroke="#E9D3A8" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Horizontal woven bands -->
+  <path d="M18.2 31.5C26 33.8 38 33.8 45.8 31.5" stroke="#E9D3A8" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M19.5 40.5C26.8 42.4 37.2 42.4 44.5 40.5" stroke="#D9AE6C" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Bottom rim -->
+  <rect x="22" y="47.5" width="20" height="4" rx="2" fill="#D2A266"/>
+</svg>

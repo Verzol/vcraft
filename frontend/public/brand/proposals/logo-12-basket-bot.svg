@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="bot-basket" x1="22" y1="30" x2="98" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F6E3B8"/>
+      <stop offset="100%" stop-color="#C88A3E"/>
+    </linearGradient>
+    <linearGradient id="bot-rim" x1="16" y1="28" x2="104" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E7BA73"/>
+      <stop offset="100%" stop-color="#AE702B"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Cute bamboo-leaf V antenna on top -->
+  <path d="M60 30V20" stroke="#2D5A43" stroke-width="4" stroke-linecap="round"/>
+  <path d="M60 22C50 9 36 10 34 19C43 25 53 25 60 22Z" fill="#397355"/>
+  <path d="M60 22C70 9 84 10 86 19C77 25 67 25 60 22Z" fill="#25503C"/>
+
+  <!-- Side woven rattan handles (like cute bot headphones/ears) -->
+  <path d="M23 56C11 56 11 76 23 76" stroke="#C3843A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M97 56C109 56 109 76 97 76" stroke="#C3843A" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Little stubby bamboo feet -->
+  <rect x="39" y="99" width="12" height="9" rx="4.5" fill="#2D5A43"/>
+  <rect x="69" y="99" width="12" height="9" rx="4.5" fill="#2D5A43"/>
+
+  <!-- Rounded woven basket body -->
+  <rect x="20" y="30" width="80" height="73" rx="28" fill="url(#bot-basket)"/>
+
+  <!-- Tactile plain-weave pattern along lower basket -->
+  <path d="M26 89H94" stroke="#A66B28" stroke-opacity="0.32" stroke-width="2.5" stroke-dasharray="9 6" stroke-linecap="round"/>
+  <path d="M32 96H88" stroke="#A66B28" stroke-opacity="0.28" stroke-width="2.5" stroke-dasharray="7 7" stroke-linecap="round"/>
+
+  <!-- Thick braided basket rim (cap vanh) -->
+  <rect x="16" y="28" width="88" height="14" rx="7" fill="url(#bot-rim)"/>
+  <path d="M26 31L32 39M42 31L48 39M58 31L64 39M74 31L80 39M90 31L96 39" stroke="#FFF4DC" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Cozy dark-espresso bot face screen inside basket -->
+  <rect x="28" y="47" width="64" height="36" rx="18" fill="#2B2119"/>
+
+  <!-- Glowing cream-gold happy eyes + sparkles -->
+  <circle cx="45" cy="63" r="6.2" fill="#FFFDF8"/>
+  <circle cx="43" cy="61" r="2" fill="#F2C879"/>
+  <circle cx="75" cy="63" r="6.2" fill="#FFFDF8"/>
+  <circle cx="73" cy="61" r="2" fill="#F2C879"/>
+
+  <!-- Warm terracotta blush dots & sweet smile -->
+  <circle cx="36.5" cy="70" r="3.6" fill="#E27352" fill-opacity="0.8"/>
+  <circle cx="83.5" cy="70" r="3.6" fill="#E27352" fill-opacity="0.8"/>
+  <path d="M54.5 67.5Q60 72.5 65.5 67.5" stroke="#F6E3B8" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+</svg>

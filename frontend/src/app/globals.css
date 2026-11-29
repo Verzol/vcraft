@@ -1,0 +1,91 @@
+@import 'tailwindcss';
+/* Order matters: Arc's defaults, then vCraft tokens, then the bridge that points Arc at vCraft. */
+@import '../components/arc/foundation.css';
+@import '../styles/foundation.css';
+@import '../styles/arc-theme.css';
+@import '../styles/weave.css';
+
+@theme inline {
+  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: var(--tracking-display);
+    text-wrap: balance;
+  }
+
+  /*
+   * Everything clickable shows the hand cursor. Tailwind v4's preflight resets <button> to the
+   * default arrow, and custom controls (role="button", tabs, menu items, options) never had it.
+   */
+  a[href],
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='menuitem']:not([aria-disabled='true']),
+  [role='menuitemradio'],
+  [role='menuitemcheckbox'],
+  [role='option']:not([aria-disabled='true']),
+  [role='switch'],
+  [role='checkbox'],
+  [role='radio'],
+  select,
+  summary,
+  label:has(input:not(:disabled)),
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  input[type='file']:not(:disabled),
+  input[type='range']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :is(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], select, input):is(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--rattan-honey) 45%, transparent);
+  }
+
+  code,
+  .font-mono-code {
+    font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: var(--tracking-display);
+}
+
+/* Prices: display face with tabular figures so columns of VND line up. */
+.price-tabular {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Toasts (Arc toast-stack, top-right) hang 12px under the sticky header of each shell. */
+:root {
+  --toast-top: 76px; /* portals: 64px top bar */
+}
+:root:has([data-shell='storefront']) {
+  --toast-top: 120px; /* announcement bar + 68px header + woven rim */
+}

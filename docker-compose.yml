@@ -1,0 +1,71 @@
+# Local infrastructure for vCraft: PostgreSQL 16 + MinIO (S3-compatible, stands in for GCS).
+# The apps (backend, frontend) run on the host with `npm run dev` for fast hot reload.
+#
+# Values come from the root `.env` (copy `.env.example`); every variable has a safe default.
+# Images are pinned by multi-arch digest so all members (Windows, macOS Intel/ARM, Linux)
+# run exactly the same build. To upgrade: pull the new tag, copy its digest here, open a PR.
+name: vcraft
+
+services:
+  postgres:
+    image: postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    restart: unless-stopped
+    # Keep the DB in UTC like Cloud SQL; the app converts to Asia/Ho_Chi_Minh.
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-vcraft}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vcraft_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-vcraft}
+    ports:
+      # Bound to localhost only: never expose the dev DB to the LAN.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - vcraft_pg_data:/var/lib/postgresql/data
+      # Convenience only; the Prisma migrations own the extensions (Cloud SQL runs no init scripts).
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  minio:
+    image: cgr.dev/chainguard/minio@sha256:b288eaa709ba2f799a39e9a8ceda71a08fabf90109b12c90badba9afff29485c
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vcraft_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vcraft_minio_password}
+    ports:
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - vcraft_minio_data:/data
+
+  # One-shot job: creates the buckets and makes the public one anonymously readable,
+  # mirroring the two GCS buckets used in production. Safe to re-run.
+  minio-init:
+    image: cgr.dev/chainguard/minio-client@sha256:7b25821631cc4df8379aea8965a4d9e0e228879b0100a12c071b7d3e09ffebe4
+    depends_on:
+      - minio
+    restart: "no"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-vcraft_minio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-vcraft_minio_password}
+      PUBLIC_BUCKET: ${MINIO_PUBLIC_BUCKET:-vcraft-public}
+      PRIVATE_BUCKET: ${MINIO_PRIVATE_BUCKET:-vcraft-private}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for i in $$(seq 1 30); do
+          mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1 && break
+          sleep 1
+        done
+        mc mb --ignore-existing "local/$$PUBLIC_BUCKET" "local/$$PRIVATE_BUCKET"
+        mc anonymous set download "local/$$PUBLIC_BUCKET"
+        echo "MinIO buckets ready: $$PUBLIC_BUCKET (public read), $$PRIVATE_BUCKET (private)"
+
+volumes:
+  vcraft_pg_data:
+  vcraft_minio_data:

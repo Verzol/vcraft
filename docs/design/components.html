@@ -1,0 +1,1099 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>vCraft · Hệ thống component “Mây tre đan”</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* ==========================================================================
+   vCraft component system — standalone reference.
+   Tokens copied from frontend/src/styles/foundation.css (source of truth: docs/design/design-system.md).
+   The live, React version of every component is at http://localhost:3000/dev/ui (dev only).
+   When a token or component changes in the app, update this file in the same PR.
+   ========================================================================== */
+:root {
+  --bg-canvas:#f2f3e8; --bg-surface:#fbfbf5; --bg-subtle:#e4e9d6; --bg-hover:#dae1c9; --bg-warm-tint:#f6f7ee;
+  --ink-primary:#1a3b2e; --cta-bg:#1a6840; --cta-hover:#145332; --cta-fg:#fbfbf5;
+  --brand-bamboo:#1a6840; --brand-bamboo-strong:#145332; --brand-bamboo-soft:#e1eedc;
+  --brand-rattan:#7a6a1e; --brand-rattan-soft:#eeedd6;
+  --accent-terracotta:#b85634; --accent-terracotta-soft:#fbede8;
+  --rattan-honey:#d2a266; --rattan-straw:#e9d3a8; --rattan-shade:#a26c33;
+  --text-primary:#1a3b2e; --text-secondary:#4a5e52; --text-muted:#5f6e62;
+  --border:#dee2cf; --border-subtle:#e9ecdd; --border-strong:#c8cfb4;
+  --status-success-fg:#1f6442; --status-success-bg:#edf6f0; --status-success-border:#cbe6d5;
+  --status-warning-fg:#8f520b; --status-warning-bg:#fdf5e6; --status-warning-border:#f0d6a3;
+  --status-danger-fg:#b42318; --status-danger-bg:#fef1f0; --status-danger-border:#f6c8c4;
+  --status-info-fg:#1e4e8c; --status-info-bg:#eff5fc; --status-info-border:#c7dcf5;
+  --status-neutral-fg:#4a5e52; --status-neutral-bg:#e9ecdd; --status-neutral-border:#d6dcc6;
+  --radius-xs:8px; --radius-sm:12px; --radius-md:18px; --radius-lg:24px; --radius-pill:9999px;
+  --shadow-xs:0 1px 3px rgba(26, 59, 46, 0.05);
+  --shadow-sm:0 4px 16px -4px rgba(26, 59, 46, 0.08), 0 1px 3px rgba(26, 59, 46, 0.04);
+  --shadow-md:0 16px 36px -10px rgba(26, 59, 46, 0.14), 0 4px 10px -2px rgba(26, 59, 46, 0.05);
+  --shadow-cta:0 8px 22px -6px rgba(26, 104, 64, 0.28);
+  --ease-calm:cubic-bezier(0.22, 1, 0.36, 1);
+  --band-bg:#cfe0c3; --band-fg:#1a3b2e; --band-muted:#3f5a47; --band-rule:#b3c9a5;
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --nan-rim-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='6' viewBox='0 0 32 6' fill='none'%3E%3Cpath d='M0 3Q8 0.7 16 3T32 3' stroke='%231A6840' stroke-opacity='0.22' stroke-width='1.1'/%3E%3Cpath d='M0 3Q8 5.3 16 3T32 3' stroke='%231BA784' stroke-opacity='0.34' stroke-width='1.1'/%3E%3C/svg%3E");
+  --accent-jade: #1ba784;
+  --band-accent: #1a6840;
+  --nan-weave:linear-gradient(90deg, #1a6840 0%, #1ba784 55%, #9fd3b8 100%);
+}
+
+/* ---------- base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font: 400 15px/1.6 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.2; margin: 0; }
+p { margin: 0; }
+a { color: var(--brand-bamboo); }
+code, .mono { font-family: var(--font-mono); font-size: .86em; }
+button, [role="menuitem"], [role="tab"], label, summary, a { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 2px solid var(--brand-bamboo); outline-offset: 2px; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- layout ---------- */
+.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1360px; margin: 0 auto; }
+.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 28px 16px 28px 24px; border-right: 1px solid var(--border); }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+.mascot-svg { width: 40px; height: 40px; flex: none; display: block; }
+.brand b { display: block; font: 700 17px/1.1 var(--font-display); }
+.brand small { color: var(--brand-rattan); font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.toc nav a { position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: var(--radius-xs); color: var(--text-secondary); font-size: 14px; text-decoration: none; }
+.toc nav a:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.toc nav a[aria-current="true"] { color: var(--text-primary); font-weight: 600; }
+.toc nav a[aria-current="true"]::before { content: ""; position: absolute; left: 2px; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: linear-gradient(180deg, var(--brand-bamboo), var(--rattan-honey)); }
+.toc .group { margin: 16px 0 4px 14px; color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+main { min-width: 0; padding: 36px 44px 96px; }
+.hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.hero h1 { font-size: 34px; font-weight: 700; }
+.hero p { max-width: 720px; margin-top: 8px; color: var(--text-secondary); font-size: 16px; }
+.nan-rim { height: 6px; margin: 24px 0 8px; background: var(--nan-rim-wave) 0 0 / 32px 6px repeat-x; border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
+section.doc { padding-top: 48px; }
+section.doc > h2 { font-size: 22px; font-weight: 600; }
+section.doc > .lead { max-width: 760px; margin-top: 6px; color: var(--text-secondary); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; color: var(--text-muted); font-size: 13px; }
+.meta code { color: var(--text-secondary); }
+.stage { margin-top: 18px; padding: 24px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); }
+.stage.canvas { background: var(--bg-canvas); }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.grid2 { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.grid3 { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.rules { margin: 14px 0 0; padding-left: 20px; color: var(--text-secondary); font-size: 14px; }
+.rules li + li { margin-top: 3px; }
+.rules b { color: var(--text-primary); font-weight: 600; }
+.label-sm { color: var(--text-muted); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.spec { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin-top: 14px; font-size: 13.5px; }
+.spec dt { color: var(--text-muted); }
+.spec dd { margin: 0; }
+
+/* ---------- foundations ---------- */
+.swatch { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-surface); }
+.swatch .chip { height: 64px; border-bottom: 1px solid var(--border); }
+.swatch .body { padding: 10px 12px; font-size: 13px; }
+.swatch .body b { display: block; font-size: 14px; }
+.swatch .body .mono { color: var(--text-muted); font-size: 11.5px; }
+.type-row { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+.type-row:last-child { border-bottom: 0; }
+.type-row .mono { color: var(--text-muted); font-size: 12px; }
+.radius-demo { display: grid; place-items: center; width: 96px; height: 72px; border: 1px solid var(--border-strong); background: var(--bg-subtle); font-size: 12px; color: var(--text-secondary); }
+.shadow-demo { display: grid; place-items: center; width: 150px; height: 84px; border-radius: var(--radius-md); background: var(--bg-surface); font-size: 12px; color: var(--text-secondary); }
+.nan-strip { display: inline-block; width: 20px; height: 3px; border-radius: 999px; background: linear-gradient(90deg, var(--brand-bamboo), var(--rattan-honey)); }
+.band { padding: 28px; border-radius: var(--radius-lg); background: var(--band-bg); color: var(--band-fg); }
+.band p { color: var(--band-muted); }
+
+/* ---------- buttons ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px; border: 1px solid transparent; border-radius: var(--radius-pill); font: 500 14.5px/1 var(--font-body); white-space: nowrap; transition: background-color .15s var(--ease-calm), box-shadow .15s, transform .1s; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--cta-bg); color: var(--cta-fg); box-shadow: var(--shadow-cta); }
+.btn-primary:hover { background: var(--cta-hover); }
+.btn-secondary { border-color: var(--border); background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+.btn-secondary:hover { background: var(--bg-subtle); }
+.btn-ghost { background: transparent; color: var(--text-primary); }
+.btn-ghost:hover { background: var(--bg-subtle); }
+.btn-danger { border-color: var(--status-danger-border); background: var(--bg-surface); color: var(--status-danger-fg); }
+.btn-danger:hover { background: var(--status-danger-bg); }
+.btn-sm { height: 36px; padding: 0 14px; font-size: 13.5px; }
+.btn[disabled] { opacity: .55; box-shadow: none; }
+.spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.icon-btn { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius-pill); background: var(--bg-subtle); color: var(--text-primary); transition: background-color .15s; }
+.icon-btn:hover, .icon-btn[aria-expanded="true"] { background: var(--bg-hover); color: var(--brand-bamboo); }
+.count { position: absolute; top: 3px; right: 3px; min-width: 18px; height: 18px; padding: 0 5px; border: 2px solid var(--bg-canvas); border-radius: 999px; background: var(--brand-rattan); color: #fff; font: 700 10.5px/14px var(--font-body); text-align: center; }
+
+/* ---------- badges ---------- */
+.badge { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.b-success { border-color: var(--status-success-border); background: var(--status-success-bg); color: var(--status-success-fg); }
+.b-warning { border-color: var(--status-warning-border); background: var(--status-warning-bg); color: var(--status-warning-fg); }
+.b-danger { border-color: var(--status-danger-border); background: var(--status-danger-bg); color: var(--status-danger-fg); }
+.b-info { border-color: var(--status-info-border); background: var(--status-info-bg); color: var(--status-info-fg); }
+.b-neutral { border-color: var(--status-neutral-border); background: var(--status-neutral-bg); color: var(--status-neutral-fg); }
+.b-amber { background: var(--brand-rattan-soft); color: var(--brand-rattan); }
+.b-amber-outline { border-color: color-mix(in oklab, var(--rattan-honey) 70%, transparent); background: var(--bg-surface); color: var(--brand-rattan); }
+
+/* ---------- forms ---------- */
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 14px; font-weight: 500; }
+.field small { color: var(--text-muted); font-size: 12.5px; }
+.field small.err { color: var(--status-danger-fg); }
+.input { width: 100%; height: 44px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font: 400 15px var(--font-body); transition: border-color .15s, box-shadow .15s; }
+textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
+.input:hover { border-color: color-mix(in oklab, var(--border-strong), var(--text-muted) 30%); }
+.input:focus { outline: none; border-color: var(--brand-bamboo); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand-bamboo) 18%, transparent); }
+.input[aria-invalid="true"] { border-color: var(--status-danger-fg); }
+.money { position: relative; }
+.money .input { padding-right: 36px; font-variant-numeric: tabular-nums; }
+.money em { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-style: normal; }
+.check { display: inline-flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.check input { width: 18px; height: 18px; accent-color: var(--brand-bamboo); }
+.switch { position: relative; width: 40px; height: 24px; border: 0; border-radius: 999px; background: #ddd5c8; transition: background-color .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .25s var(--ease-calm); }
+.switch[aria-checked="true"] { background: var(--brand-bamboo); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg-surface); color: var(--text-secondary); font: 500 13.5px var(--font-body); }
+.chip-btn[aria-pressed="true"] { border-color: var(--brand-bamboo); background: var(--brand-bamboo-soft); color: var(--brand-bamboo); }
+.seg { display: inline-flex; padding: 3px; border-radius: var(--radius-sm); background: var(--bg-subtle); }
+.seg button { height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: transparent; color: var(--text-secondary); font: 500 13.5px var(--font-body); }
+.seg button[aria-pressed="true"] { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+
+/* ---------- tabs ---------- */
+.tabs [role="tablist"] { display: flex; gap: 4px; border-bottom: 1px solid var(--border); }
+.tabs [role="tab"] { position: relative; height: 42px; padding: 0 14px; border: 0; background: none; color: var(--text-secondary); font: 500 14.5px var(--font-body); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text-primary); font-weight: 600; }
+.tabs [role="tab"][aria-selected="true"]::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px; border-radius: 999px; background: var(--nan-weave); }
+.tabs [role="tabpanel"] { padding-top: 14px; color: var(--text-secondary); font-size: 14.5px; }
+
+/* ---------- avatar ---------- */
+.avatar { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--rattan-straw); color: var(--band-bg); font: 700 15px/1 var(--font-display); outline: 1px solid color-mix(in oklab, var(--rattan-shade) 30%, transparent); outline-offset: -1px; }
+.avatar.md { width: 40px; height: 40px; font-size: 16px; }
+
+/* ---------- menus (look A · Gọn) ---------- */
+.anchor { position: relative; display: inline-block; }
+.menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-surface); box-shadow: var(--shadow-md); transform-origin: top right; opacity: 0; transform: scale(.96) translateY(-4px); pointer-events: none; transition: opacity .14s var(--ease-calm), transform .22s var(--ease-calm); }
+.menu.start { right: auto; left: 0; transform-origin: top left; }
+.anchor.open > .menu, .menu.pinned { opacity: 1; transform: none; pointer-events: auto; }
+.menu.pinned { position: relative; top: 0; display: inline-block; }
+.trigger-user { display: inline-flex; height: 44px; align-items: center; gap: 8px; padding: 3px 12px 3px 3px; border: 0; border-radius: 999px; background: transparent; color: var(--text-primary); font: 500 14.5px var(--font-body); transition: background-color .15s; }
+.trigger-user.only { padding-right: 3px; }
+.trigger-user:hover, .anchor.open > .trigger-user { background: var(--bg-subtle); }
+.anchor.open > .trigger-user .avatar { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--brand-bamboo); }
+.chev { width: 16px; height: 16px; color: var(--text-muted); transition: transform .25s var(--ease-calm); }
+.anchor.open > button .chev { transform: rotate(180deg); }
+.user-menu { width: 272px; }
+.um-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 10px; }
+.um-head .who { display: grid; min-width: 0; gap: 2px; }
+.um-head .name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.um-head .name { overflow: hidden; font: 600 15px/1.25 var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+.um-head .plan { height: 20px; padding: 0 7px; border: 1px solid color-mix(in oklab, var(--rattan-honey) 70%, transparent); border-radius: 999px; background: var(--bg-surface); color: var(--brand-rattan); font-size: 11.5px; font-weight: 500; line-height: 18px; }
+.um-head .email { overflow: hidden; color: var(--text-secondary); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.sep { height: 1px; margin: 4px -4px; background: var(--border-subtle); }
+.mi { display: flex; width: 100%; height: 40px; align-items: center; gap: 10px; padding: 0 8px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-primary); font: 400 14.5px var(--font-body); text-align: left; transition: background-color .12s; }
+.mi svg.i { color: var(--text-secondary); }
+.mi:hover, .mi:focus-visible { outline: none; background: var(--bg-subtle); }
+.mi:hover svg.i { color: var(--text-primary); }
+.mi[aria-current] { font-weight: 600; }
+.mi.danger:hover, .mi.danger:focus-visible { background: var(--status-danger-bg); color: var(--status-danger-fg); }
+.mi.danger:hover svg.i { color: var(--status-danger-fg); }
+.mi.destructive, .mi.destructive svg.i { color: var(--status-danger-fg); }
+.mi.destructive:hover { background: var(--status-danger-bg); }
+.mi .tick { margin-left: auto; color: var(--brand-bamboo); }
+.mi .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown { min-width: 13rem; padding: 6px; }
+.dropdown .mi { height: 38px; padding: 0 11px; }
+.dd-trigger { display: inline-flex; height: 40px; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: 500 14.5px var(--font-body); }
+.dd-trigger:hover, .anchor.open > .dd-trigger { border-color: var(--border-strong); background: var(--bg-subtle); }
+.dd-trigger svg.i { width: 16px; height: 16px; color: var(--text-secondary); }
+
+/* ---------- notification centre ---------- */
+.noti { width: 360px; max-height: 520px; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.noti-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px 8px; }
+.noti-head h3 { font-size: 15px; font-weight: 600; }
+.noti-head .new { margin-left: 8px; color: var(--brand-rattan); font-size: 12.5px; font-weight: 500; }
+.link-btn { display: inline-flex; align-items: center; gap: 4px; margin-right: -6px; padding: 4px 8px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--brand-bamboo); font: 500 12.5px var(--font-body); }
+.link-btn:hover { background: var(--bg-subtle); }
+.link-btn svg.i { width: 15px; height: 15px; }
+.noti-filters { display: flex; gap: 4px; padding: 0 16px 10px; border-bottom: 1px solid var(--border-subtle); }
+.noti-filters button { display: inline-flex; height: 28px; align-items: center; gap: 6px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--bg-subtle); color: var(--text-secondary); font: 400 12.5px var(--font-body); }
+.noti-filters button[aria-pressed="true"] { background: var(--cta-bg); color: var(--cta-fg); font-weight: 500; }
+.noti-filters .n { padding: 0 6px; border-radius: 999px; background: var(--bg-surface); color: var(--brand-rattan); font-size: 11px; font-weight: 600; line-height: 18px; }
+.noti-filters button[aria-pressed="true"] .n { background: rgba(255,255,255,.2); color: inherit; }
+.noti-list { flex: 1; min-height: 0; overflow-y: auto; }
+.noti-list h4 { position: sticky; top: 0; margin: 0; padding: 10px 16px 4px; background: color-mix(in oklab, var(--bg-surface) 95%, transparent); color: var(--text-muted); font: 600 11px var(--font-body); letter-spacing: .1em; text-transform: uppercase; }
+.noti-list ul { margin: 0; padding: 0 6px 4px; list-style: none; }
+.nrow { display: flex; gap: 10px; padding: 10px; border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+.nrow:hover { background: var(--bg-subtle); }
+.nrow svg.i { margin-top: 1px; }
+.nrow .t { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; line-height: 1.35; color: var(--text-secondary); font-weight: 500; }
+.nrow.unread .t { color: var(--text-primary); font-weight: 600; }
+.nrow .udot { width: 7px; height: 7px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--brand-rattan); }
+.nrow .b { display: -webkit-box; margin-top: 2px; overflow: hidden; color: var(--text-secondary); font-size: 13px; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.nrow .m { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 4px; color: var(--text-muted); font-size: 11.5px; }
+.nrow .m .area { font-weight: 600; }
+.nrow .m code { font-size: 11px; }
+.c-bamboo { color: var(--brand-bamboo); } .c-rattan { color: var(--brand-rattan); } .c-info { color: var(--status-info-fg); } .c-muted { color: var(--text-secondary); }
+.noti-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--border-subtle); color: var(--text-muted); font-size: 11px; }
+.noti-foot a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 500; text-decoration: none; }
+.noti-foot a svg.i { width: 15px; height: 15px; }
+
+/* ---------- feedback ---------- */
+.alert { display: flex; gap: 12px; padding: 14px 16px; border: 1px solid; border-radius: var(--radius-sm); font-size: 14px; }
+.alert b { display: block; margin-bottom: 2px; }
+.alert.info { border-color: var(--status-info-border); background: var(--status-info-bg); color: var(--status-info-fg); }
+.alert.warning { border-color: var(--status-warning-border); background: var(--status-warning-bg); color: var(--status-warning-fg); }
+.alert.danger { border-color: var(--status-danger-border); background: var(--status-danger-bg); color: var(--status-danger-fg); }
+.alert p { color: var(--text-secondary); }
+.toast-zone { position: fixed; top: 24px; right: 24px; z-index: 80; display: grid; gap: 10px; width: min(23.5rem, calc(100% - 32px)); }
+.toast { display: flex; align-items: center; gap: 12px; padding: 12px 10px 12px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-md); font-size: 14px; animation: drop .3s var(--ease-calm); }
+.toast .tile { display: grid; place-items: center; width: 34px; height: 34px; flex: none; align-self: flex-start; border-radius: 50%; }
+.toast .tile.ok { background: var(--brand-bamboo-soft); color: var(--brand-bamboo); }
+.toast .tile.err { background: var(--status-danger-bg); color: var(--status-danger-fg); }
+.toast .tile svg.i { width: 17px; height: 17px; stroke-width: 2; }
+.toast b { font-size: 14.5px; font-weight: 600; }
+.toast small { display: block; color: var(--text-secondary); font-size: 13.5px; }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- content ---------- */
+.card { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-xs); transition: box-shadow .2s, transform .2s var(--ease-calm); }
+.card:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+.card .img { position: relative; aspect-ratio: 4 / 3; background: linear-gradient(135deg, var(--rattan-straw), var(--rattan-honey)); }
+.card .img .badge { position: absolute; top: 10px; left: 10px; }
+.card .body { padding: 14px 16px 16px; }
+.card h3 { font-size: 16px; font-weight: 600; }
+.card .shop { margin-top: 2px; color: var(--text-muted); font-size: 13px; }
+.card .price { margin-top: 10px; font: 600 17px var(--font-body); font-variant-numeric: tabular-nums; }
+.empty { display: grid; justify-items: center; gap: 8px; padding: 36px 24px; text-align: center; }
+.empty .ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bg-subtle); color: var(--text-secondary); }
+.empty p { max-width: 300px; color: var(--text-secondary); font-size: 14px; }
+.skel { border-radius: 6px; background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--bg-hover) 50%, var(--bg-subtle) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.timeline { margin: 0; padding: 0; list-style: none; }
+.timeline li { position: relative; display: grid; grid-template-columns: 32px 1fr; gap: 12px; padding-bottom: 18px; }
+.timeline li:not(:last-child)::before { content: ""; position: absolute; left: 15px; top: 32px; bottom: 0; width: 2px; background: var(--border); }
+.timeline .node { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-subtle); color: var(--text-secondary); }
+.timeline .node.ok { background: var(--status-success-bg); color: var(--status-success-fg); }
+.timeline .node svg.i { width: 15px; height: 15px; }
+.timeline b { display: block; font-size: 14.5px; font-weight: 600; }
+.timeline small { color: var(--text-muted); font-size: 12.5px; }
+
+/* ---------- layout patterns & storefront filter/bot ---------- */
+.announce-bar { display: flex; align-items: center; justify-content: space-between; padding: 7px 16px; background: var(--brand-bamboo); color: #fffdf8; font-size: 12px; font-weight: 500; border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.mini-header { display: flex; align-items: center; gap: 14px; height: 64px; padding: 0 16px; background: var(--bg-canvas); }
+.mini-header nav { display: flex; gap: 6px; font-size: 13.5px; color: var(--text-secondary); }
+.mini-header nav span { padding: 6px 12px; border-radius: 999px; }
+.mini-header nav span:first-child { background: var(--brand-bamboo-soft); color: var(--brand-bamboo); font-weight: 600; }
+.mini-header .search { flex: 1; max-width: 260px; height: 38px; margin-left: auto; padding: 0 14px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-muted); font-size: 13px; line-height: 38px; }
+.mini-rim { height: 6px; background: var(--nan-rim-wave) 0 0 / 32px 6px repeat-x; border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
+.portal { display: grid; grid-template-columns: 200px 1fr; min-height: 220px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-canvas); }
+.portal aside { padding: 14px 10px; border-right: 1px solid var(--border); background: var(--bg-surface); }
+.portal aside a { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; border-radius: var(--radius-xs); color: var(--text-secondary); font-size: 13.5px; text-decoration: none; }
+.portal aside a.on { background: var(--bg-subtle); color: var(--text-primary); font-weight: 600; }
+.portal aside a.on::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: linear-gradient(180deg, var(--brand-bamboo), var(--rattan-honey)); }
+.swatches-dot { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; }
+.swatches-dot i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(43,33,25,.15); }
+.swatches-dot i.active { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 3.5px var(--brand-bamboo); }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--brand-bamboo-soft); color: var(--brand-bamboo); font-size: 12.5px; font-weight: 500; }
+.portal aside svg.i { width: 16px; height: 16px; }
+.portal .top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+
+@media (max-width: 900px) {
+  .shell { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  main { padding: 24px 18px 80px; }
+  .portal { grid-template-columns: 1fr; }
+  .portal aside { display: none; }
+  .type-row { grid-template-columns: 1fr; gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- Trang chủ (2026-11-29, bản 2) ---------- */
+.home-serif { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; line-height: 1.12; }
+.home-sans { font-family: var(--font-body); font-weight: 400; }
+.hero-mock { display: grid; gap: 28px; grid-template-columns: 5fr 7fr; align-items: center; }
+.hero-mock .photo { position: relative; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden; background: var(--bg-subtle); }
+.hero-mock .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero-mock .cap { position: absolute; left: 14px; bottom: 14px; max-width: 300px; padding: 14px 16px; border-radius: 16px; background: color-mix(in oklab, var(--bg-surface) 95%, transparent); box-shadow: var(--shadow-sm); }
+.hero-mock .cap b { display: block; font: 600 18px/1.25 var(--font-display); }
+.hero-mock .cap a { display: inline-block; margin-top: 6px; color: var(--brand-bamboo); font-size: 13px; font-weight: 600; }
+.photo-note { position: absolute; top: 12px; right: 12px; padding: 2px 10px; border-radius: 999px; background: color-mix(in oklab, var(--bg-canvas) 88%, transparent); color: var(--text-secondary); font-size: 11px; font-weight: 500; }
+.slide-bars { display: grid; grid-template-columns: repeat(4, 1fr) 28px; gap: 12px; margin-top: 14px; align-items: start; }
+.slide-bars span { display: block; height: 2px; border-radius: 2px; background: var(--border-strong); }
+.slide-bars span.on { background: linear-gradient(90deg, var(--brand-bamboo) 55%, var(--border-strong) 55%); }
+.slide-bars em { display: block; margin-top: 8px; font-style: normal; font-size: 12px; color: var(--text-muted); }
+.slide-bars em.on { color: var(--text-primary); }
+.cat-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+.cat-tiles figure { margin: 0; }
+.cat-tiles img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 16px; display: block; }
+.cat-tiles figcaption { margin-top: 10px; font-size: 15px; font-weight: 500; display: flex; justify-content: space-between; }
+.home-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+.home-card { overflow: hidden; border-radius: var(--radius-md); background: var(--bg-surface); box-shadow: var(--shadow-xs); outline: 1px solid var(--border); display: flex; flex-direction: column; }
+.home-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+.home-card .b { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.home-card .meta-line { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.home-card .meta-line .qr { color: var(--brand-bamboo); white-space: nowrap; }
+.home-card h4 { margin: 2px 0 0; font: 600 14.5px/1.35 var(--font-display); }
+.home-card .foot { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: center; }
+.home-card .foot b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.home-card .plus { width: 34px; height: 34px; border-radius: 999px; background: var(--brand-bamboo-soft); color: var(--brand-bamboo); display: grid; place-items: center; font-weight: 600; }
+.see-all { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 20px; border-radius: var(--radius-md); background: var(--bg-subtle); }
+.see-all b { font: 600 17px/1.25 var(--font-display); }
+.see-all span { color: var(--brand-bamboo); font-size: 13px; font-weight: 600; }
+.rail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 28px; }
+.rail-head .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.price-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--text-primary); font: 500 13px var(--font-body); }
+.price-chip[aria-pressed="true"] { border-color: var(--brand-bamboo); background: var(--brand-bamboo); color: #fff; }
+.shops-band { padding: 32px; border-radius: var(--radius-md); background: var(--band-bg); color: var(--band-fg); }
+.shops-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 18px; margin-top: 20px; }
+.shop-feature { overflow: hidden; border-radius: 22px; background: var(--bg-surface); }
+.shop-feature .ph { position: relative; }
+.shop-feature img { width: 100%; aspect-ratio: 2 / 1; object-fit: cover; display: block; }
+.shop-feature .b { padding: 18px 22px 20px; }
+.shop-feature .open { color: var(--brand-bamboo); font-size: 12.5px; font-weight: 500; }
+.shop-feature .open::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent-jade); }
+.shop-list { display: flex; flex-direction: column; gap: 12px; }
+.shop-row { flex: 1; display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 16px; background: var(--bg-surface); }
+.shop-row .av { width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--bg-subtle); color: var(--brand-bamboo); display: grid; place-items: center; font: 600 19px var(--font-display); }
+.shop-row b { display: block; font-weight: 600; font-size: 15px; }
+.shop-row small { display: block; color: var(--text-muted); font-size: 12.5px; }
+.shop-row small.open { color: var(--brand-bamboo); }
+.shop-link { padding: 14px 16px; border: 1px dashed var(--band-rule); border-radius: 16px; font-size: 13.5px; }
+.shop-link b { color: var(--band-accent); font-weight: 600; }
+.starter { display: grid; grid-template-columns: 5fr 7fr; gap: 32px; align-items: center; padding: 32px; border: 1px solid var(--border); border-radius: 24px; background: var(--bg-surface); }
+.starter .steps { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; color: var(--text-muted); font-size: 13.5px; }
+.starter .steps i { width: 16px; height: 1px; background: var(--border-strong); }
+.starter label { display: block; margin-top: 16px; font-size: 13.5px; font-weight: 500; }
+.starter textarea { width: 100%; min-height: 84px; margin-top: 6px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); font: 400 14.5px/1.5 var(--font-body); resize: vertical; box-sizing: border-box; }
+.dropzone { margin-top: 18px; padding: 18px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); text-align: center; color: var(--text-secondary); font-size: 14px; }
+.dropzone b { display: block; color: var(--text-primary); font-weight: 600; }
+.dropzone small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; }
+.file-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13.5px; }
+.file-row i { width: 36px; height: 36px; border-radius: 6px; background: var(--brand-bamboo); flex: none; }
+.file-row small { color: var(--text-muted); }
+@media (max-width: 900px) { .hero-mock, .shops-grid, .starter { grid-template-columns: 1fr; } .cat-tiles, .home-cards { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<!-- Icon sprite (Lucide shapes, MIT) — inline so the file works offline. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="bell" viewBox="0 0 24 24"><path d="M10.27 21a2 2 0 0 0 3.46 0"/><path d="M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33"/></symbol>
+  <symbol id="chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="store" viewBox="0 0 24 24"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/></symbol>
+  <symbol id="package" viewBox="0 0 24 24"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="m7.5 4.27 9 5.15"/></symbol>
+  <symbol id="quote" viewBox="0 0 24 24"><path d="M22 17a2 2 0 0 1-2 2H6.83a2 2 0 0 0-1.41.59l-2.2 2.2A.71.71 0 0 1 2 21.29V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M10 7v4"/><path d="M14 7v4"/></symbol>
+  <symbol id="heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+  <symbol id="logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+  <symbol id="check-check" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  <symbol id="eye-off" viewBox="0 0 24 24"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></symbol>
+  <symbol id="bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+  <symbol id="ruler" viewBox="0 0 24 24"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/></symbol>
+  <symbol id="file-check" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></symbol>
+  <symbol id="news" viewBox="0 0 24 24"><path d="M15 18h-5"/><path d="M18 14h-8"/><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2"/><rect width="8" height="4" x="10" y="6" rx="1"/></symbol>
+  <symbol id="arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+  <symbol id="cart" viewBox="0 0 24 24"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></symbol>
+  <symbol id="circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62L18.3 9.38a1 1 0 0 0-.78-.38H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+  <symbol id="hammer" viewBox="0 0 24 24"><path d="m15 12-8.37 8.37a2.12 2.12 0 1 1-3-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></symbol>
+  <symbol id="leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
+  <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+  <symbol id="sliders" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol>
+  <symbol id="panda-mascot" viewBox="0 0 120 120">
+    <defs>
+      <linearGradient id="sp-hat" x1="60" y1="14" x2="60" y2="44" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F7E5BC"/><stop offset="100%" stop-color="#CA8C42"/></linearGradient>
+      <linearGradient id="sp-ear" x1="20" y1="24" x2="95" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#356D51"/><stop offset="100%" stop-color="#1D4132"/></linearGradient>
+    </defs>
+    <path d="M60 16C53 8 44 8 42 14C48 18 55 18 60 16Z" fill="#367053" stroke="none"/>
+    <path d="M60 16C67 8 76 8 78 14C72 18 65 18 60 16Z" fill="#26523E" stroke="none"/>
+    <circle cx="27" cy="43" r="13.5" fill="url(#sp-ear)" stroke="none"/><circle cx="27" cy="43" r="6.5" fill="#E5C083" stroke="none"/>
+    <circle cx="93" cy="43" r="13.5" fill="url(#sp-ear)" stroke="none"/><circle cx="93" cy="43" r="6.5" fill="#E5C083" stroke="none"/>
+    <ellipse cx="60" cy="69" rx="42" ry="35" fill="#FFFDF8" stroke="#E4DBC9" stroke-width="2.5"/>
+    <path d="M60 15C65 15 92 30 103 40C77 47 43 47 17 40C28 30 55 15 60 15Z" fill="url(#sp-hat)" stroke="none"/>
+    <path d="M44 25L74 41M76 25L46 41" stroke="#A66B28" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+    <path d="M17 40Q60 49 103 40" stroke="#A96E2B" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="42" cy="67" rx="12" ry="14" transform="rotate(14 42 67)" fill="#234C3A" stroke="none"/>
+    <ellipse cx="78" cy="67" rx="12" ry="14" transform="rotate(-14 78 67)" fill="#234C3A" stroke="none"/>
+    <circle cx="43.5" cy="64.5" r="4.2" fill="#FFFFFF" stroke="none"/><circle cx="46.5" cy="70" r="1.8" fill="#FFFFFF" stroke="none"/>
+    <circle cx="76.5" cy="64.5" r="4.2" fill="#FFFFFF" stroke="none"/><circle cx="79.5" cy="70" r="1.8" fill="#FFFFFF" stroke="none"/>
+    <path d="M55 75Q60 72.5 65 75Q63.5 80 60 80Q56.5 80 55 75Z" fill="#2B2119" stroke="none"/>
+    <path d="M51.5 83Q55.8 87.5 60 83Q64.2 87.5 68.5 83" stroke="#2B2119" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+    <ellipse cx="27" cy="77" rx="6.5" ry="4" fill="#E37554" fill-opacity="0.55" stroke="none"/>
+    <ellipse cx="93" cy="77" rx="6.5" ry="4" fill="#E37554" fill-opacity="0.55" stroke="none"/>
+    <path d="M35 97Q60 107 85 97" stroke="#C45C36" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <circle cx="60" cy="103" r="6.5" fill="#E9C27D" stroke="#A96E2B" stroke-width="1.5"/>
+    <path d="M57.5 101L60 105.5L62.5 101" stroke="#234C3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  </symbol>
+</svg>
+
+<div class="shell">
+  <aside class="toc">
+    <div class="brand"><svg class="mascot-svg" aria-hidden="true"><use href="#panda-mascot"/></svg><div><b>vCraft</b><small>Phú Vinh · UI System</small></div></div>
+    <nav aria-label="Mục lục">
+      <p class="group">Nền tảng</p>
+      <a href="#mau">Màu</a>
+      <a href="#chu">Chữ</a>
+      <a href="#hinh">Bo góc & đổ bóng</a>
+      <a href="#nan">Sóng tơ mây & Linh vật</a>
+      <p class="group">Thao tác</p>
+      <a href="#nut">Nút</a>
+      <a href="#nhan">Nhãn trạng thái</a>
+      <a href="#form">Biểu mẫu</a>
+      <a href="#tabs">Tabs</a>
+      <p class="group">Menu & Giỏ</p>
+      <a href="#tai-khoan">Menu tài khoản</a>
+      <a href="#dropdown">Dropdown</a>
+      <a href="#thong-bao">Trung tâm thông báo</a>
+      <a href="#gio-hang">Giỏ hàng</a>
+      <p class="group">TMĐT & Nội dung</p>
+      <a href="#bo-loc">Bộ lọc danh mục & Chip lọc</a>
+      <a href="#phan-hoi">Thông báo trong trang & toast</a>
+      <a href="#the">Thẻ sản phẩm, trống, đang tải</a>
+      <a href="#qr">Nhật ký lô (QR)</a>
+      <a href="#bo-cuc">Bố cục & Trợ lý Gấu Măng</a>
+      <p class="group">Trang chủ</p>
+      <a href="#trang-chu">Năm khối trang chủ</a>
+    </nav>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div>
+        <h1>Hệ thống component “Mây tre đan”</h1>
+        <p>Arc UI trong chủ đề vCraft. Mỗi mục ghi kích thước, cách dùng và file code tương ứng. Bản chạy thật (React) ở <code>http://localhost:3000/dev/ui</code>; quy tắc đầy đủ ở <a href="design-system.md">design-system.md</a>.</p>
+      </div>
+    </header>
+    <div class="nan-rim" aria-hidden="true"></div>
+
+    <!-- ============================ FOUNDATIONS ============================ -->
+    <section class="doc" id="mau">
+      <h2>Màu</h2>
+      <p class="lead">Bảng màu “Nứa”, tỷ lệ 60 / 30 / 10. Luôn dùng biến (<code>var(--brand-bamboo)</code>), không viết mã màu trực tiếp.</p>
+      <div class="grid3" style="margin-top:18px">
+        <div class="swatch"><div class="chip" style="background:var(--bg-canvas)"></div><div class="body"><b>Giấy nứa · 60%</b><span class="mono">--bg-canvas · #F2F3E8</span><br>Nền trang</div></div>
+        <div class="swatch"><div class="chip" style="background:var(--band-bg)"></div><div class="body"><b>Lá tre non · 30%</b><span class="mono">--band-bg · #CFE0C3</span><br>Khối lớn duy nhất của trang</div></div>
+        <div class="swatch"><div class="chip" style="background:var(--cta-bg)"></div><div class="body"><b>Lá sen · 10%</b><span class="mono">--cta-bg · #1A6840</span><br>Nút chính, liên kết, đang chọn</div></div>
+        <div class="swatch"><div class="chip" style="background:var(--accent-jade)"></div><div class="body"><b>Xanh trúc 竹绿</b><span class="mono">--accent-jade · #1BA784</span><br>Điểm nhấn trang trí, không dùng cho chữ</div></div>
+        <div class="swatch"><div class="chip" style="background:var(--text-primary)"></div><div class="body"><b>Mực lá 墨绿</b><span class="mono">--text-primary · #1A3B2E</span><br>Chữ chính</div></div>
+        <div class="swatch"><div class="chip" style="background:var(--brand-rattan)"></div><div class="body"><b>Nứa khô</b><span class="mono">--brand-rattan · #7A6A1E</span><br>Đặt làm riêng, eyebrow</div></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <span class="badge b-success"><span class="dot"></span>success</span>
+        <span class="badge b-warning"><span class="dot"></span>warning</span>
+        <span class="badge b-danger"><span class="dot"></span>danger</span>
+        <span class="badge b-info"><span class="dot"></span>info</span>
+        <span class="badge b-neutral"><span class="dot"></span>neutral</span>
+        <span style="color:var(--text-muted);font-size:13px">Màu trạng thái: <code>--status-*-fg / -bg / -border</code>, đạt WCAG AA trên nền của chính nó.</span>
+      </div>
+    </section>
+
+    <section class="doc" id="chu">
+      <h2>Chữ</h2>
+      <p class="lead">Plus Jakarta Sans cho cả tiêu đề và nội dung, toàn site (dấu tiếng Việt rõ, chiều cao chữ thường lớn), nạp một lần ở <code>app/layout.tsx</code>. JetBrains Mono cho mã đơn, mã lô. Trang chủ dùng cùng mặt chữ, không nạp font riêng.</p>
+      <div class="stage">
+        <div class="type-row"><span class="mono">Display 44 · 700</span><span style="font:700 44px/1.1 var(--font-display)">Đèn thả mây đan mắt cáo</span></div>
+        <div class="type-row"><span class="mono">H2 22 · 600</span><span style="font:600 22px var(--font-display)">Tác phẩm mới từ các hộ nghệ nhân</span></div>
+        <div class="type-row"><span class="mono">Body 15 · 400</span><span>Mua thẳng sản phẩm có sẵn từ các hộ nghệ nhân làng Phú Vinh.</span></div>
+        <div class="type-row"><span class="mono">UI 14.5 · 500</span><span style="font-size:14.5px;font-weight:500">Nút, menu, bảng dữ liệu</span></div>
+        <div class="type-row"><span class="mono">Caption 12.5</span><span style="font-size:12.5px;color:var(--text-muted)">Thời gian, ghi chú, mô tả phụ</span></div>
+        <div class="type-row"><span class="mono">Trang chủ · H1 60 · Plus Jakarta Sans 600</span><span class="home-serif" style="font-size:44px">Đồ mây tre Phú Vinh</span></div>
+        <div class="type-row"><span class="mono">Trang chủ · Body 16 · Plus Jakarta Sans 400</span><span class="home-sans">Đèn, khay, giỏ đan tay từ các xưởng Phú Vinh.</span></div>
+        <div class="type-row"><span class="mono">Giá / mã</span><span><b style="font-size:22px;font-variant-numeric:tabular-nums">450.000 ₫</b>&nbsp;&nbsp;<code>MH-2026-0042 · LO-0007</code></span></div>
+      </div>
+    </section>
+
+    <section class="doc" id="hinh">
+      <h2>Bo góc & đổ bóng</h2>
+      <p class="lead">Góc mềm như vành mây uốn tay. Bóng đổ màu nâu khói, không dùng xám.</p>
+      <div class="stage canvas"><div class="row" style="gap:18px">
+        <div class="radius-demo" style="border-radius:var(--radius-xs)">xs · 8</div>
+        <div class="radius-demo" style="border-radius:var(--radius-sm)">sm · 12</div>
+        <div class="radius-demo" style="border-radius:var(--radius-md)">md · 18</div>
+        <div class="radius-demo" style="border-radius:var(--radius-lg)">lg · 24</div>
+        <div class="shadow-demo" style="box-shadow:var(--shadow-xs)">shadow-xs · thẻ nghỉ</div>
+        <div class="shadow-demo" style="box-shadow:var(--shadow-sm)">shadow-sm · thẻ hover</div>
+        <div class="shadow-demo" style="box-shadow:var(--shadow-md)">shadow-md · menu, popover</div>
+      </div></div>
+    </section>
+
+    <section class="doc" id="nan">
+      <h2>Sóng tơ mây & Linh vật Gấu Măng</h2>
+      <p class="lead">Thay thế dải caro giả 3D cũ bằng <b>Sóng Tơ Mây Monoline</b> (<code>--nan-rim-wave</code>: 2 sợi tơ mảnh 1.1px Tre già & Champagne đan sóng liên tục dưới Header/Footer) cùng thanh nhấn capsule mềm (<code>.nan-strip</code>). Nhận diện chính của web và favicon dùng <b>Linh vật Gấu Măng Nón Mây</b> (<code>brand/brand-mark.tsx</code>, <code>app/icon.svg</code>).</p>
+      <div class="stage">
+        <div class="grid2" style="align-items:center">
+          <div>
+            <p class="label-sm">Vành sóng tơ mây · .nan-rim (6px monoline)</p>
+            <div class="mini-rim" style="margin-top:12px"></div>
+            <p class="label-sm" style="margin-top:18px">Thanh nhấn đầu mục & tab · .nan-strip (3px capsule)</p>
+            <span class="nan-strip" style="margin-top:10px"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:16px 20px;border-radius:var(--radius-md);background:var(--bg-canvas);border:1px solid var(--border-subtle)">
+            <svg style="width:56px;height:56px;flex:none"><use href="#panda-mascot"/></svg>
+            <div>
+              <b style="font:700 20px/1.1 var(--font-display)">vCraft <span style="font:600 11px var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--brand-rattan);margin-left:4px">Phú Vinh</span></b>
+              <p style="margin-top:4px;font-size:13px;color:var(--text-secondary)">Linh vật Gấu Măng đội nón mây — dùng đồng bộ cho Favicon (<code>app/icon.svg</code>), Header/Footer Lockup và Trợ lý Bot góc trang.</p>
+            </div>
+          </div>
+        </div>
+        <div class="band" style="margin-top:20px">
+          <p class="label-sm" style="color:var(--band-muted)">Dải nền trầm · --band-bg</p>
+          <h3 style="margin-top:6px;font-size:22px">Quét một mã QR, nhìn thấy trọn hành trình.</h3>
+          <p style="margin-top:6px">Khối tối duy nhất trên trang sáng, dành cho câu chuyện làng nghề. Giữ nguyên ở cả hai giao diện.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ ACTIONS ============================ -->
+    <section class="doc" id="nut">
+      <h2>Nút</h2>
+      <p class="lead">Mỗi màn hình chỉ một nút chính. Mọi thứ bấm được có con trỏ bàn tay; nút bị tắt hiện <code>not-allowed</code>.</p>
+      <div class="meta"><span>Code: <code>components/arc/button</code></span><span>Cao 44px (sm 36px)</span><span>Chữ 14.5px · 500</span></div>
+      <div class="stage"><div class="row">
+        <button class="btn btn-primary" type="button" data-toast="Đã thêm vào giỏ|Đèn thả mây D40 × 1">Thêm vào giỏ</button>
+        <button class="btn btn-secondary" type="button">Gửi yêu cầu báo giá</button>
+        <button class="btn btn-ghost" type="button">Để sau</button>
+        <button class="btn btn-danger" type="button">Hủy đơn</button>
+        <button class="btn btn-primary" type="button" disabled><span class="spinner"></span>Đang lưu</button>
+        <button class="btn btn-secondary btn-sm" type="button"><svg class="i" style="width:16px;height:16px"><use href="#plus"/></svg>Thêm sản phẩm</button>
+        <button class="icon-btn" type="button" aria-label="Giỏ hàng"><svg class="i"><use href="#cart"/></svg><span class="count" style="background:var(--brand-bamboo)">2</span></button>
+      </div></div>
+    </section>
+
+    <section class="doc" id="nhan">
+      <h2>Nhãn trạng thái</h2>
+      <div class="meta"><span>Code: <code>components/arc/badge</code></span><span>Cao 26px · chữ 12.5px</span></div>
+      <div class="stage"><div class="row">
+        <span class="badge b-success"><span class="dot"></span>Đang đón khách</span>
+        <span class="badge b-warning"><span class="dot"></span>Chờ thanh toán (15 phút)</span>
+        <span class="badge b-danger"><span class="dot"></span>Đã hủy</span>
+        <span class="badge b-info"><span class="dot"></span>Đang sản xuất</span>
+        <span class="badge b-neutral"><span class="dot"></span>Nháp</span>
+        <span class="badge b-amber">Đặt làm riêng</span>
+        <span class="badge b-amber-outline"><svg class="i" style="width:13px;height:13px"><use href="#circle-check"/></svg>BQL đã xác minh</span>
+      </div></div>
+    </section>
+
+    <section class="doc" id="form">
+      <h2>Biểu mẫu</h2>
+      <p class="lead">Nhãn luôn hiện phía trên ô (không chỉ dùng placeholder). Lỗi ghi rõ cách sửa, kèm mã lỗi khi có.</p>
+      <div class="meta"><span>Code: <code>arc/input</code>, <code>arc/textarea</code>, <code>arc/money-input</code>, <code>arc/checkbox</code>, <code>arc/switch</code>, <code>arc/chip-group</code>, <code>arc/segmented-control</code>, <code>arc/file-dropzone</code> (đã Việt hóa)</span></div>
+      <div class="stage">
+        <div class="grid2">
+          <label class="field"><span>Tên sản phẩm</span><input class="input" value="Đèn thả mây đan mắt cáo" /><small>Tối đa 120 ký tự.</small></label>
+          <label class="field"><span>Giá bán</span><div class="money"><input class="input" value="450.000" inputmode="numeric" /><em>₫</em></div></label>
+          <label class="field"><span>Số điện thoại</span><input class="input" value="0912 34" aria-invalid="true" /><small class="err">Số điện thoại cần đủ 10 chữ số · ERR-UC04-03</small></label>
+          <label class="field"><span>Ghi chú cho xưởng</span><textarea class="input">Đan thêm quai cầm, màu mây hun.</textarea></label>
+        </div>
+        <div class="row" style="margin-top:20px;gap:24px">
+          <label class="check"><input type="checkbox" checked /> Nhận tại xưởng</label>
+          <span class="check"><button class="switch" type="button" role="switch" aria-checked="true" aria-label="Mở gian hàng"></button> Mở gian hàng</span>
+          <div class="seg" role="group" aria-label="Kiểu xem"><button type="button" aria-pressed="true">Lưới</button><button type="button" aria-pressed="false">Danh sách</button></div>
+        </div>
+        <div class="chips" style="margin-top:16px" role="group" aria-label="Chất liệu">
+          <button class="chip-btn" type="button" aria-pressed="true">Mây</button>
+          <button class="chip-btn" type="button" aria-pressed="false">Tre</button>
+          <button class="chip-btn" type="button" aria-pressed="false">Giang</button>
+          <button class="chip-btn" type="button" aria-pressed="false">Cói</button>
+        </div>
+        <p class="label-sm" style="margin-top:24px">Ảnh mẫu · form đặt làm riêng (UC-18, /rfqs/new)</p>
+        <div class="dropzone"><b>Ảnh mẫu (không bắt buộc)</b>Ảnh món tương tự, hoặc logo, hoa văn cần đan hay in lên sản phẩm<small>Tối đa 5 ảnh JPG, PNG, WebP · mỗi ảnh đến 10 MB</small></div>
+        <div class="file-row"><i></i><div><b>logo-cong-ty.png</b><br /><small>4 KB</small></div></div>
+      </div>
+    </section>
+
+    <section class="doc" id="tabs">
+      <h2>Tabs</h2>
+      <div class="meta"><span>Code: <code>components/arc/tabs</code> (đã sửa: dải nan dưới tab đang chọn)</span></div>
+      <div class="stage tabs">
+        <div role="tablist" aria-label="Loại đơn">
+          <button role="tab" type="button" aria-selected="true" aria-controls="tp1">Đơn mua sẵn</button>
+          <button role="tab" type="button" aria-selected="false" aria-controls="tp2">Đơn đặt riêng</button>
+          <button role="tab" type="button" aria-selected="false" aria-controls="tp3">Yêu cầu báo giá</button>
+        </div>
+        <div role="tabpanel" id="tp1">Danh sách đơn mua sẵn của xưởng.</div>
+        <div role="tabpanel" id="tp2" hidden>Đơn làm theo báo giá đã chốt.</div>
+        <div role="tabpanel" id="tp3" hidden>Các yêu cầu đang chờ xưởng báo giá.</div>
+      </div>
+    </section>
+
+    <!-- ============================ MENUS ============================ -->
+    <section class="doc" id="tai-khoan">
+      <h2>Menu tài khoản</h2>
+      <p class="lead">Arc <code>UserMenu</code>, kiểu “Gọn” (chốt 2026-11-28). Lối tắt theo vai trò; mục của khu vực đang ở in đậm. Đăng xuất chỉ đỏ khi rê chuột hoặc chọn bằng bàn phím.</p>
+      <div class="meta"><span>Code: <code>components/layout/account-menu.tsx</code> → <code>arc/user-menu</code></span><span>Nút 44px · avatar 38px</span><span>Khung 272px · dòng 40px · chữ 14.5px · icon 18px</span><span>Điện thoại: bottom sheet, dòng 50px</span></div>
+      <div class="stage canvas">
+        <div class="row" style="align-items:flex-start;justify-content:space-between;gap:28px">
+          <div>
+            <p class="label-sm">Bấm thử · Seller/Admin hiện tên</p>
+            <div class="anchor" data-menu style="margin-top:10px">
+              <button class="trigger-user" type="button" aria-haspopup="menu" aria-expanded="false"><span class="avatar">M</span>Nghệ nhân Lê Thị Mai<svg class="i chev"><use href="#chevron-down"/></svg></button>
+              <div class="menu user-menu" role="menu" data-src="um"></div>
+            </div>
+            <p class="label-sm" style="margin-top:22px">Storefront · chỉ avatar</p>
+            <div class="anchor" data-menu style="margin-top:10px">
+              <button class="trigger-user only" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Tài khoản, Nguyễn Văn Vinh"><span class="avatar">V</span></button>
+              <div class="menu user-menu start" role="menu" data-src="um-buyer"></div>
+            </div>
+          </div>
+          <div>
+            <p class="label-sm">Đang mở · Nghệ nhân ở Kênh Xưởng</p>
+            <div class="menu user-menu pinned" role="menu" data-src="um" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <dl class="spec">
+          <dt>Nghệ nhân</dt><dd>Kênh Xưởng · Đơn mua của tôi · Yêu cầu báo giá · Sản phẩm yêu thích · Tài khoản của tôi</dd>
+          <dt>Khách mua</dt><dd>như trên, không có Kênh Xưởng</dd>
+          <dt>Ban quản lý</dt><dd>Trang quản trị · Tài khoản của tôi</dd>
+          <dt>Chữ cái avatar</dt><dd>lấy từ <b>tên</b> (chữ cuối): “Nguyễn Văn Vinh” → V; nền Nan phơi</dd>
+          <dt>Tên dài</dt><dd>nhãn vai trò xuống dòng dưới tên, không bị cắt</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="doc" id="dropdown">
+      <h2>Dropdown</h2>
+      <p class="lead">Arc <code>DropdownMenu</code>, cùng kiểu “Gọn”. Sắp xếp/lọc mở từ mép trái; thao tác của một dòng mở từ mép phải.</p>
+      <div class="meta"><span>Code: <code>components/arc/dropdown-menu</code></span><span>Nút 40px · dòng 38px · chữ 14.5px · khung tối thiểu 208px</span></div>
+      <div class="stage">
+        <div class="row" style="align-items:flex-start;gap:28px">
+          <div class="anchor" data-menu>
+            <button class="dd-trigger" type="button" aria-haspopup="menu" aria-expanded="false"><span id="sort-label">Sắp xếp: Mới nhất</span><svg class="i chev"><use href="#chevron-down"/></svg></button>
+            <div class="menu dropdown start" role="menu" id="sort-menu"></div>
+          </div>
+          <div class="anchor" data-menu>
+            <button class="dd-trigger" type="button" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#more"/></svg>Thao tác<svg class="i chev"><use href="#chevron-down"/></svg></button>
+            <div class="menu dropdown" role="menu">
+              <button class="mi" role="menuitem" type="button"><svg class="i"><use href="#pencil"/></svg><span class="lbl">Sửa sản phẩm</span></button>
+              <button class="mi" role="menuitem" type="button"><svg class="i"><use href="#copy"/></svg><span class="lbl">Nhân bản</span></button>
+              <button class="mi" role="menuitem" type="button"><svg class="i"><use href="#eye-off"/></svg><span class="lbl">Tạm ẩn khỏi cửa hàng</span></button>
+              <div class="sep" role="separator"></div>
+              <button class="mi destructive" role="menuitem" type="button"><svg class="i"><use href="#trash"/></svg><span class="lbl">Xóa sản phẩm</span></button>
+            </div>
+          </div>
+        </div>
+        <ul class="rules">
+          <li><b>Lựa chọn hiện tại</b> (<code>selected</code>): chữ đậm vừa + dấu tích Tre già.</li>
+          <li><b>Mục xóa/hủy</b> (<code>destructive</code> + <code>separatorBefore</code>): đỏ, đứng cuối sau đường kẻ, luôn hỏi xác nhận.</li>
+          <li>Không quá 7 mục; nhiều hơn thì dùng <code>Select</code> hoặc <code>Combobox</code>.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="doc" id="thong-bao">
+      <h2>Trung tâm thông báo (UC-29)</h2>
+      <p class="lead">Cùng kiểu “Gọn”: icon đơn sắc theo loại (Tre già = mua hàng/gian hàng, Mây hun = đặt riêng/báo giá, Info = hồ sơ). Chưa đọc = tiêu đề đậm + chấm Mây hun. Mở khung không đánh dấu đã đọc; bấm vào dòng mới đánh dấu.</p>
+      <div class="meta"><span>Code: <code>components/layout/notification-bell.tsx</code>, dữ liệu <code>hooks/use-notifications.ts</code></span><span>Khung 360px · cao tối đa 520px · tiêu đề 14px · nội dung 13px · icon 18px</span></div>
+      <div class="stage canvas">
+        <div class="row" style="align-items:flex-start;justify-content:space-between;gap:28px">
+          <div class="anchor" data-menu>
+            <button class="icon-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Thông báo, 3 chưa đọc"><svg class="i"><use href="#bell"/></svg><span class="count">3</span></button>
+            <div class="menu noti start" role="dialog" aria-label="Thông báo" data-src="noti"></div>
+          </div>
+          <div class="menu noti pinned" role="dialog" aria-label="Thông báo (đang mở)" data-src="noti"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ CONTENT ============================ -->
+    <section class="doc" id="gio-hang">
+      <h2>Giỏ hàng (UC-30)</h2>
+      <p class="lead">Ba lớp: <b>thêm</b> → thẻ nhỏ ở icon giỏ (người mua ở lại trang); <b>xem nhanh</b> → ngăn giỏ bên phải, chỉ mở khi bấm icon giỏ hoặc “Xem giỏ hàng”; <b>chọn & mua</b> → trang <code>/cart</code>, mỗi xưởng một khối, mỗi lần thanh toán một xưởng.</p>
+      <div class="meta"><span>Code: <code>layout/header-cart-badge.tsx</code>, <code>storefront/cart-drawer.tsx</code>, <code>storefront/cart-page.tsx</code>, <code>storefront/cart-line.tsx</code></span><span>Thẻ 340px · ngăn 420px</span></div>
+      <div class="stage canvas">
+        <div class="row" style="align-items:flex-start;gap:28px">
+          <div class="menu pinned" style="width:340px;padding:0">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px 8px"><b class="c-bamboo" style="display:inline-flex;gap:6px;align-items:center;font-size:14px"><svg class="i"><use href="#circle-check"/></svg>Đã thêm vào giỏ hàng</b><span style="color:var(--text-muted)">✕</span></div>
+            <div style="display:flex;gap:12px;padding:0 16px 12px"><span style="width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--rattan-straw),var(--rattan-honey));flex:none"></span><div><p style="font-size:14px;font-weight:500">Đèn thả mây đan mắt cáo D40</p><p style="font-size:13px;color:var(--text-secondary)">450.000 ₫ × 1</p></div></div>
+            <div style="margin:0 16px;padding:10px 0;border-top:1px solid var(--border-subtle);font-size:13px"><b style="display:inline-flex;gap:6px;align-items:center;font-weight:500"><svg class="i c-rattan" style="width:16px;height:16px"><use href="#store"/></svg>Xưởng Phú Vinh Gia Truyền</b><p style="padding-left:22px;color:var(--text-secondary)">Trong giỏ: 3 món · <b style="color:var(--text-primary)">1.510.000 ₫</b></p></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 16px 16px"><button class="btn btn-secondary btn-sm" type="button" style="height:40px">Xem giỏ hàng (5)</button><button class="btn btn-primary btn-sm" type="button" style="height:40px;box-shadow:none">Thanh toán</button></div>
+          </div>
+          <div style="flex:1;min-width:320px;border-radius:var(--radius-md);background:var(--bg-surface);border:1px solid var(--border-subtle);overflow:hidden">
+            <div style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border-subtle)"><input type="checkbox" checked style="width:18px;height:18px;accent-color:var(--brand-bamboo)" aria-label="Chọn tất cả"><b style="display:inline-flex;gap:6px;align-items:center;font-size:15px"><svg class="i c-rattan" style="width:16px;height:16px"><use href="#store"/></svg>Xưởng Phú Vinh Gia Truyền</b></div>
+            <div style="display:flex;align-items:center;gap:12px;padding:16px 20px"><input type="checkbox" checked style="width:18px;height:18px;accent-color:var(--brand-bamboo)" aria-label="Chọn món"><span style="width:72px;height:72px;border-radius:12px;background:linear-gradient(135deg,var(--rattan-straw),var(--rattan-honey));flex:none"></span><div style="flex:1;min-width:0"><p style="font-size:15px;font-weight:500">Đèn thả mây đan mắt cáo D40</p><p style="font-size:12.5px;color:var(--status-warning-fg);font-weight:500">Chỉ còn 3 sản phẩm</p></div><span style="font-size:14.5px;color:var(--text-secondary)">450.000 ₫</span><span style="display:inline-flex;align-items:center;gap:10px;padding:4px 10px;border:1px solid var(--border);border-radius:999px">−<b>1</b>+</span><b style="font-size:15px">450.000 ₫</b></div>
+            <div style="display:flex;justify-content:flex-end;align-items:center;gap:20px;padding:14px 20px;border-top:1px solid var(--border-subtle);background:#faf8f4"><span style="font-size:14px;color:var(--text-secondary)">Tạm tính (1 món): <b style="font-size:19px;color:var(--text-primary)">450.000 ₫</b></span><button class="btn btn-primary" type="button">Mua hàng<svg class="i" style="width:16px;height:16px"><use href="#arrow-right"/></svg></button></div>
+          </div>
+        </div>
+        <ul class="rules">
+          <li><b>Không tự mở ngăn giỏ khi thêm.</b> Thẻ ở icon giỏ tự đóng sau 5 giây, không đóng khi đang rê chuột.</li>
+          <li><b>Số lượng:</b> “−” dừng ở 1; gõ quá số còn bán thì hạ về số còn bán và báo <code>ERR-UC30-01</code> ngay dòng đó.</li>
+          <li><b>Xóa</b> có “Hoàn tác” trong 7 giây. Món hết hàng xuống nhóm <b>Không khả dụng</b> kèm lý do.</li>
+          <li>Icon giỏ đếm số dòng món; Admin không có giỏ.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="doc" id="bo-loc">
+      <h2>Bộ lọc danh mục & Chip lọc (Storefront PLP)</h2>
+      <p class="lead">Trang <code>/products</code> dùng Filter Sidebar cố định trên desktop (276px) và ngăn kéo trượt dưới lên trên mobile, kèm thanh Sắp xếp và dải Chip lọc đang áp dụng để xóa nhanh 1 chạm.</p>
+      <div class="meta"><span>Code: <code>storefront/catalog-browser.tsx</code>, <code>storefront/quick-view-modal.tsx</code>, <code>storefront/breadcrumbs.tsx</code></span></div>
+      <div class="stage canvas">
+        <div class="grid2" style="grid-template-columns:260px 1fr;align-items:start">
+          <div style="padding:18px;border-radius:var(--radius-md);background:var(--bg-surface);border:1px solid var(--border-subtle);box-shadow:var(--shadow-xs)">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid var(--border-subtle)">
+              <b style="display:inline-flex;align-items:center;gap:6px;font-size:14.5px"><svg class="i c-bamboo" style="width:16px;height:16px"><use href="#sliders"/></svg>Bộ lọc sản phẩm</b>
+              <span style="font-size:12px;color:var(--accent-terracotta);font-weight:500">Đặt lại</span>
+            </div>
+            <p style="margin-top:12px;font-size:13px;font-weight:600">Khoảng giá</p>
+            <div class="chips" style="margin-top:8px">
+              <button class="chip-btn" type="button" aria-pressed="false" style="height:30px;font-size:12px">Dưới 300k</button>
+              <button class="chip-btn" type="button" aria-pressed="true" style="height:30px;font-size:12px">300k – 500k</button>
+            </div>
+            <p style="margin-top:14px;font-size:13px;font-weight:600">Chất liệu tự nhiên</p>
+            <div style="display:grid;gap:6px;margin-top:8px;font-size:13.5px">
+              <label class="check"><input type="checkbox" checked /> Mây hun khói <small style="margin-left:auto;color:var(--text-muted)">5</small></label>
+              <label class="check"><input type="checkbox" /> Mây tự nhiên <small style="margin-left:auto;color:var(--text-muted)">4</small></label>
+              <label class="check"><input type="checkbox" /> Tre bánh tẻ <small style="margin-left:auto;color:var(--text-muted)">2</small></label>
+            </div>
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-radius:var(--radius-md);background:var(--bg-surface);border:1px solid var(--border-subtle)">
+              <span style="font-size:13.5px;color:var(--text-secondary)">Hiển thị <b style="color:var(--text-primary)">5</b> / 12 sản phẩm</span>
+              <span style="padding:6px 14px;border-radius:999px;background:var(--bg-subtle);font-size:13px;font-weight:500">Sắp xếp: Nổi bật nhất ▾</span>
+            </div>
+            <div class="row" style="margin-top:12px;gap:8px">
+              <span class="filter-chip">300.000 – 500.000 ₫ <span>✕</span></span>
+              <span class="filter-chip">Mây hun khói <span>✕</span></span>
+              <span class="filter-chip">Có mã QR <span>✕</span></span>
+              <span style="font-size:12px;color:var(--text-muted);text-decoration:underline">Xóa tất cả</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc" id="phan-hoi">
+      <h2>Thông báo trong trang & toast</h2>
+      <p class="lead">Alert cho thông tin gắn với trang; toast (góc trên phải, ngay dưới header) cho kết quả của một thao tác vừa làm. Toast mới ở trên, toast cũ lấp ló bên dưới.</p>
+      <div class="meta"><span>Code: <code>arc/alert</code>, <code>useToastStack().toast()</code></span></div>
+      <div class="stage">
+        <div class="grid2">
+          <div class="alert info"><svg class="i"><use href="#info"/></svg><div><b>Gian hàng đang chờ duyệt</b><p>BQL sẽ xem hồ sơ trong 2 ngày làm việc.</p></div></div>
+          <div class="alert danger"><svg class="i"><use href="#alert"/></svg><div><b>Hoàn tiền chưa thành công</b><p>ERR-UC33-02 · Đơn đã chuyển sang giao hàng.</p></div></div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Đã lưu thay đổi|Sản phẩm hiển thị lại trên cửa hàng.">Hiện toast thành công</button>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Chưa đăng xuất được|Kiểm tra kết nối rồi thử lại.|danger">Hiện toast lỗi</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc" id="the">
+      <h2>Thẻ sản phẩm TMĐT, trống, đang tải</h2>
+      <div class="meta"><span>Code: <code>storefront/product-card.tsx</code>, <code>arc/empty-state</code>, <code>arc/skeleton</code></span></div>
+      <div class="stage canvas">
+        <div class="grid3">
+          <article class="card">
+            <div class="img">
+              <span class="badge" style="position:absolute;top:10px;left:10px;background:var(--accent-terracotta);color:#fff;height:24px;font-size:11.5px">-17%</span>
+              <button class="icon-btn" type="button" aria-label="Yêu thích" style="position:absolute;top:10px;right:10px;width:34px;height:34px;background:rgba(255,255,255,.9);color:var(--accent-terracotta)"><svg class="i" style="width:16px;height:16px"><use href="#heart"/></svg></button>
+            </div>
+            <div class="body">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted)"><span>✓ Xưởng Phú Vinh Gia Truyền</span><span style="color:var(--text-secondary);font-weight:600">★ 4.9 (42)</span></div>
+              <h3 style="margin-top:6px">Đèn thả mây đan mắt cáo D40</h3>
+              <div class="swatches-dot"><i class="active" style="background:#C68E4E"></i><i style="background:#E9D3A8"></i><i style="background:#6E4B2B"></i><span style="font-size:11.5px;color:var(--text-muted);margin-left:4px">Mây hun mật</span></div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:12px">
+                <div><p class="price" style="margin:0;font-family:var(--font-display)">450.000 ₫</p><span style="font-size:12px;color:var(--text-muted);text-decoration:line-through">540.000 ₫</span></div>
+                <button class="icon-btn" type="button" aria-label="Thêm nhanh" style="width:36px;height:36px;background:var(--brand-bamboo-soft);color:var(--brand-bamboo)"><svg class="i" style="width:16px;height:16px"><use href="#plus"/></svg></button>
+              </div>
+            </div>
+          </article>
+          <div class="card" style="transform:none"><div class="empty"><span class="ic"><svg class="i"><use href="#package"/></svg></span><b>Chưa có sản phẩm</b><p>Thêm sản phẩm đầu tiên để mở gian hàng.</p><button class="btn btn-primary btn-sm" type="button">Thêm sản phẩm</button></div></div>
+          <div class="card" style="padding:18px;transform:none" aria-label="Đang tải sản phẩm"><div class="skel" style="aspect-ratio:4/3;border-radius:12px"></div><div class="skel" style="height:14px;width:75%;margin-top:14px"></div><div class="skel" style="height:12px;width:45%;margin-top:8px"></div><div class="skel" style="height:16px;width:35%;margin-top:14px"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="doc" id="qr">
+      <h2>Nhật ký lô sản xuất (QR)</h2>
+      <div class="meta"><span>Code: <code>arc/timeline</code> (đã sửa: “Hôm nay”, “x phút trước”)</span><span>Trang QR rộng tối đa 720px</span></div>
+      <div class="stage" style="max-width:720px">
+        <ol class="timeline">
+          <li><span class="node ok"><svg class="i"><use href="#truck"/></svg></span><div><b>Đóng gói, xuất xưởng</b><small>2 giờ trước · Lô LO-0007</small></div></li>
+          <li><span class="node"><svg class="i"><use href="#hammer"/></svg></span><div><b>Đan thân và cạp vành</b><small>Hôm qua · Xưởng Phú Vinh Gia Truyền</small></div></li>
+          <li><span class="node"><svg class="i"><use href="#leaf"/></svg></span><div><b>Hun khói rơm 2 ngày</b><small>3 ngày trước</small></div></li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="doc" id="trang-chu">
+      <h2>Trang chủ: bốn khối</h2>
+      <p class="lead">Thứ tự theo cách khách đi qua trang: biết trang bán gì, lướt hàng, so theo túi tiền, tin người làm, rồi lối thứ hai để mua (đặt làm riêng). Chữ ngắn và thường: không eyebrow đánh số, không câu hỏi làm tiêu đề, không liệt kê ba ý. Tin làng nghề chỉ hiện khi đã có bài thật (UC-28).</p>
+      <div class="meta"><span>Code: <code>app/(storefront)/page.tsx</code>, <code>components/storefront/home/*</code></span><span>Quy tắc: design-system.md §8</span></div>
+
+      <p class="label-sm" style="margin-top:22px">1 · Hero: một ảnh lớn, thẻ chú thích ngắn</p>
+      <div class="stage canvas">
+        <div class="hero-mock">
+          <div>
+            <p class="label-sm" style="color:var(--brand-rattan)">Làng nghề Phú Vinh · Chương Mỹ, Hà Nội</p>
+            <p class="home-serif" style="font-size:40px;margin-top:10px">Đồ mây tre Phú Vinh, mua thẳng <span style="color:var(--brand-bamboo);white-space:nowrap">từ xưởng đan</span></p>
+            <p class="home-sans" style="margin-top:12px;color:var(--text-secondary)">Đèn, khay, giỏ đan tay từ các xưởng Phú Vinh. Món chưa có sẵn thì nhờ xưởng làm riêng.</p>
+            <div class="row" style="margin-top:16px;gap:14px"><button class="btn btn-primary" type="button">Xem sản phẩm →</button><a href="#trang-chu">Đặt làm riêng →</a></div>
+          </div>
+          <div>
+            <div class="photo"><img src="../../frontend/public/images/home/product-lamp.webp" alt="Đèn thả mây đan mắt cáo" /><span class="photo-note">Ảnh minh họa</span>
+              <div class="cap"><b>Đèn mây đan mắt cáo</b><p style="margin:4px 0 0;font-size:13px;color:var(--text-secondary)">Đèn có mã QR, quét là biết ai đan.</p><a href="#trang-chu">Xem đèn →</a></div>
+            </div>
+            <div class="slide-bars"><div><span></span><em>Xưởng làng</em></div><div><span class="on"></span><em class="on">Đèn mây tre</em></div><div><span></span><em>Khay và đĩa</em></div><div><span></span><em>Đặt làm riêng</em></div><span style="height:auto;background:none;color:var(--text-secondary);font-size:13px">❚❚</span></div>
+          </div>
+        </div>
+        <p style="margin-top:14px;font-size:13px;color:var(--text-muted)">Thẻ ảnh: tiêu đề tối đa 6 chữ, một dòng tối đa 12 chữ, một link (mũi tên →, không dùng ↗). Desktop tự chuyển mỗi 6,5 giây, vạch đang chạy là bộ hẹn giờ; dừng khi rê chuột, focus, tab ẩn hoặc bấm tạm dừng (WCAG 2.2.2). Dưới 1024px và khi bật giảm chuyển động: không tự chuyển, khách vuốt hoặc chạm vạch; trên điện thoại thẻ nằm dưới ảnh, không che ảnh.</p>
+      </div>
+
+      <p class="label-sm" style="margin-top:28px">2 · Mua theo loại hàng, Vừa rời xưởng, Chọn theo tầm giá</p>
+      <div class="stage canvas">
+        <div class="cat-tiles">
+          <figure><img src="../../frontend/public/images/home/product-lamp.webp" alt="" /><figcaption>Đèn mây tre <span>→</span></figcaption></figure>
+          <figure><img src="../../frontend/public/images/home/product-tray.webp" alt="" /><figcaption>Khay & Đĩa đan <span>→</span></figcaption></figure>
+          <figure><img src="../../frontend/public/images/home/product-basket.webp" alt="" /><figcaption>Giỏ & Sọt lưu trữ <span>→</span></figcaption></figure>
+          <figure><img src="../../frontend/public/images/home/hero-weaving.webp" alt="" /><figcaption>Nội thất mây tre <span>→</span></figcaption></figure>
+          <figure><img src="../../frontend/public/images/home/product-tray.webp" alt="" /><figcaption>Quà tặng thủ công <span>→</span></figcaption></figure>
+        </div>
+        <p class="home-serif" style="font-size:30px;margin-top:28px">Vừa rời xưởng</p>
+        <div class="home-cards" style="margin-top:14px">
+          <article class="home-card"><img src="../../frontend/public/images/home/product-basket.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Giỏ Cói Mai</span><span class="qr">Có mã QR</span></div><h4>Giỏ mây có quai đan tay phòng khách</h4><div class="foot"><b>320.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <article class="home-card"><img src="../../frontend/public/images/home/product-tray.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Phú Vinh Gia Truyền</span><span class="qr">Có mã QR</span></div><h4>Bộ 3 đĩa mây treo tường hoa văn nong mốt</h4><div class="foot"><b>490.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <article class="home-card"><img src="../../frontend/public/images/home/product-lamp.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Phú Vinh Gia Truyền</span><span class="qr">Có mã QR</span></div><h4>Đèn bàn mây tre chân gỗ sồi ấm áp</h4><div class="foot"><b>620.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <article class="home-card"><img src="../../frontend/public/images/home/hero-weaving.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Hùng Phát</span><span class="qr">Có mã QR</span></div><h4>Khay bánh chữ nhật tre bánh tẻ cạp vành</h4><div class="foot"><b>215.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+        </div>
+        <div class="rail-head"><p class="home-serif" style="font-size:22px">Chọn theo tầm giá</p><div class="chips"><button class="price-chip" type="button" aria-pressed="false">Dưới 300.000 ₫</button><button class="price-chip" type="button" aria-pressed="true">300.000 – 500.000 ₫</button><button class="price-chip" type="button" aria-pressed="false">500.000 – 1.000.000 ₫</button></div></div>
+        <div class="home-cards" style="margin-top:14px">
+          <article class="home-card"><img src="../../frontend/public/images/home/product-basket.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Giỏ Cói Mai</span><span class="qr">Có mã QR</span></div><h4>Giỏ mây có quai đan tay phòng khách</h4><div class="foot"><b>320.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <article class="home-card"><img src="../../frontend/public/images/home/product-lamp.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Hùng Phát</span><span class="qr">Có mã QR</span></div><h4>Đèn lồng tre dáng chuông D35</h4><div class="foot"><b>380.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <article class="home-card"><img src="../../frontend/public/images/home/product-tray.webp" alt="" /><div class="b"><div class="meta-line"><span>Xưởng Phú Vinh Gia Truyền</span><span class="qr">Có mã QR</span></div><h4>Bộ 3 đĩa mây treo tường hoa văn nong mốt</h4><div class="foot"><b>490.000 ₫</b><span class="plus" aria-hidden="true">+</span></div></div></article>
+          <div class="see-all"><b>300.000 – 500.000 ₫</b><span>Xem tất cả món trong tầm này →</span></div>
+        </div>
+        <p style="margin-top:14px;font-size:13px;color:var(--text-muted)">Ô ảnh 4:5 mở <code>/products?category=…</code>. "Vừa rời xưởng": 4 món mới nhất, mỗi loại hàng một món, không hai thẻ trùng ảnh. "Chọn theo tầm giá" dùng đúng <code>PRICE_PRESETS</code> của trang sản phẩm: 3 món rẻ trước + ô mở <code>/products?price=…</code>; điện thoại vuốt ngang. Thẻ trên trang chủ là <code>ProductCard plain</code>: không sao, không % giảm, không nhãn trên ảnh (chưa có dữ liệu nguồn); "Có mã QR" nằm cạnh tên xưởng.</p>
+      </div>
+
+      <p class="label-sm" style="margin-top:28px">3 · Những hộ xưởng giữ nghề (khối 30% duy nhất, UC-06 "Xưởng mới mở")</p>
+      <div class="shops-band">
+        <p class="label-sm" style="color:var(--band-muted)">Các xưởng trong làng</p>
+        <p class="home-serif" style="font-size:30px;margin-top:6px">Những hộ xưởng giữ nghề <a href="#trang-chu" style="float:right;font:600 14px var(--font-body);color:var(--band-accent)">Xem tất cả xưởng →</a></p>
+        <div class="shops-grid">
+          <article class="shop-feature">
+            <div class="ph"><img src="../../frontend/public/images/home/hero-weaving.webp" alt="" /><span class="photo-note">Ảnh minh họa</span></div>
+            <div class="b"><span class="open">Đón khách tại xưởng</span><p class="home-serif" style="font-size:22px;margin-top:6px">Xưởng Phú Vinh Gia Truyền</p><p style="margin:4px 0 0;font-size:13px;color:var(--text-muted)">Xóm Thượng, Phú Vinh, Phú Nghĩa · 38 năm làm nghề</p><p style="margin:10px 0 0;font-size:14px"><a href="#trang-chu">Xem hàng của xưởng →</a> &nbsp; <a href="#trang-chu" style="color:var(--text-secondary)">Chỉ đường</a></p></div>
+          </article>
+          <div class="shop-list">
+            <div class="shop-row"><span class="av">G</span><span><b>Xưởng Giỏ Cói Mai</b><small>Xóm Chợ, Phú Vinh · 22 năm làm nghề</small><small class="open">Đón khách tại xưởng</small></span></div>
+            <div class="shop-row"><span class="av">H</span><span><b>Xưởng Hùng Phát</b><small>Đường Làng Nghề, Phú Vinh · 17 năm làm nghề</small><small>Hiện không đón khách</small></span></div>
+            <div class="shop-link">Ghé làng cuối tuần? <b>Mở bản đồ các xưởng</b></div>
+            <div class="shop-link">Món có mã QR, quét là thấy lô đan. <b>Xem các món này</b></div>
+          </div>
+        </div>
+        <p style="margin:14px 0 0;font-size:12.5px;color:var(--band-muted)">Dữ liệu xưởng mẫu, đến khi trang lấy từ các gian hàng đã mở.</p>
+      </div>
+      <p style="margin-top:10px;font-size:13px;color:var(--text-muted)">Người và nơi làm thay cho tem vẽ: một xưởng nổi bật (ảnh, địa chỉ, số năm làm nghề, có đón khách không), các xưởng tiếp theo xếp hàng dọc, rồi link bản đồ và link "món có mã QR" (<code>/products?qr=1</code>). Không bịa câu chuyện xưởng: chỉ hiện <code>story</code> khi xưởng đã viết.</p>
+
+      <p class="label-sm" style="margin-top:28px">4 · Đặt làm riêng: hai ô ngắn, form đủ ở /rfqs/new</p>
+      <div class="stage canvas">
+        <div class="starter">
+          <div>
+            <p class="label-sm" style="color:var(--brand-rattan)">Đặt làm riêng</p>
+            <p class="home-serif" style="font-size:30px;margin-top:8px">Món chưa có sẵn, nhờ xưởng làm riêng</p>
+            <p class="home-sans" style="margin-top:10px;color:var(--text-secondary)">Kể món bạn cần. Các xưởng trong làng báo giá, bạn so sánh rồi chọn.</p>
+            <div class="steps"><span>Mô tả món</span><i></i><span>Xưởng báo giá</span><i></i><span>Bạn chọn xưởng</span></div>
+          </div>
+          <div>
+            <p style="margin:0;font-size:13.5px;font-weight:500">Loại hàng</p>
+            <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="price-chip" type="button" aria-pressed="true">Đèn mây tre</button><button class="price-chip" type="button" aria-pressed="false">Khay & Đĩa đan</button><button class="price-chip" type="button" aria-pressed="false">Giỏ & Sọt lưu trữ</button><button class="price-chip" type="button" aria-pressed="false">Nội thất mây tre</button><button class="price-chip" type="button" aria-pressed="false">Quà tặng thủ công</button></div>
+            <label for="starter-desc">Bạn cần đặt món gì?</label>
+            <textarea id="starter-desc" placeholder="VD: Chao đèn thả đan mắt cáo, đường kính 45 cm, cao 34 cm, mây hun mật ong, treo trên bàn ăn."></textarea>
+            <div class="row" style="gap:14px;margin-top:14px;flex-wrap:wrap;align-items:center"><button class="btn btn-primary" type="button">Tiếp tục →</button><span style="font-size:12.5px;color:var(--text-muted)">Chưa gửi cho xưởng nào. Ảnh mẫu, số lượng và ngày cần điền ở bước sau.</span></div>
+          </div>
+        </div>
+        <p style="margin-top:14px;font-size:13px;color:var(--text-muted)">"Tiếp tục" giữ nháp trong trình duyệt (<code>lib/rfq-draft.ts</code>) rồi mở <code>/rfqs/new</code>, trang đó điền lại loại hàng và mô tả. Nút không bao giờ ghi "Gửi": gửi cần đăng nhập và bước 2. Đổi loại hàng thì ví dụ trong ô mô tả đổi theo (<code>RFQ_EXAMPLES</code>).</p>
+      </div>
+    </section>
+
+    <section class="doc" id="bo-cuc">
+      <h2>Bố cục & Trợ lý Gấu Măng</h2>
+      <p class="lead">Storefront rộng tối đa 1240px, có Announcement Bar phía trên, Header kính mờ ấm kèm tìm kiếm gợi ý tiếng Việt, sóng tơ mây dưới header và <b>Bot Gấu Măng</b> nổi ở góc dưới phải. Kênh Xưởng và Trang quản trị dùng sidebar có thanh nhấn dọc.</p>
+      <div class="meta"><span>Code: <code>layout/storefront-header.tsx</code>, <code>storefront/storefront-mascot-bot.tsx</code>, <code>layout/portal-shell.tsx</code></span></div>
+      <div class="stage canvas">
+        <p class="label-sm">Header Storefront + Announcement Bar</p>
+        <div style="margin-top:10px;border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden">
+          <div class="announce-bar"><span><svg class="i" style="width:14px;height:14px;vertical-align:-2px;margin-right:6px"><use href="#truck"/></svg>Nhận tại xưởng hoặc xưởng giao tận nơi · Thanh toán COD, ZaloPay</span><span>Quét mã QR trên sản phẩm để xem nhật ký lô đan</span></div>
+          <div class="mini-header">
+            <svg style="width:36px;height:36px;flex:none" aria-hidden="true"><use href="#panda-mascot"/></svg>
+            <nav><span>Sản phẩm</span><span>Xưởng nghề</span><span>Đặt làm riêng</span><span>Bản đồ làng</span><span>Tin làng nghề</span></nav>
+            <span class="search">Tìm đèn mây, khay trà, xưởng…</span>
+            <button class="icon-btn" type="button" aria-label="Yêu thích"><svg class="i"><use href="#heart"/></svg><span class="count" style="background:var(--accent-terracotta)">2</span></button>
+            <button class="icon-btn" type="button" aria-label="Giỏ hàng"><svg class="i"><use href="#bag"/></svg><span class="count" style="background:var(--brand-bamboo)">3</span></button>
+            <button class="trigger-user only" type="button" aria-label="Tài khoản"><span class="avatar">M</span></button>
+          </div>
+          <div class="mini-rim"></div>
+        </div>
+        <div style="margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-radius:var(--radius-lg);background:var(--bg-surface);border:1px solid var(--border-subtle)">
+          <div>
+            <b style="font-size:15px">Trợ lý Bot nổi góc phải · Gấu Măng Phú Vinh</b>
+            <p style="font-size:13.5px;color:var(--text-secondary);margin-top:2px">Nhún nhẹ ở góc dưới phải Storefront; bấm vào xổ thẻ hỏi đáp nhanh (bảo quản mây tre, đặt làm riêng, phí ship) và lối tắt tra cứu QR / bản đồ xưởng.</p>
+          </div>
+          <div style="display:inline-flex;align-items:center;gap:10px;flex:none">
+            <span style="padding:6px 12px;border-radius:999px;background:var(--bg-subtle);font-size:12px;font-weight:600">Hỏi Gấu Măng</span>
+            <span style="position:relative;display:inline-grid;place-items:center;width:54px;height:54px;border-radius:50%;background:var(--bg-surface);box-shadow:var(--shadow-md);border:2px solid var(--brand-bamboo-soft)">
+              <svg style="width:44px;height:44px"><use href="#panda-mascot"/></svg>
+              <i style="position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#2eb85c;border:2px solid #fff"></i>
+            </span>
+          </div>
+        </div>
+        <p class="label-sm" style="margin-top:24px">Kênh Xưởng / Trang quản trị</p>
+        <div class="portal" style="margin-top:10px">
+          <aside>
+            <a class="on"><svg class="i"><use href="#grid"/></svg>Tổng quan</a>
+            <a><svg class="i"><use href="#store"/></svg>Hồ sơ gian hàng</a>
+            <a><svg class="i"><use href="#package"/></svg>Sản phẩm</a>
+            <a><svg class="i"><use href="#quote"/></svg>Yêu cầu báo giá</a>
+          </aside>
+          <div>
+            <div class="top"><button class="icon-btn" type="button" aria-label="Thông báo"><svg class="i"><use href="#bell"/></svg></button><button class="trigger-user" type="button"><span class="avatar">M</span>Lê Thị Mai<svg class="i chev"><use href="#chevron-down"/></svg></button></div>
+            <div style="padding:20px"><h3 style="font-size:20px">Chào Mai</h3><p style="color:var(--text-secondary);font-size:14px;margin-top:4px">Quản lý gian hàng, sản phẩm, lô sản xuất và đơn hàng của xưởng.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast-zone" aria-live="polite"></div>
+
+<script>
+(() => {
+  const icon = (id, cls = '') => `<svg class="i ${cls}"><use href="#${id}"/></svg>`;
+
+  // ---- account menu content (one template, used live and pinned) ----
+  const accountMenu = (name, initial, role, email, items) => `
+    <div class="um-head"><span class="avatar md">${initial}</span><div class="who">
+      <div class="name-row"><span class="name">${name}</span><span class="plan">${role}</span></div>
+      <span class="email">${email}</span></div></div>
+    <div class="sep" role="separator"></div>
+    ${items.map(([ic, label, cur]) => `<button class="mi" role="menuitem" type="button"${cur ? ' aria-current="page"' : ''}>${icon(ic)}<span class="lbl">${label}</span></button>`).join('')}
+    <div class="sep" role="separator"></div>
+    <button class="mi danger" role="menuitem" type="button" data-signout>${icon('logout')}<span class="lbl">Đăng xuất</span></button>`;
+  const artisan = [['store', 'Kênh Xưởng', true], ['package', 'Đơn mua của tôi'], ['quote', 'Yêu cầu báo giá'], ['heart', 'Sản phẩm yêu thích'], ['user', 'Tài khoản của tôi']];
+  const buyer = artisan.slice(1).map(([a, b]) => [a, b]);
+  const templates = {
+    um: accountMenu('Nghệ nhân Lê Thị Mai', 'M', 'Nghệ nhân', 'xuong.moi@vcraft.vn', artisan),
+    'um-buyer': accountMenu('Nguyễn Văn Vinh', 'V', 'Khách mua', 'vinh.nguyen@example.com', buyer),
+  };
+
+  // ---- notification centre ----
+  const notifications = [
+    { g: 'Hôm nay', ic: 'bag', c: 'c-bamboo', t: 'Đơn MH-2026-0042 đã thanh toán', b: 'Khách Trần Thu Hà đã thanh toán 450.000 ₫ qua ZaloPay. Chuẩn bị đóng gói trong 2 ngày.', area: 'Bán hàng', ac: 'c-rattan', time: '5 phút trước', code: 'MH-2026-0042', unread: true },
+    { g: 'Hôm nay', ic: 'quote', c: 'c-rattan', t: 'Có báo giá mới cho yêu cầu của bạn', b: 'Xưởng Mây Hun Phú Vinh báo 1.200.000 ₫, làm trong 12 ngày.', area: 'Mua hàng', ac: 'c-bamboo', time: '1 giờ trước', code: 'YC-0018', unread: true },
+    { g: 'Hôm nay', ic: 'ruler', c: 'c-rattan', t: 'Đơn đặt riêng chuyển sang “Đang sản xuất”', b: 'Bộ khay mây 3 chiếc, dự kiến xuất xưởng 05/12.', area: 'Bán hàng', ac: 'c-rattan', time: '3 giờ trước', code: 'DR-0007', unread: true },
+    { g: 'Hôm qua', ic: 'file-check', c: 'c-info', t: 'Hồ sơ xưởng đã được duyệt', b: 'Gian hàng có thể mở đón khách sau khi hoàn tất 7/7 tiêu chí.', area: 'Bán hàng', ac: 'c-rattan', time: 'Hôm qua, 16:20', code: '' },
+    { g: 'Trước đó', ic: 'news', c: 'c-muted', t: 'Tin làng nghề: Hội chợ mây tre Chương Mỹ', b: 'Đăng ký gian hàng trước 10/12 để được hỗ trợ vận chuyển.', area: 'Mua hàng', ac: 'c-bamboo', time: '24/11', code: '' },
+  ];
+  function notiPanel(filter = 'all') {
+    const unread = notifications.filter((n) => n.unread).length;
+    const visible = notifications.filter((n) => filter === 'all' || (filter === 'unread' ? n.unread : n.area === filter));
+    const groups = [...new Set(visible.map((n) => n.g))];
+    const fbtn = (v, l, n) => `<button type="button" data-filter="${v}" aria-pressed="${filter === v}">${l}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+    return `
+      <div class="noti-head"><div><h3 style="display:inline">Thông báo</h3>${unread ? `<span class="new">${unread} mới</span>` : ''}</div>
+        <button class="link-btn" type="button" data-readall>${icon('check-check')}Đọc hết</button></div>
+      <div class="noti-filters" role="group" aria-label="Lọc thông báo">${fbtn('all', 'Tất cả')}${fbtn('unread', 'Chưa đọc', unread)}${fbtn('Mua hàng', 'Mua hàng')}${fbtn('Bán hàng', 'Bán hàng')}</div>
+      <div class="noti-list">${groups.map((g) => `<section><h4>${g}</h4><ul>${visible.filter((n) => n.g === g).map((n) => `
+        <li><a class="nrow${n.unread ? ' unread' : ''}" href="#thong-bao">${icon(n.ic, n.c)}<span style="min-width:0;flex:1">
+          <span class="t"><span>${n.t}</span>${n.unread ? '<span class="udot" aria-label="Chưa đọc"></span>' : ''}</span>
+          <span class="b">${n.b}</span>
+          <span class="m"><span class="area ${n.ac}">${n.area}</span>·<time>${n.time}</time>${n.code ? `·<code>${n.code}</code>` : ''}</span></span></a></li>`).join('')}</ul></section>`).join('') || '<div class="empty"><span class="ic">' + icon('bell') + '</span><b>Bạn đã đọc hết thông báo</b></div>'}</div>
+      <div class="noti-foot"><span>Dữ liệu mẫu</span><a href="#thong-bao">Xem tất cả${icon('arrow-right')}</a></div>`;
+  }
+  function renderNoti() {
+    document.querySelectorAll('[data-src="noti"]').forEach((el) => { el.innerHTML = notiPanel(el.dataset.filter || 'all'); });
+  }
+  document.querySelectorAll('[data-src]').forEach((el) => { if (templates[el.dataset.src]) el.innerHTML = templates[el.dataset.src]; });
+  renderNoti();
+
+  // ---- sort dropdown ----
+  const sorts = ['Mới nhất', 'Bán chạy', 'Giá thấp đến cao', 'Giá cao đến thấp'];
+  let sort = sorts[0];
+  const sortMenu = document.getElementById('sort-menu');
+  const renderSort = () => {
+    sortMenu.innerHTML = sorts.map((s) => `<button class="mi" role="menuitem" type="button" data-sort="${s}"${s === sort ? ' aria-current="true" style="font-weight:600"' : ''}><span class="lbl">${s}</span>${s === sort ? icon('check', 'tick') : ''}</button>`).join('');
+    document.getElementById('sort-label').textContent = `Sắp xếp: ${sort}`;
+  };
+  renderSort();
+
+  // ---- open / close menus ----
+  const closeAll = (except) => document.querySelectorAll('.anchor.open').forEach((a) => {
+    if (a !== except) { a.classList.remove('open'); a.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('.anchor[data-menu] > button');
+    if (trigger) {
+      const anchor = trigger.parentElement;
+      const open = !anchor.classList.contains('open');
+      closeAll(anchor);
+      anchor.classList.toggle('open', open);
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open) anchor.querySelector('.menu .mi, .menu button')?.focus({ preventScroll: true });
+      return;
+    }
+    const sortItem = e.target.closest('[data-sort]');
+    if (sortItem) { sort = sortItem.dataset.sort; renderSort(); closeAll(); return; }
+    const filter = e.target.closest('[data-filter]');
+    if (filter) { const panel = filter.closest('[data-src="noti"]'); panel.dataset.filter = filter.dataset.filter; panel.innerHTML = notiPanel(panel.dataset.filter); return; }
+    if (e.target.closest('[data-readall]')) { notifications.forEach((n) => { n.unread = false; }); renderNoti(); document.querySelectorAll('.icon-btn .count').forEach((c) => { if (!c.style.background) c.remove(); }); return; }
+    if (e.target.closest('[data-signout]')) { closeAll(); toast('Đã đăng xuất', ''); return; }
+    if (e.target.closest('.menu .mi')) { closeAll(); return; }
+    if (!e.target.closest('.menu')) closeAll();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { const a = document.querySelector('.anchor.open'); closeAll(); a?.querySelector('button')?.focus(); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target.closest('.menu')) {
+      const items = [...e.target.closest('.menu').querySelectorAll('.mi')];
+      const i = items.indexOf(document.activeElement);
+      items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+      e.preventDefault();
+    }
+  });
+
+  // ---- small controls ----
+  document.querySelectorAll('[role="tablist"]').forEach((list) => list.addEventListener('click', (e) => {
+    const tab = e.target.closest('[role="tab"]'); if (!tab) return;
+    list.querySelectorAll('[role="tab"]').forEach((t) => { const on = t === tab; t.setAttribute('aria-selected', on); document.getElementById(t.getAttribute('aria-controls')).hidden = !on; });
+  }));
+  document.querySelectorAll('.switch').forEach((s) => s.addEventListener('click', () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true')));
+  document.querySelectorAll('.chip-btn').forEach((c) => c.addEventListener('click', () => c.setAttribute('aria-pressed', c.getAttribute('aria-pressed') !== 'true')));
+  document.querySelectorAll('.seg').forEach((g) => g.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) g.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+
+  // ---- toast ----
+  const zone = document.querySelector('.toast-zone');
+  function toast(title, body, tone) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<span class="tile ${tone === 'danger' ? 'err' : 'ok'}">${icon(tone === 'danger' ? 'x' : 'check')}</span><div style="flex:1;min-width:0"><b>${title}</b>${body ? `<small>${body}</small>` : ''}</div>`;
+    zone.prepend(el);
+    setTimeout(() => el.remove(), 3200);
+  }
+  document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => { const [t, d, tone] = b.dataset.toast.split('|'); toast(t, d, tone); }));
+
+
+  // ---- table of contents: the woven strip marks the section you are reading ----
+  const links = [...document.querySelectorAll('.toc nav a')];
+  const spy = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) links.forEach((l) => l.setAttribute('aria-current', String(l.getAttribute('href') === '#' + en.target.id)));
+  }), { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('section.doc').forEach((s) => spy.observe(s));
+})();
+</script>
+</body>
+</html>

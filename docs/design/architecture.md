@@ -21,7 +21,7 @@ flowchart LR
     subgraph GCP[Hệ thống vCraft trên Google Cloud]
         FE["Web App (Next.js App Router)<br/>(storefront) · (seller) · (admin)"]
         BE["Backend API (NestJS /api/v1)<br/>+ Swagger OpenAPI"]
-        WK["Background Worker & Scheduler<br/>(@nestjs/schedule: Outbox + Cron)"]
+        WK["Background Worker & Scheduler<br/>(@ScheduledJob: Outbox + Cron)"]
         DB[("PostgreSQL + Prisma<br/>(Cloud SQL)")]
         ST[("Object Storage<br/>(GCS / MinIO local)")]
     end
@@ -54,8 +54,8 @@ flowchart LR
 |---|---|---|---|
 | **Web App (Storefront, Seller, Admin)** | Guest, Buyer, Artisan, Admin, Trưởng BQL | Một ứng dụng Next.js chia 3 route groups `(storefront)`, `(seller)`, `(admin)`; dùng chung phiên đăng nhập, hệ thống giao diện và chuông thông báo (UC-29). Hỗ trợ SSR cho trang chủ, sản phẩm, tin tức và trang QR công khai (UC-17) | Next.js (App Router, TypeScript), Tailwind CSS, `Arc UI`, `shadcn/ui`, `Lucide Icons`, `react-leaflet` |
 | **Backend API** | Web App, Payment Webhook | Xử lý 35 UC theo chuẩn `/api/v1`, phiên đăng nhập server-side, phân quyền RBAC theo trạng thái hiện hành (`admin_grants`), khóa giao dịch đồng thời, lọc HTML (UC-27), sinh QR PNG, tạo thumbnail WebP và kiểm quyền tải tệp riêng tư | NestJS (TypeScript), `@nestjs/swagger`, `class-validator`, `sharp`, `qrcode` |
-| **Background Worker & Scheduler** | Nội bộ | 1. **Transactional Outbox:** đẩy sự kiện từ `events` sang `notifications`, chống gửi trùng và gửi bù.<br/>2. **7 nhóm Cron Job (UTC+7):** hủy đơn online quá 15 phút, hủy đơn chờ xác nhận quá 72 giờ, hủy đơn DR quá hạn cọc, tự hoàn tất sau 7 ngày giao, nhắc trước 24 giờ và đóng hết hạn RFQ/báo giá, đóng yêu cầu cập nhật giá quá hạn, thử lại hoàn tiền 5 bước (`1p → 5p → 15p → 1h → 6h`) | `@nestjs/schedule` (tách module `worker/` để có thể chạy thành tiến trình riêng khi cần) |
-| **Database** | Backend, Worker | Lưu 28 bảng dữ liệu ([erd.md](erd.md), [data-dictionary.md](data-dictionary.md)); hỗ trợ ACID, khóa dòng (`SELECT ... FOR UPDATE`), cột `JSONB` cho bản chụp và tìm tiếng Việt không dấu (`unaccent`, `pg_trgm`) | PostgreSQL 16, Prisma ORM |
+| **Background Worker & Scheduler** | Nội bộ | 1. **Transactional Outbox:** đẩy sự kiện từ `events` sang `notifications`, chống gửi trùng và gửi bù.<br/>2. **7 nhóm Cron Job (UTC+7):** hủy đơn online quá 15 phút, hủy đơn chờ xác nhận quá 72 giờ, hủy đơn DR quá hạn cọc, tự hoàn tất sau 7 ngày giao, nhắc trước 24 giờ và đóng hết hạn RFQ/báo giá, đóng yêu cầu cập nhật giá quá hạn, thử lại hoàn tiền 5 bước (`1p → 5p → 15p → 1h → 6h`) | `@ScheduledJob` trong từng module + `JobsService` (khóa `pg_try_advisory_xact_lock` mỗi job). Cục bộ: timer trong tiến trình API (`SCHEDULER_MODE=inprocess`). Cloud Run: Cloud Scheduler gọi `POST /api/v1/internal/jobs/schedules/{cadence}` có OIDC token (`SCHEDULER_MODE=http`), nên API vẫn tự giảm về 0 |
+| **Database** | Backend, Worker | Lưu 30 bảng dữ liệu ([erd.md](erd.md), [data-dictionary.md](data-dictionary.md)); hỗ trợ ACID, khóa dòng (`SELECT ... FOR UPDATE`), cột `JSONB` cho bản chụp và tìm tiếng Việt không dấu (`unaccent`, `pg_trgm`) | PostgreSQL 16, Prisma ORM |
 | **Object Storage** | Backend, Trình duyệt | Lưu ảnh gốc, thumbnail WebP và tệp đính kèm; tách kênh đọc công khai và kênh kiểm quyền (`/api/v1/assets/{id}/content`) cho giấy tờ hồ sơ (UC-01/02) và tệp tin nội bộ/nháp/ẩn (UC-27/28) | Google Cloud Storage (production), MinIO (cục bộ) |
 
 ## 3. Mẫu thiết kế áp dụng ở Backend
@@ -69,9 +69,9 @@ flowchart LR
 
 ## 4. Triển khai & CI/CD
 
-- **Môi trường cục bộ (Phase 0):** `docker-compose.yml` dựng PostgreSQL 16 (bật sẵn `unaccent`, `pg_trgm`) và MinIO.
+- **Môi trường cục bộ:** `docker-compose.yml` dựng PostgreSQL 16 và MinIO (bucket do `minio-init` tạo); extension `unaccent`, `pg_trgm`, `pgcrypto` và các ràng buộc viết tay nằm trong migration Prisma để chạy được cả trên Cloud SQL. Cài đặt: [setup.md](../setup.md).
 - **Môi trường triển khai:** Google Cloud Run (`frontend`, `backend`), Cloud SQL for PostgreSQL và Google Cloud Storage.
-- **CI trên Pull Request:** Kiểm tra tiêu đề PR, Markdown lint và link nội bộ ([ci-cd.md](ci-cd.md)); bổ sung job lint, typecheck, test và build cho `frontend/` và `backend/` từ Phase 0.
+- **CI trên Pull Request:** Kiểm tra tiêu đề PR, Markdown lint và link nội bộ ([ci-cd.md](ci-cd.md)); job `backend` chạy lint, typecheck, test, toàn bộ migration trên PostgreSQL thật, kiểm tra lệch schema, seed và build Docker; job `frontend` chạy lint, typecheck, build và build Docker; job `infra` kiểm tra `docker-compose.yml`.
 
 ## 5. Quyết định công nghệ (ADR)
 
@@ -80,7 +80,7 @@ Mỗi quyết định một dòng. Khi thay đổi, không xóa dòng cũ: ghi "
 | # | Ngày | Vấn đề | Phương án cân nhắc | Quyết định | Lý do | Trạng thái |
 |---|---|---|---|---|---|---|
 | 1 | 2026-11-26 | Framework Frontend & Portal | Next.js App Router, Vite + React Router | **Next.js (App Router, TypeScript) + Tailwind + Arc UI & shadcn/ui** | Tương thích trực tiếp `Arc UI`, gộp 3 khu vực trong 1 ứng dụng dùng chung Auth và `NotificationBell`, hỗ trợ SSR cho trang QR, tin tức và sản phẩm | Đã chốt |
-| 2 | 2026-11-26 | Framework Backend & Worker | NestJS, Express/Hono, Spring Boot, FastAPI | **NestJS (TypeScript) + `@nestjs/schedule` + `@nestjs/swagger`** | Cùng ngôn ngữ TypeScript với Frontend; hỗ trợ sẵn cấu trúc Module/DI/Guard, Cron Scheduler và sinh tài liệu OpenAPI | Đã chốt |
+| 2 | 2026-11-26 | Framework Backend & Worker | NestJS, Express/Hono, Spring Boot, FastAPI | **NestJS (TypeScript) + `@nestjs/swagger`; tác vụ nền qua Cloud Scheduler (cập nhật 2026-11-28)** | Cùng ngôn ngữ TypeScript với Frontend; hỗ trợ sẵn cấu trúc Module/DI/Guard, Cron Scheduler và sinh tài liệu OpenAPI | Đã chốt |
 | 3 | 2026-11-26 | Cơ sở dữ liệu & ORM | PostgreSQL (Prisma / TypeORM / Drizzle), MongoDB | **PostgreSQL 16 + Prisma ORM** | Hỗ trợ ACID, `SELECT ... FOR UPDATE`, Partial Unique Index, `JSONB`, `unaccent`/`pg_trgm` và truy vấn thống kê nhiều bảng; `schema.prisma` giúp đồng bộ cấu trúc bảng rõ ràng giữa các thành viên | Đã chốt |
 | 4 | 2026-11-26 | Bản đồ & Geocoding (UC-25, 26) | Leaflet + OpenStreetMap, Google Maps API | **Leaflet (`react-leaflet`) + OpenStreetMap + Nominatim/Goong** | Miễn phí, không phụ thuộc hạn mức API trả phí, hỗ trợ kéo ghim và gom cụm marker; nút Chỉ đường dẫn sang Google Maps theo tọa độ | Đã chốt |
 | 5 | 2026-11-26 | Lưu trữ tệp & xử lý ảnh | GCS, AWS S3, Local disk | **`sharp` (WebP thumbnail) + Google Cloud Storage (cục bộ dùng MinIO)** | Đồng bộ hạ tầng Google Cloud, tách riêng ảnh công khai và tệp cần kiểm quyền, chạy cục bộ độc lập qua Docker | Đã chốt |

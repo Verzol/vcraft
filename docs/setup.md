@@ -1,0 +1,86 @@
+# Setup — môi trường Dev
+
+> Windows, macOS, Linux · khoảng 10 phút · quy ước code ở [conventions.md](conventions.md)
+
+## 1. Prerequisites
+
+| Tool | Version | Check |
+|---|---|---|
+| [Node.js](https://nodejs.org/) | 22+ | `node -v` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Mới nhất | Mở app, thấy **Engine running**. Windows: bật **Use WSL 2 based engine**. |
+| [Git](https://git-scm.com/) | Mới nhất | `git --version` |
+
+Không cần cài PostgreSQL hay MinIO: Docker chạy giúp.
+
+## 2. Setup
+
+| Step | Action | Check |
+|---|---|---|
+| 1 | `git clone https://github.com/Verzol/vcraft.git` rồi `cd vcraft` | Có thư mục `vcraft` |
+| 2 | Mở Docker Desktop | **Engine running** |
+| 3 | `npm run setup` | Dòng **vCraft is ready.** |
+| 4 | `npm run dev` | API báo `listening on http://localhost:3001/api/v1`, Web chạy ở cổng 3000 |
+| 5 | Mở <http://localhost:3000/dev/login>, bấm **Sign in** ở một tài khoản | Đã đăng nhập |
+
+Lỗi ở bước nào: chạy `npm run doctor`, rồi xem [Troubleshooting](#5-troubleshooting).
+
+`npm run setup` chạy lại bao nhiêu lần cũng an toàn: không ghi đè `.env`, không xóa dữ liệu. Lệnh này tự tạo file `.env`, bật Docker, cài thư viện, chạy migration và nạp dữ liệu mẫu.
+
+## 3. Seed accounts
+
+Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Ở dev không cần mật khẩu: vào <http://localhost:3000/dev/login> và bấm **Sign in**.
+
+| Email | Role | Use for |
+|---|---|---|
+| `admin@vcraft.vn` | Trưởng BQL (`SUPER_ADMIN`) | Mọi màn hình quản trị, UC-34 |
+| `moderator@vcraft.vn` | Admin · kiểm duyệt | UC-02, UC-12 |
+| `news@vcraft.vn` | Admin · tin tức | UC-27 |
+| `monitor@vcraft.vn` | Admin · giám sát | UC-35 |
+| `artisan@vcraft.vn` | Artisan · xưởng đang hoạt động | Kênh Xưởng, sản phẩm, lô QR |
+| `artisan.new@vcraft.vn` | Artisan · xưởng đang chuẩn bị | Checklist mở xưởng (UC-13) |
+| `artisan.paused@vcraft.vn` | Artisan · xưởng tạm ngừng | Gian hàng tạm ngừng |
+| `buyer@vcraft.vn`, `buyer2@vcraft.vn` | Buyer | Mua hàng, RFQ, quyền giữa 2 người mua |
+
+Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraft.vn"}`, copy `token`, bấm **Authorize**, dán vào ô Bearer.
+
+## 4. URLs & commands
+
+| URL | Use for |
+|---|---|
+| <http://localhost:3000> | Web: storefront, `/seller`, `/admin` |
+| <http://localhost:3000/dev/login> | Đăng nhập nhanh (chỉ dev) |
+| <http://localhost:3000/dev/ui> | Xem bộ component |
+| <http://localhost:3001/api/docs> | Swagger |
+| <http://localhost:3001/api/v1/health/ready> | Kiểm tra API, DB, Storage |
+| <http://localhost:9001> | MinIO Console (`vcraft_minio` / `vcraft_minio_password`) |
+
+| Task | Command |
+|---|---|
+| Chạy Backend + Frontend | `npm run dev` |
+| Chạy một bên | `npm run dev:api` · `npm run dev:web` |
+| Bật / tắt Docker | `npm run infra:up` · `npm run infra:down` |
+| Sau `git pull` có migration mới | `npm run db:deploy` |
+| Xóa DB, nạp lại dữ liệu mẫu | `npm run db:reset` |
+| Xem dữ liệu | `npm run db:studio` |
+| Kiểm tra trước khi mở PR | `npm run check` |
+| Chẩn đoán lỗi | `npm run doctor` |
+| Xóa sạch dữ liệu Docker | `npm run infra:destroy` rồi `npm run setup` |
+
+## 5. Troubleshooting
+
+| Error | Fix |
+|---|---|
+| `Docker is not running` | Mở Docker Desktop, đợi **Engine running**, chạy lại `npm run setup`. |
+| `port is already allocated`, cổng `5432` bị chiếm | Đổi `POSTGRES_PORT=5433` trong `.env` **và** cổng trong `DATABASE_URL` của `backend/.env`, rồi `npm run infra:up`. |
+| Cổng `9000` / `9001` bị chiếm | Đổi `MINIO_PORT`, `MINIO_CONSOLE_PORT` trong `.env` và `MINIO_PORT`, `STORAGE_PUBLIC_BASE_URL` trong `backend/.env`. |
+| Web báo **500** khi gọi `/api/v1/...` | API chưa chạy. Chạy `npm run dev` (hoặc `npm run dev:api`). |
+| `Invalid environment configuration` | `backend/.env` thiếu biến. So với `backend/.env.example`. |
+| `P1001: Can't reach database server` | `npm run infra:up`, rồi `npm run doctor`. |
+| Prisma báo drift hoặc đòi reset | `npm run db:reset` (mất dữ liệu dev). |
+| API báo thiếu cột sau khi pull | `npm run db:deploy`. |
+| `/dev/login` còn email `xuong.*`, hoặc seed lỗi trùng `slug` | DB tạo trước khi đổi email mẫu. `npm run db:reset`. |
+| `/dev/login` báo "Dev login is off" | Thêm `DEV_LOGIN_ENABLED=true` vào `backend/.env`, khởi động lại API. |
+| Ảnh upload xong không hiện | `docker compose run --rm minio-init` |
+| Windows: hot reload chậm | Để repo ở ổ cục bộ (ví dụ `D:\vcraft`), không để trong OneDrive. |
+
+Vẫn lỗi: chụp kết quả `npm run doctor` gửi nhóm.

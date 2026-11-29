@@ -1,6 +1,6 @@
 # CI/CD
 
-> Trạng thái: đã áp dụng từ 2026-10-30.
+> Trạng thái: đã áp dụng từ 2026-10-30. **CI đang tạm tắt từ 2026-11-18**: PR chưa được kiểm tra tự động, mỗi người tự chạy `npm run check` trước khi mở PR.
 
 Frontend, Portal và Backend nằm chung repo này. Mỗi lần ai đó mở Pull Request vào `main`, GitHub Actions tự kiểm tra phần bị thay đổi. Chỉ merge được khi kiểm tra pass và có người approve. Chưa làm deploy tự động.
 
@@ -55,6 +55,8 @@ Công cụ cụ thể cho frontend và backend chọn sau khi nhóm chốt frame
 
 - Không push thẳng vào `main`, mọi thay đổi qua PR.
 - Cần CI pass và 1 approve.
+- PR làm docs không còn đúng thì phải cập nhật docs trong cùng PR; docs là nguồn chuẩn ([docs/README.md](../README.md#docs-là-nguồn-chuẩn-source-of-truth)).
+- PR sửa file dùng chung (`schema.prisma`, `app.module.ts`, `package.json`, layout shell): báo cả nhóm trước, ghi rõ thay đổi trong mô tả PR.
 - Chỉ dùng squash merge: mỗi PR thành một commit, lấy tiêu đề PR làm commit message.
 - Khi gấp, admin được merge không cần approve. CI vẫn bắt buộc với mọi người, kể cả admin.
 

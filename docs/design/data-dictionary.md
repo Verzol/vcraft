@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-26 · Liên quan: [ERD](erd.md) · [Đặc tả API](api.md) · [Danh mục mã lỗi](error-codes.md) · [Hợp đồng liên nhóm](../srs/README.md)
 >
-> Quy định danh sách cột, kiểu dữ liệu, ràng buộc kiểm tra, Enum và phạm vi trả về trên API cho 28 bảng của vCraft.
+> Quy định danh sách cột, kiểu dữ liệu, ràng buộc kiểm tra, Enum và phạm vi trả về trên API cho 30 bảng của vCraft.
 
 ---
 
@@ -456,6 +456,7 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload xem trước tin chưa lưu nháp (job dọn orphan) | Theo chủ thể |
 | `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE` | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
+| `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Dùng job dọn tệp mồ côi `owner_id IS NULL` | `Internal` |
 
 #### Bảng `events` & `notifications` (Outbox & Trung tâm thông báo — UC-29)

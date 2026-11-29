@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="panda-hat" x1="60" y1="14" x2="60" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7E5BC"/>
+      <stop offset="100%" stop-color="#CA8C42"/>
+    </linearGradient>
+    <linearGradient id="panda-ear" x1="20" y1="24" x2="95" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#356D51"/>
+      <stop offset="100%" stop-color="#1D4132"/>
+    </linearGradient>
+  </defs>
+
+  <path d="M60 16C53 8 44 8 42 14C48 18 55 18 60 16Z" fill="#367053"/>
+  <path d="M60 16C67 8 76 8 78 14C72 18 65 18 60 16Z" fill="#26523E"/>
+
+  <circle cx="27" cy="43" r="13.5" fill="url(#panda-ear)"/>
+  <circle cx="27" cy="43" r="6.5" fill="#E5C083"/>
+  <circle cx="93" cy="43" r="13.5" fill="url(#panda-ear)"/>
+  <circle cx="93" cy="43" r="6.5" fill="#E5C083"/>
+
+  <ellipse cx="60" cy="69" rx="42" ry="35" fill="#FFFDF8" stroke="#E4DBC9" stroke-width="2.5"/>
+
+  <path
+    d="M60 15C65 15 92 30 103 40C77 47 43 47 17 40C28 30 55 15 60 15Z"
+    fill="url(#panda-hat)"
+  />
+  <path d="M44 25L74 41" stroke="#A66B28" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+  <path d="M76 25L46 41" stroke="#A66B28" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+  <path d="M17 40Q60 49 103 40" stroke="#A96E2B" stroke-width="4.5" stroke-linecap="round"/>
+
+  <ellipse cx="42" cy="67" rx="12" ry="14" transform="rotate(14 42 67)" fill="#234C3A"/>
+  <ellipse cx="78" cy="67" rx="12" ry="14" transform="rotate(-14 78 67)" fill="#234C3A"/>
+
+  <circle cx="43.5" cy="64.5" r="4.2" fill="#FFFFFF"/>
+  <circle cx="46.5" cy="70" r="1.8" fill="#FFFFFF"/>
+  <circle cx="76.5" cy="64.5" r="4.2" fill="#FFFFFF"/>
+  <circle cx="79.5" cy="70" r="1.8" fill="#FFFFFF"/>
+
+  <path d="M55 75Q60 72.5 65 75Q63.5 80 60 80Q56.5 80 55 75Z" fill="#2B2119"/>
+  <path d="M51.5 83Q55.8 87.5 60 83Q64.2 87.5 68.5 83" stroke="#2B2119" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+
+  <ellipse cx="27" cy="77" rx="6.5" ry="4" fill="#E37554" fill-opacity="0.55"/>
+  <ellipse cx="93" cy="77" rx="6.5" ry="4" fill="#E37554" fill-opacity="0.55"/>
+
+  <path d="M35 97Q60 107 85 97" stroke="#C45C36" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="103" r="6.5" fill="#E9C27D" stroke="#A96E2B" stroke-width="1.5"/>
+  <path d="M57.5 101L60 105.5L62.5 101" stroke="#234C3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

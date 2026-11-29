@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="s7-sun" x1="22" y1="10" x2="42" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1CF8B"/>
+      <stop offset="100%" stop-color="#C66038"/>
+    </linearGradient>
+    <linearGradient id="s7-left" x1="8" y1="18" x2="34" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#376F52"/>
+      <stop offset="100%" stop-color="#1E4435"/>
+    </linearGradient>
+    <linearGradient id="s7-right" x1="56" y1="18" x2="30" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E5BC77"/>
+      <stop offset="100%" stop-color="#AE7232"/>
+    </linearGradient>
+  </defs>
+  <!-- Warm rising sun / woven medallion -->
+  <circle cx="32" cy="21" r="10.5" fill="url(#s7-sun)"/>
+  <!-- Delicate sun weave rays inside circle -->
+  <path d="M25.5 21C29.5 18.5 34.5 18.5 38.5 21" stroke="#FFF9EC" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M26.8 25C30 23.2 34 23.2 37.2 25" stroke="#FFF9EC" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Left soaring woven wing forming left arm of V -->
+  <path
+    d="M8.5 22C16.5 23 24.2 28.5 29.5 38.2L32 43L27.2 53.5C17.2 46.5 10.5 35.5 8.5 22Z"
+    fill="url(#s7-left)"
+  />
+  <!-- Secondary inner bamboo feather -->
+  <path
+    d="M14.5 16.5C21.5 19.5 27.2 25.8 31 34.5C24.2 31.2 18.2 25.2 14.5 16.5Z"
+    fill="#2D5A43"
+    fill-opacity="0.72"
+  />
+  <!-- Right soaring honey rattan wing forming right arm of V -->
+  <path
+    d="M55.5 22C47.5 23 39.8 28.5 34.5 38.2L27.2 53.5C30 55.2 34 55.2 36.8 53.5C46.8 46.5 53.5 35.5 55.5 22Z"
+    fill="url(#s7-right)"
+  />
+  <!-- Secondary inner rattan strand -->
+  <path
+    d="M49.5 16.5C42.5 19.5 36.8 25.8 33 34.5C39.8 31.2 45.8 25.2 49.5 16.5Z"
+    fill="#D2A266"
+    fill-opacity="0.82"
+  />
+</svg>

@@ -1,0 +1,28 @@
+/*
+ * Modernized vCraft weave accents — airy, monoline, editorial craft sensibility.
+ * Replaces the heavy skeuomorphic brown checkerboard with whisper-light botanical geometry.
+ */
+
+/* Delicate interlaced double-sine hairline under header and above footer. */
+.nan-rim {
+  height: 6px;
+  background: var(--nan-rim-wave) 0 0 / 32px 6px repeat-x;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+}
+
+/* Soft organic capsule accent: section eyebrow & active horizontal nav indicator. */
+.nan-strip {
+  display: inline-block;
+  width: 20px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--brand-bamboo), var(--rattan-honey));
+}
+
+/* Vertical capsule indicator for active sidebar item in Seller/Admin portals. */
+.nan-strip-vertical {
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--brand-bamboo), var(--rattan-honey));
+}
+

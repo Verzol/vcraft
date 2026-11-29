@@ -1,0 +1,53 @@
+# Coding conventions
+
+> Cài môi trường: [setup.md](setup.md). Nhánh, PR, CI: [design/ci-cd.md](design/ci-cd.md).
+
+## 0. Rules
+
+| Rule | Action |
+|---|---|
+| **Docs là nguồn chuẩn** | Đổi code làm docs sai thì sửa docs trong cùng PR. Đổi gì sửa file nào: [README.md](README.md#docs-là-nguồn-chuẩn-source-of-truth). |
+| **File dùng chung** (`schema.prisma`, `app.module.ts`, `package.json`, layout shell) | Ai cũng sửa được. Báo cả nhóm trước, ghi rõ thay đổi trong mô tả PR. |
+
+## 1. Database schema change
+
+| Step | Action |
+|---|---|
+| 1 | `git pull` nhánh `main` mới nhất. |
+| 2 | Sửa `backend/prisma/schema.prisma`, chạy `npm run db:migrate -- --name ten-thay-doi`. |
+| 3 | Mở `migration.sql` vừa sinh. Thấy `DROP INDEX "uq_..."`, `DROP INDEX "idx_..._search"` hoặc dòng xóa `chk_lots_single_source` thì **xóa các dòng đó** (ràng buộc viết tay, Prisma không mô tả được). |
+| 4 | Cập nhật [data-dictionary.md](design/data-dictionary.md) và [erd.md](design/erd.md). PR chỉ gồm schema + migration + docs. |
+| 5 | Báo cả nhóm, mở PR. |
+
+- Không sửa migration đã merge vào `main`. Conflict ở migration: xóa thư mục migration của mình, rebase `main`, làm lại bước 2.
+- CI chạy lại toàn bộ migration trên DB trống và báo lỗi nếu `schema.prisma` lệch migration.
+
+## 2. Backend
+
+| Task | How |
+|---|---|
+| Thêm API | Controller + service trong module của nhóm mình (`backend/src/modules/<module>/`). Module đã đăng ký sẵn trong `app.module.ts`. |
+| Đăng nhập & phân quyền | Mặc định cần đăng nhập. Công khai: `@Public()`. Công khai nhưng đọc phiên: `@OptionalAuth()`. Phân quyền: `@RequireSeller()`, `@RequireAdminPermissions(PermissionGroup.NEWS)`, `@RequireSuperAdmin()`. |
+| Lỗi nghiệp vụ | `throw new BusinessException('ERR-UCxx-yy', 'Thông điệp', HttpStatus.CONFLICT)`, mã lấy từ [error-codes.md](design/error-codes.md). Validation, 404, trùng khóa tự đổi sang `ERR-SYS-*`. |
+| Thông báo | `OutboxService.emit(tx, {...})` **trong cùng transaction** với thay đổi nghiệp vụ. |
+| Tác vụ định kỳ | File `*.scheduler.ts` trong module, gắn `@ScheduledJob({ name: '...', schedule: 'every-minute' })`. Job chạy lại nhiều lần vẫn phải đúng. Chạy thử: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`. |
+| Thanh toán | Inject `PAYMENT_GATEWAY`. Dev dùng `MockPaymentGateway` (cách giả lập webhook: chú thích trong `backend/src/modules/payment/mock-payment.gateway.ts`). |
+| Tệp | Upload `POST /api/v1/assets/upload`. Tệp `APPLICATION`, `ARTICLE`, `RFQ` là riêng tư, đọc qua `GET /api/v1/assets/{id}/content`; quyền đọc ở `backend/src/modules/assets/asset-access.policy.ts`. |
+| Thời gian | DB lưu UTC (`timestamptz`). Đổi sang `Asia/Ho_Chi_Minh` ở Backend khi tính hạn, gom theo ngày, hiển thị. SQL thô: `AT TIME ZONE 'Asia/Ho_Chi_Minh'`. |
+
+## 3. Frontend
+
+| Task | How |
+|---|---|
+| Gọi API | `apiFetch('/duong-dan')` trong `src/lib/api-client.ts`. Trình duyệt gọi `/api/v1/...` cùng origin, Next.js chuyển sang Backend. |
+| Giao diện | Token trong `src/styles/foundation.css`, component trong `src/components/arc/`, theo [design-system.md](design/design-system.md). |
+| Slot dùng chung | Chỉ import và đặt vào trang: `AddToCartSlot`, `OrderCancelSlot`, `HeaderCartBadge` (Minh) · `HeaderSearch`, `MapPinPreview` (Chi) · `NotificationBell` (Hưng). |
+
+## 4. Payment webhook test (UC-31, UC-33)
+
+| Step | Action |
+|---|---|
+| 1 | Mở tunnel HTTPS vào cổng 3001: `cloudflared tunnel --url http://localhost:3001` hoặc `ngrok http 3001`. |
+| 2 | Khai báo URL tunnel làm callback trong tài khoản ZaloPay sandbox. |
+
+Các UC khác dùng `PAYMENT_DRIVER=mock`.

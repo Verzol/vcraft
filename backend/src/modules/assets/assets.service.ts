@@ -1,0 +1,214 @@
+import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
+import { Asset } from '@prisma/client';
+import { randomUUID } from 'crypto';
+import sharp from 'sharp';
+import { Readable } from 'stream';
+import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
+import { BusinessException } from '../../common/exceptions/business.exception';
+import { SysError } from '../../common/exceptions/error-codes';
+import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import {
+  IStorageService,
+  STORAGE_SERVICE,
+  StorageVisibility,
+} from '../../infrastructure/storage/storage.interface';
+import { AssetAccessPolicy } from './asset-access.policy';
+import {
+  EXTENSION_BY_MIME,
+  IMAGE_MIMES,
+  MAX_ASSET_BYTES,
+  PRIVATE_OWNER_KINDS,
+} from './asset.constants';
+import { UploadAssetDto } from './dto/upload-asset.dto';
+import { contentMatchesMime } from './file-signature';
+
+const THUMBNAIL_WIDTH = 640;
+
+export interface AssetView {
+  id: string;
+  originalFilename: string;
+  mime: string;
+  size: number;
+  ownerKind: string;
+  ownerId: string | null;
+  purpose: string;
+  position: number;
+  url: string;
+  thumbnailUrl: string | null;
+}
+
+@Injectable()
+export class AssetsService {
+  private readonly logger = new Logger(AssetsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(STORAGE_SERVICE) private readonly storage: IStorageService,
+    private readonly accessPolicy: AssetAccessPolicy,
+  ) {}
+
+  async uploadAsset(
+    file: Express.Multer.File | undefined,
+    dto: UploadAssetDto,
+    uploader: AuthenticatedUser,
+  ): Promise<AssetView> {
+    if (!file || file.size <= 0 || file.size > MAX_ASSET_BYTES) {
+      throw new BusinessException(
+        SysError.INVALID_FILE,
+        'Tệp tải lên phải có dung lượng từ 1 byte đến tối đa 10 MB.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+    if (!contentMatchesMime(file.buffer, file.mimetype)) {
+      throw new BusinessException(
+        SysError.INVALID_FILE,
+        'Định dạng tệp không được hỗ trợ hoặc nội dung không khớp với loại tệp.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+
+    const isImage = IMAGE_MIMES.has(file.mimetype);
+    const visibility = visibilityOf(dto.ownerKind);
+    const baseKey = `${dto.ownerKind.toLowerCase()}/${randomUUID()}`;
+    const objectKey = `${baseKey}.${EXTENSION_BY_MIME[file.mimetype]}`;
+
+    let body = file.buffer;
+    let thumbnail: Buffer | null = null;
+    if (isImage) {
+      ({ body, thumbnail } = await this.processImage(file));
+    }
+
+    await this.storage.putObject({
+      key: objectKey,
+      body,
+      contentType: file.mimetype,
+      visibility,
+    });
+    const thumbnailKey = thumbnail ? `${baseKey}_thumb.webp` : null;
+    if (thumbnail && thumbnailKey) {
+      await this.storage.putObject({
+        key: thumbnailKey,
+        body: thumbnail,
+        contentType: 'image/webp',
+        visibility,
+      });
+    }
+
+    const asset = await this.prisma.asset.create({
+      data: {
+        objectKey,
+        thumbnailKey,
+        originalFilename: normalizeFilename(file.originalname).slice(0, 255),
+        mime: file.mimetype,
+        size: body.length,
+        ownerKind: dto.ownerKind,
+        ownerId: dto.ownerId ?? null,
+        purpose: dto.purpose,
+        position: dto.position ?? 0,
+        uploadedById: uploader.id,
+      },
+    });
+
+    return this.toView(asset);
+  }
+
+  /** Returns the stream only when `user` may read the asset; otherwise 404 so ids cannot be probed. */
+  async openForRead(
+    id: string,
+    variant: string | undefined,
+    user: AuthenticatedUser | null,
+  ): Promise<{ asset: Asset; mime: string; stream: Readable }> {
+    const asset = await this.prisma.asset.findUnique({ where: { id } });
+    if (!asset || !(await this.accessPolicy.canRead(asset, user))) {
+      throw notFound();
+    }
+
+    const wantsThumb = variant === 'thumb' && !!asset.thumbnailKey;
+    const key = wantsThumb ? asset.thumbnailKey! : asset.objectKey;
+    try {
+      const stream = await this.storage.getObjectStream(key, visibilityOf(asset.ownerKind));
+      return { asset, mime: wantsThumb ? 'image/webp' : asset.mime, stream };
+    } catch (err) {
+      this.logger.warn(`Object ${key} for asset ${id} is missing: ${(err as Error).message}`);
+      throw notFound();
+    }
+  }
+
+  toView(asset: Asset): AssetView {
+    const isPublic = visibilityOf(asset.ownerKind) === 'public';
+    const contentUrl = `/api/v1/assets/${asset.id}/content`;
+    return {
+      id: asset.id,
+      originalFilename: asset.originalFilename,
+      mime: asset.mime,
+      size: asset.size,
+      ownerKind: asset.ownerKind,
+      ownerId: asset.ownerId,
+      purpose: asset.purpose,
+      position: asset.position,
+      url: isPublic ? this.storage.getPublicUrl(asset.objectKey) : contentUrl,
+      thumbnailUrl: asset.thumbnailKey
+        ? isPublic
+          ? this.storage.getPublicUrl(asset.thumbnailKey)
+          : `${contentUrl}?variant=thumb`
+        : null,
+    };
+  }
+
+  /**
+   * Re-encodes the original in its own format (applies EXIF rotation and drops metadata such as
+   * GPS coordinates from artisans' phone photos) and builds a 640 px WebP thumbnail.
+   */
+  private async processImage(file: Express.Multer.File) {
+    try {
+      const source = sharp(file.buffer, { failOn: 'error' }).rotate();
+      const body =
+        file.mimetype === 'image/png'
+          ? await source.clone().png().toBuffer()
+          : file.mimetype === 'image/webp'
+            ? await source.clone().webp({ quality: 90 }).toBuffer()
+            : await source.clone().jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+      const thumbnail = await source
+        .clone()
+        .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+        .webp({ quality: 80 })
+        .toBuffer();
+      return { body, thumbnail };
+    } catch {
+      throw new BusinessException(
+        SysError.INVALID_FILE,
+        'Không đọc được ảnh, tệp có thể bị hỏng.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
+  }
+}
+
+/**
+ * Multer (busboy) decodes multipart filenames as latin1, which turns "Hồ sơ.pdf" into mojibake.
+ * Re-decode as UTF-8 when that yields valid text; keep the original otherwise.
+ */
+const REPLACEMENT_CHAR = String.fromCharCode(0xfffd);
+// Control characters, path separators.
+// eslint-disable-next-line no-control-regex
+const UNSAFE_FILENAME_CHARS = /[\x00-\x1f\x7f/\\]/g;
+
+export function normalizeFilename(name: string): string {
+  const utf8 = Buffer.from(name, 'latin1').toString('utf8');
+  const cleaned = (utf8.includes(REPLACEMENT_CHAR) ? name : utf8)
+    .replace(UNSAFE_FILENAME_CHARS, '_')
+    .trim();
+  return cleaned || 'file';
+}
+
+function visibilityOf(ownerKind: string): StorageVisibility {
+  return PRIVATE_OWNER_KINDS.has(ownerKind) ? 'private' : 'public';
+}
+
+function notFound() {
+  return new BusinessException(
+    SysError.NOT_FOUND,
+    'Không tìm thấy tệp đính kèm.',
+    HttpStatus.NOT_FOUND,
+  );
+}

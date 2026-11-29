@@ -1,0 +1,162 @@
+import { AccountType, AdminStatus, Asset, PermissionGroup } from '@prisma/client';
+import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
+import { AssetAccessPolicy } from './asset-access.policy';
+import { normalizeFilename } from './assets.service';
+import { contentMatchesMime, detectFamily } from './file-signature';
+
+const user = (overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser => ({
+  id: 'u-1',
+  email: 'u@vcraft.vn',
+  fullName: 'U',
+  accountType: AccountType.BUYER,
+  adminStatus: null,
+  adminGrants: [],
+  shopId: null,
+  sessionId: 's-1',
+  ...overrides,
+});
+
+const asset = (overrides: Partial<Asset> = {}): Asset => ({
+  id: 'a-1',
+  objectKey: 'k',
+  thumbnailKey: null,
+  originalFilename: 'f.pdf',
+  mime: 'application/pdf',
+  size: 10,
+  ownerKind: 'APPLICATION',
+  ownerId: 'app-1',
+  purpose: 'PROOF',
+  position: 0,
+  uploadedById: 'someone-else',
+  createdAt: new Date(),
+  ...overrides,
+});
+
+describe('file signatures', () => {
+  it('recognises real file types', () => {
+    expect(detectFamily(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))).toBe('jpeg');
+    expect(detectFamily(Buffer.from('%PDF-1.7'))).toBe('pdf');
+    expect(detectFamily(Buffer.from('RIFF\0\0\0\0WEBPVP8 '))).toBe('webp');
+  });
+
+  it('rejects content that does not match the declared MIME type', () => {
+    expect(contentMatchesMime(Buffer.from('<html>'), 'image/jpeg')).toBe(false);
+    expect(contentMatchesMime(Buffer.from('%PDF-1.4'), 'image/png')).toBe(false);
+    expect(contentMatchesMime(Buffer.from('%PDF-1.4'), 'text/html')).toBe(false);
+    expect(contentMatchesMime(Buffer.from('%PDF-1.4'), 'application/pdf')).toBe(true);
+  });
+});
+
+describe('normalizeFilename', () => {
+  it('repairs UTF-8 names that Multer decoded as latin1', () => {
+    const mangled = Buffer.from('Hồ sơ CCCD.pdf', 'utf8').toString('latin1');
+    expect(normalizeFilename(mangled)).toBe('Hồ sơ CCCD.pdf');
+  });
+
+  it('strips path separators and control characters', () => {
+    expect(normalizeFilename('../../etc/passwd')).toBe('.._.._etc_passwd');
+  });
+});
+
+describe('AssetAccessPolicy', () => {
+  const prisma = {
+    application: { findUnique: jest.fn() },
+    article: { findUnique: jest.fn() },
+    rfq: { findUnique: jest.fn() },
+    invitation: { findUnique: jest.fn() },
+  };
+  const policy = new AssetAccessPolicy(prisma as never);
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it('serves public kinds to anyone', async () => {
+    await expect(policy.canRead(asset({ ownerKind: 'PRODUCT' }), null)).resolves.toBe(true);
+  });
+
+  it('denies private files to anonymous visitors', async () => {
+    await expect(policy.canRead(asset(), null)).resolves.toBe(false);
+  });
+
+  it('lets the uploader read an unattached private file, nobody else', async () => {
+    const draft = asset({ ownerId: null, uploadedById: 'u-1' });
+    await expect(policy.canRead(draft, user())).resolves.toBe(true);
+    await expect(policy.canRead(draft, user({ id: 'u-2' }))).resolves.toBe(false);
+  });
+
+  it('application proofs: applicant and moderators only', async () => {
+    prisma.application.findUnique.mockResolvedValue({ accountId: 'u-1' });
+    await expect(policy.canRead(asset(), user())).resolves.toBe(true);
+    await expect(policy.canRead(asset(), user({ id: 'u-9' }))).resolves.toBe(false);
+
+    const moderator = user({
+      id: 'admin-1',
+      accountType: AccountType.ADMIN,
+      adminStatus: AdminStatus.ACTIVE,
+      adminGrants: [PermissionGroup.MODERATION_CATALOG],
+    });
+    await expect(policy.canRead(asset(), moderator)).resolves.toBe(true);
+    await expect(
+      policy.canRead(asset(), {
+        ...moderator,
+        adminStatus: AdminStatus.LOCKED,
+      }),
+    ).resolves.toBe(false);
+  });
+
+  it('articles: public when published, internal for artisans, drafts for NEWS admins', async () => {
+    const file = asset({ ownerKind: 'ARTICLE', ownerId: 'art-1' });
+    prisma.article.findUnique.mockResolvedValueOnce({
+      state: 'PUBLISHED',
+      audience: 'PUBLIC',
+    });
+    await expect(policy.canRead(file, null)).resolves.toBe(true);
+
+    prisma.article.findUnique.mockResolvedValueOnce({
+      state: 'PUBLISHED',
+      audience: 'INTERNAL',
+    });
+    await expect(policy.canRead(file, user())).resolves.toBe(false);
+    prisma.article.findUnique.mockResolvedValueOnce({
+      state: 'PUBLISHED',
+      audience: 'INTERNAL',
+    });
+    await expect(
+      policy.canRead(file, user({ accountType: AccountType.ARTISAN, shopId: 'shop-1' })),
+    ).resolves.toBe(true);
+
+    prisma.article.findUnique.mockResolvedValueOnce({
+      state: 'DRAFT',
+      audience: 'PUBLIC',
+    });
+    await expect(policy.canRead(file, null)).resolves.toBe(false);
+  });
+
+  it('RFQ samples: buyer and invited shops only', async () => {
+    const file = asset({ ownerKind: 'RFQ', ownerId: 'rfq-1' });
+    prisma.rfq.findUnique.mockResolvedValue({ buyerId: 'u-1' });
+    await expect(policy.canRead(file, user())).resolves.toBe(true);
+
+    prisma.invitation.findUnique.mockResolvedValueOnce({ id: 'inv-1' });
+    await expect(
+      policy.canRead(
+        file,
+        user({
+          id: 'artisan',
+          accountType: AccountType.ARTISAN,
+          shopId: 'shop-1',
+        }),
+      ),
+    ).resolves.toBe(true);
+    prisma.invitation.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      policy.canRead(
+        file,
+        user({
+          id: 'artisan',
+          accountType: AccountType.ARTISAN,
+          shopId: 'shop-2',
+        }),
+      ),
+    ).resolves.toBe(false);
+  });
+});

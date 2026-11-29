@@ -3,12 +3,39 @@
 > Tinh hoa làng nghề, muôn phương lan tỏa — Bài tập lớn INT3306, Fall 2026.
 > Làng nghề nhóm chọn: **Mây tre đan Phú Vinh**. Đề bài: [overview/problem-statement.md](overview/problem-statement.md)
 
+## Docs là nguồn chuẩn (source of truth)
+
+Thư mục `docs/` là baseline của dự án. Code phải khớp docs; khi hai bên lệch nhau, docs được coi là đúng cho tới khi được sửa qua PR.
+
+- Đổi code, schema, API hay bất cứ thứ gì làm docs không còn đúng thì **cập nhật docs trong cùng PR**.
+- Muốn làm khác docs: sửa docs trước hoặc trong cùng PR, ghi lý do trong mô tả PR.
+- Reviewer: PR đổi hành vi mà không đổi docs thì yêu cầu bổ sung trước khi approve.
+- Mẫu PR (`.github/pull_request_template.md`) có sẵn ô đánh dấu cho docs. Công cụ AI đọc cùng quy tắc này trong [AGENTS.md](../AGENTS.md).
+
+| Bạn đổi | Cập nhật |
+|---|---|
+| `schema.prisma`, migration | [data-dictionary.md](design/data-dictionary.md) · [erd.md](design/erd.md) |
+| API: path, request, response | [api.md](design/api.md) · `srs/<nhóm>/01-architecture.md` |
+| Mã lỗi | [error-codes.md](design/error-codes.md) |
+| Luồng, quy tắc nghiệp vụ của UC | `brd/<nhóm>/usecase.md` + `CHANGELOG.md` (tăng `version`) |
+| Màu, token, component dùng chung | [design-system.md](design/design-system.md) |
+| Kiến trúc, thư viện, hạ tầng | [architecture.md](design/architecture.md) |
+| Lệnh chạy, biến môi trường, cổng, tài khoản mẫu | [setup.md](setup.md) · `.env.example` |
+| Quy ước code (decorator, outbox, scheduler…) | [conventions.md](conventions.md) |
+| Phân công, thứ tự làm | [plan.md](plan.md) |
+| CI, quy trình PR | [ci-cd.md](design/ci-cd.md) |
+
+**File dùng chung** (`schema.prisma`, `app.module.ts`, `package.json`, layout shell): ai cũng được sửa, nhưng phải **báo cả nhóm trước** và **ghi rõ thay đổi trong mô tả PR**.
+
 ## Cấu trúc
 
 ```text
 docs/
 ├── overview.md                        # tổng quan hệ thống + 8 sơ đồ tuần tự draw.io
 ├── overview/problem-statement.md      # đề bài & tiêu chí chấm điểm
+├── setup.md                           # cài môi trường dev (Docker, tài khoản mẫu, xử lý sự cố)
+├── conventions.md                     # quy ước khi code (schema, backend, frontend, webhook)
+├── plan.md                            # kế hoạch 2 phase: ai làm UC nào, thứ tự, ai chờ ai
 ├── brd/                               # yêu cầu nghiệp vụ — 9 nhóm (01-account .. 09-portal) + _template/
 │   ├── _template/
 │   └── 01-account/ .. 09-portal/
@@ -24,9 +51,9 @@ docs/
 └── design/                            # thiết kế kỹ thuật dùng chung toàn hệ thống
     ├── architecture.md                # kiến trúc high-level, design patterns & quyết định công nghệ (ADR)
     ├── erd.md                         # sơ đồ quan hệ thực thể & ranh giới giao dịch
-    ├── data-dictionary.md             # từ điển dữ liệu chi tiết (28 bảng, 35 enum, privacy DTOs)
+    ├── data-dictionary.md             # từ điển dữ liệu chi tiết (30 bảng, 35 enum, privacy DTOs)
     ├── api.md                         # quy ước REST (/api/v1) & danh mục đầy đủ endpoint 9 module
-    ├── error-codes.md                 # danh mục 159 mã lỗi nghiệp vụ + 4 mã lỗi hệ thống & HTTP status
+    ├── error-codes.md                 # danh mục 159 mã lỗi nghiệp vụ + 9 mã lỗi hệ thống & HTTP status
     ├── design-system.md               # màu sắc, typography, spacing & UI components
     └── ci-cd.md                       # quy trình nhánh, PR & kiểm tra tự động GitHub Actions
 ```

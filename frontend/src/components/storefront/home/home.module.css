@@ -1,0 +1,460 @@
+/*
+ * vCraft home page (app/(storefront)/page.tsx): named text styles, buttons, motion.
+ * Follows docs/design/design-system.md: Plus Jakarta Sans only, palette "Nứa" variables only.
+ */
+
+.page-root {
+  --home-heading: var(--font-display);
+  --home-body: var(--font-body);
+  --home-heading-weight: 600;
+  --home-heading-tracking: -0.02em;
+  --home-heading-leading: 1.12;
+  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  font-family: var(--home-body);
+  font-style: normal;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* ============================================================================
+ * B1. Named Text Styles (exact kebab-case tokens, Tailwind default type scale)
+ * ============================================================================ */
+
+.heading-1 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 2.25rem;
+  line-height: var(--home-heading-leading);
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .heading-1 {
+    font-size: 3rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+@media (min-width: 1024px) {
+  .heading-1 {
+    font-size: 3.75rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+.heading-2 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 1.875rem;
+  line-height: var(--home-heading-leading);
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .heading-2 {
+    font-size: 2.25rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+@media (min-width: 1024px) {
+  .heading-2 {
+    font-size: 3rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+.heading-3 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 1.5rem;
+  line-height: var(--home-heading-leading);
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .heading-3 {
+    font-size: 1.875rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+@media (min-width: 1024px) {
+  .heading-3 {
+    font-size: 2.25rem;
+    line-height: var(--home-heading-leading);
+  }
+}
+
+.heading-4 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+@media (min-width: 640px) {
+  .heading-4 {
+    font-size: 1.875rem;
+    line-height: 2.25rem;
+  }
+}
+
+.heading-5 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+.heading-6 {
+  font-family: var(--home-heading);
+  font-style: normal;
+  font-weight: var(--home-heading-weight);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: var(--home-heading-tracking);
+  text-wrap: balance;
+}
+
+.title-1 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.title-2 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.title-3 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-wrap: balance;
+}
+
+.title-4 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: balance;
+}
+
+.title-5 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: balance;
+}
+
+.body-1 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
+.body-2 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
+.body-3 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  text-wrap: pretty;
+}
+
+.body-4 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.body-5 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.body-6 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.body-7 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  text-wrap: pretty;
+}
+
+.button-lg {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+}
+
+.button-md {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.button-sm {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.button-xsm {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.caption-1 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.caption-2 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-wrap: pretty;
+}
+
+.caption-3 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 600;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: pretty;
+}
+
+.caption-4 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: pretty;
+}
+
+.caption-5 {
+  font-family: var(--home-body);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: pretty;
+}
+
+/* Tabular figures using Be Vietnam Pro (no second font family) */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+ * B2 + B7 + B9. Interactive buttons & links (8px 12px main buttons, full states)
+ * ============================================================================ */
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 0.75rem;
+  background-color: var(--cta-bg);
+  color: var(--cta-fg);
+  box-shadow: var(--shadow-cta);
+  transition:
+    background-color 300ms var(--home-ease),
+    transform 300ms var(--home-ease);
+}
+
+.btn-primary:hover {
+  background-color: var(--cta-hover);
+  transform: translateY(-1px);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--brand-bamboo);
+  outline-offset: 2px;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  transition:
+    background-color 300ms var(--home-ease),
+    border-color 300ms var(--home-ease),
+    color 300ms var(--home-ease),
+    transform 300ms var(--home-ease);
+}
+
+.btn-secondary:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--brand-bamboo);
+  color: var(--brand-bamboo);
+  transform: translateY(-1px);
+}
+
+.btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--brand-bamboo);
+  outline-offset: 2px;
+}
+
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-bamboo);
+  transition:
+    color 300ms var(--home-ease),
+    transform 300ms var(--home-ease);
+}
+
+.text-link:hover {
+  color: var(--brand-bamboo-strong);
+}
+
+.text-link:active {
+  transform: translateY(1px);
+}
+
+.text-link:focus-visible {
+  outline: 2px solid var(--brand-bamboo);
+  outline-offset: 4px;
+  border-radius: 0.25rem;
+}
+
+/* ============================================================================
+ * B11. Tagline reveal word transition (opacity only, base curve)
+ * ============================================================================ */
+
+.reveal-word {
+  display: inline-block;
+  opacity: 0.28;
+  transition: opacity 500ms var(--home-ease);
+}
+
+.reveal-word-active {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary:hover,
+  .btn-primary:active,
+  .btn-secondary:hover,
+  .btn-secondary:active,
+  .text-link:active {
+    transform: none;
+  }
+
+  .reveal-word {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* Hero slideshow: the progress bar is the timer. Its animation ending advances the slide, and pausing
+   the animation pauses the slideshow, so the bar and the slide change can never drift apart.
+   Linear on purpose: it measures time, it is not a movement. */
+.hero-progress {
+  transform-origin: left center;
+  animation: hero-progress var(--hero-slide-ms, 6000ms) linear forwards;
+}
+.hero-progress[data-paused='true'] {
+  animation-play-state: paused;
+}
+@keyframes hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress { animation: none; transform: scaleX(1); }
+}

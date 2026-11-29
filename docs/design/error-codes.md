@@ -2,7 +2,7 @@
 
 > Cập nhật: 2026-11-26 · Liên quan: [Đặc tả API](api.md) · [Từ điển dữ liệu](data-dictionary.md) · [ERD](erd.md)
 >
-> Danh mục 159 mã lỗi nghiệp vụ (`ERR-UCxx-yy`) và 4 mã lỗi hệ thống (`ERR-SYS-*`), dùng chung giữa Backend và Frontend để thống nhất mã HTTP, nội dung thông báo và kiểu hiển thị.
+> Danh mục 159 mã lỗi nghiệp vụ (`ERR-UCxx-yy`) và 9 mã lỗi hệ thống (`ERR-SYS-*`), dùng chung giữa Backend và Frontend để thống nhất mã HTTP, nội dung thông báo và kiểu hiển thị.
 
 ---
 
@@ -43,6 +43,13 @@
 | `ERR-SYS-02` | 429 | Vượt ngưỡng gọi API (rate limit) | "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút." | Toast |
 | `ERR-SYS-03` | 409 | Trùng `Idempotency-Key` nhưng khác nội dung payload | "Yêu cầu trùng khóa giao dịch với dữ liệu khác." | Toast |
 | `ERR-SYS-04` | 500 | Lỗi máy chủ không xác định | "Hệ thống đang gặp sự cố. Vui lòng thử lại sau." | Toast / Banner |
+| `ERR-SYS-05` | 403 | Đã đăng nhập nhưng không đủ quyền, khi không có mã UC riêng | "Bạn không có quyền thực hiện thao tác này." | Toast |
+| `ERR-SYS-06` | 404 | Tài nguyên không tồn tại hoặc ngoài phạm vi truy cập, khi không có mã UC riêng | "Không tìm thấy dữ liệu yêu cầu." | Trang / Toast |
+| `ERR-SYS-07` | 422 | Dữ liệu đầu vào sai định dạng (validation chung); `details.errors` liệt kê từng trường | "Dữ liệu chưa hợp lệ. Vui lòng kiểm tra lại." | Inline |
+| `ERR-SYS-08` | 422 | Tệp tải lên sai loại, nội dung không khớp loại khai báo hoặc vượt 10 MB | "Tệp tải lên không hợp lệ hoặc vượt quá 10 MB." | Inline |
+| `ERR-SYS-09` | 409 | Trùng khóa duy nhất hoặc dữ liệu vừa bị thao tác khác thay đổi, khi không có mã UC riêng | "Dữ liệu vừa được thay đổi bởi thao tác khác. Vui lòng tải lại và thử lại." | Toast |
+
+> Mã `ERR-SYS-05` → `ERR-SYS-09` là mã dự phòng do bộ lọc lỗi chung của Backend trả về. Khi UC có mã riêng cho tình huống đó, luôn dùng mã UC.
 
 ---
 

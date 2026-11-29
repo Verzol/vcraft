@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="owl-body" x1="25" y1="14" x2="95" y2="106" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#397355"/>
+      <stop offset="100%" stop-color="#1D4233"/>
+    </linearGradient>
+    <linearGradient id="owl-belly" x1="60" y1="70" x2="60" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F7E8C8"/>
+      <stop offset="100%" stop-color="#D9A359"/>
+    </linearGradient>
+    <linearGradient id="owl-brow" x1="30" y1="28" x2="90" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F3DDA9"/>
+      <stop offset="100%" stop-color="#CE9247"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Little rattan feet -->
+  <ellipse cx="47" cy="106" rx="7.5" ry="4" fill="#D59648"/>
+  <ellipse cx="73" cy="106" rx="7.5" ry="4" fill="#D59648"/>
+
+  <!-- Plump owl body with V-shaped bamboo-leaf ear tufts -->
+  <path
+    d="M60 23C47 23 33 15 20 13C16 24 18 36 22 44C15 55 15 74 24 88C32 101 45 106 60 106C75 106 88 101 96 88C105 74 105 55 98 44C102 36 104 24 100 13C87 15 73 23 60 23Z"
+    fill="url(#owl-body)"
+  />
+
+  <!-- Tucked side wings -->
+  <path d="M20 55C12 65 13 83 26 93C29 81 28 66 20 55Z" fill="#173629"/>
+  <path d="M100 55C108 65 107 83 94 93C91 81 92 66 100 55Z" fill="#173629"/>
+
+  <!-- Woven honey-rattan belly apron -->
+  <ellipse cx="60" cy="87" rx="26" ry="16.5" fill="url(#owl-belly)"/>
+  <path d="M44 84Q52 90 60 84Q68 90 76 84" stroke="#B67A35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+  <path d="M49 92Q60 98 71 92" stroke="#B67A35" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+  <!-- Warm cream binocular face mask -->
+  <circle cx="43" cy="53" r="17.5" fill="#FFFDF8"/>
+  <circle cx="77" cy="53" r="17.5" fill="#FFFDF8"/>
+  <ellipse cx="60" cy="56" rx="14" ry="12" fill="#FFFDF8"/>
+
+  <!-- Signature golden rattan V-brow -->
+  <path
+    d="M31 33L60 46L89 33"
+    stroke="url(#owl-brow)"
+    stroke-width="6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+
+  <!-- Big expressive eyes with dual catchlights -->
+  <circle cx="44" cy="54" r="9.8" fill="#2B2119"/>
+  <circle cx="40.8" cy="50.5" r="3.4" fill="#FFFFFF"/>
+  <circle cx="47.2" cy="57.2" r="1.6" fill="#FFFFFF"/>
+
+  <circle cx="76" cy="54" r="9.8" fill="#2B2119"/>
+  <circle cx="72.8" cy="50.5" r="3.4" fill="#FFFFFF"/>
+  <circle cx="79.2" cy="57.2" r="1.6" fill="#FFFFFF"/>
+
+  <!-- Rosy terracotta cheeks -->
+  <ellipse cx="29" cy="64" rx="5.5" ry="3.5" fill="#E27352" fill-opacity="0.55"/>
+  <ellipse cx="91" cy="64" rx="5.5" ry="3.5" fill="#E27352" fill-opacity="0.55"/>
+
+  <!-- Cute diamond terracotta beak -->
+  <path d="M60 56C65.5 56 67.5 61 60 68.5C52.5 61 54.5 56 60 56Z" fill="#CF6538"/>
+</svg>

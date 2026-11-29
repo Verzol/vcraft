@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       docs: ${{ steps.filter.outputs.docs }}
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      infra: ${{ steps.filter.outputs.infra }}
     steps:
       - uses: dorny/paths-filter@v4
         id: filter
@@ -27,6 +30,19 @@ jobs:
             docs:
               - '**/*.md'
               - '.markdownlint.jsonc'
+              - '.github/workflows/ci.yml'
+            backend:
+              - 'backend/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'frontend/**'
+              - '.github/workflows/ci.yml'
+            infra:
+              - 'docker-compose.yml'
+              - 'docker/**'
+              - 'scripts/**'
+              - 'package.json'
+              - '.env.example'
               - '.github/workflows/ci.yml'
 
   docs:
@@ -50,11 +66,101 @@ jobs:
             '**/*.md'
           fail: true
 
+  backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    # Real PostgreSQL so migrations, raw-SQL constraints and the seed are exercised on every PR.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: vcraft
+          POSTGRES_PASSWORD: vcraft
+          POSTGRES_DB: vcraft
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vcraft -d vcraft"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://vcraft:vcraft@localhost:5432/vcraft?schema=public
+      SHADOW_DATABASE_URL: postgresql://vcraft:vcraft@localhost:5432/vcraft_shadow?schema=public
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run prisma:validate
+      - run: npm run prisma:generate
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Apply migrations to an empty database
+        run: npx prisma migrate deploy
+      - name: schema.prisma matches the migrations (no forgotten `prisma migrate dev`)
+        run: |
+          psql "postgresql://vcraft:vcraft@localhost:5432/postgres" -c "CREATE DATABASE vcraft_shadow"
+          npx prisma migrate diff \
+            --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url "$SHADOW_DATABASE_URL" \
+            --exit-code
+      - name: Seed runs and is idempotent
+        run: npm run db:seed && npm run db:seed
+      - run: npm run build
+      - name: Docker image builds
+        run: docker build -t vcraft-api:ci .
+
+  frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Docker image builds
+        run: docker build -t vcraft-web:ci .
+
+  infra:
+    needs: changes
+    if: needs.changes.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: docker-compose.yml is valid
+        run: cp .env.example .env && docker compose config --quiet
+      - name: Local stack starts and buckets are created
+        run: |
+          docker compose up -d --wait postgres minio
+          docker compose run --rm minio-init
+          docker compose down -v
+
   # Gom kết quả các job trên. Job bị skip coi là pass.
   # Thêm job mới thì thêm vào `needs` ở đây.
   ci-ok:
     if: always()
-    needs: [changes, docs]
+    needs: [changes, docs, backend, frontend, infra]
     runs-on: ubuntu-latest
     steps:
       - name: Check job results

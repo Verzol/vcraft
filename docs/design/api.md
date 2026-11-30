@@ -43,10 +43,10 @@
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
 | `POST` | `/auth/register` | Guest | Đăng ký tài khoản mua hàng, tự đăng nhập và gộp giỏ Guest | UC-03 |
-| `POST` | `/auth/login` | Guest | Đăng nhập (kiểm tra khóa 5 lần sai/15p), tạo phiên, gộp giỏ Guest | UC-04 |
+| `POST` | `/auth/login` | Guest | Đăng nhập (kiểm tra khóa 5 lần sai/15p), tạo phiên, gộp giỏ Guest; trả hồ sơ giống `GET /me` | UC-04 |
 | `POST` | `/auth/google` | Guest | Đăng nhập bằng Google OAuth (mức Should) | UC-04 |
 | `POST` | `/auth/logout` | Đã đăng nhập | Đăng xuất, thu hồi phiên hiện tại | UC-04 |
-| `GET` | `/me` | Đã đăng nhập | Lấy hồ sơ hiện tại, vai trò, trạng thái hồ sơ bán hàng và nhóm quyền Admin | UC-04, 05 |
+| `GET` | `/me` | Đã đăng nhập | Lấy hồ sơ hiện tại, vai trò, trạng thái hồ sơ bán hàng (`sellerApplicationStatus`: lần gửi gần nhất, bỏ qua `DRAFT`, `null` nếu chưa gửi) và nhóm quyền Admin | UC-04, 05 |
 | `PATCH` | `/me` | Đã đăng nhập | Cập nhật họ tên, số điện thoại | UC-05 |
 | `POST` | `/me/password` | Đã đăng nhập | Đổi mật khẩu và thu hồi mọi phiên khác | UC-05 |
 | `GET` | `/me/seller-applications` | Buyer, Artisan | Xem hồ sơ bán hàng hiện tại và lịch sử các lần nộp | UC-01 |

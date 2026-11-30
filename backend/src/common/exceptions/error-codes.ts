@@ -29,6 +29,8 @@ export const AuthError = {
   SESSION_EXPIRED: 'ERR-UC04-05',
   /** 403 — account has no seller permission yet. */
   NOT_A_SELLER: 'ERR-UC04-03',
+  /** 403 — seller application sent but not approved (pending, needs revision or rejected). */
+  APPLICATION_NOT_APPROVED: 'ERR-UC04-04',
   /** 403 — not an admin, or admin lacking the group needed to open the page. */
   NOT_AN_ADMIN: 'ERR-UC04-06',
   /** 403 — admin account is locked. */

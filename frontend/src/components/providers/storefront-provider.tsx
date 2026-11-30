@@ -42,6 +42,31 @@ export interface UnavailableItem {
   reason: string;
 }
 
+/** A line as drawn: `removed` lines show as a one-line "Hoàn tác" row where they were. */
+export interface CartRow {
+  item: CartItem;
+  removed: boolean;
+}
+
+/** One workshop block as drawn. `group` is null when only just-removed lines are left in it. */
+export interface CartSection {
+  workshopId: string;
+  group: CartGroup | null;
+  rows: CartRow[];
+}
+
+export interface UnavailableRow extends UnavailableItem {
+  removed: boolean;
+}
+
+export interface WishlistRow {
+  product: StoreProduct;
+  removed: boolean;
+}
+
+/** How long a removed cart line or saved item can be brought back from its "Hoàn tác" row. */
+export const UNDO_MS = 5000;
+
 export interface CartAddedEvent {
   id: number;
   product: StoreProduct;
@@ -69,6 +94,14 @@ interface StorefrontContextValue {
   /** Inline message per line (ERR-UC30-01 / -02), cleared on the next valid change. */
   lineNotices: Record<string, string>;
   removeFromCart: (key: string) => void;
+  /** Workshop blocks in cart order, with just-removed lines left in place for undo. */
+  cartSections: CartSection[];
+  unavailableRows: UnavailableRow[];
+  /** Lines removed in the last few seconds that can still be undone. */
+  removedLines: CartItem[];
+  undoRemove: (key: string) => void;
+  /** Drops every pending undo row, e.g. when a drawer closes. */
+  clearRemoved: () => void;
   isSelected: (key: string) => boolean;
   toggleSelected: (key: string) => void;
   setGroupSelected: (workshopId: string, selected: boolean) => void;
@@ -80,7 +113,11 @@ interface StorefrontContextValue {
   wishlistOpen: boolean;
   setWishlistOpen: (open: boolean) => void;
   isWishlisted: (productId: string) => boolean;
-  toggleWishlist: (product: StoreProduct) => void;
+  /** `inline`: called from the wishlist panel, which shows its own "Hoàn tác" row instead of a toast. */
+  toggleWishlist: (product: StoreProduct, options?: { inline?: boolean }) => void;
+  /** Saved products as drawn in the panel, with just-removed ones left in place for undo. */
+  wishlistRows: WishlistRow[];
+  undoUnsave: (productId: string) => void;
   quickViewProduct: StoreProduct | null;
   setQuickViewProduct: (product: StoreProduct | null) => void;
 }
@@ -126,6 +163,10 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const [lastAdded, setLastAdded] = useState<CartAddedEvent | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  // Pending undo rows; each drops out after UNDO_MS.
+  const [removedCart, setRemovedCart] = useState<{ item: CartItem; index: number }[]>([]);
+  const [removedSaved, setRemovedSaved] = useState<{ product: StoreProduct; index: number }[]>([]);
+  const undoTimers = useRef(new Map<string, number>());
   const addedSeq = useRef(0);
   // Latest cart for event handlers (quantity checks need the value before React re-renders).
   const cartRef = useRef(cart);
@@ -263,6 +304,33 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     [setNotice],
   );
 
+  const stopUndoTimer = useCallback((id: string) => {
+    const timer = undoTimers.current.get(id);
+    if (timer !== undefined) window.clearTimeout(timer);
+    undoTimers.current.delete(id);
+  }, []);
+
+  const startUndoTimer = useCallback(
+    (id: string, expire: () => void) => {
+      stopUndoTimer(id);
+      undoTimers.current.set(
+        id,
+        window.setTimeout(() => {
+          undoTimers.current.delete(id);
+          expire();
+        }, UNDO_MS),
+      );
+    },
+    [stopUndoTimer],
+  );
+
+  useEffect(() => {
+    const timers = undoTimers.current;
+    return () => {
+      for (const timer of timers.values()) window.clearTimeout(timer);
+    };
+  }, []);
+
   const removeFromCart = useCallback(
     (key: string) => {
       const index = cartRef.current.findIndex((line) => line.key === key);
@@ -270,26 +338,35 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       const removed = cartRef.current[index];
       setCart((prev) => prev.filter((line) => line.key !== key));
       setNotice(key, null);
-      toast({
-        type: 'success',
-        title: 'Đã xóa khỏi giỏ',
-        description: removed.product.name,
-        // Long enough to reach "Hoàn tác" (Gmail-style undo window).
-        duration: 7000,
-        action: {
-          label: 'Hoàn tác',
-          onClick: () =>
-            setCart((prev) => {
-              if (prev.some((line) => line.key === key)) return prev;
-              const copy = [...prev];
-              copy.splice(Math.min(index, copy.length), 0, removed);
-              return copy;
-            }),
-        },
+      // No toast: the line turns into a "Hoàn tác" row in place (drawer and /cart).
+      setRemovedCart((prev) => [...prev.filter((r) => r.item.key !== key), { item: removed, index }]);
+      startUndoTimer(`cart:${key}`, () => setRemovedCart((prev) => prev.filter((r) => r.item.key !== key)));
+    },
+    [setNotice, startUndoTimer],
+  );
+
+  const undoRemove = useCallback(
+    (key: string) => {
+      const entry = removedCart.find((r) => r.item.key === key);
+      stopUndoTimer(`cart:${key}`);
+      setRemovedCart((prev) => prev.filter((r) => r.item.key !== key));
+      if (!entry) return;
+      setCart((prev) => {
+        if (prev.some((line) => line.key === key)) return prev;
+        const copy = [...prev];
+        copy.splice(Math.min(entry.index, copy.length), 0, entry.item);
+        return copy;
       });
     },
-    [toast, setNotice],
+    [removedCart, stopUndoTimer],
   );
+
+  const clearRemoved = useCallback(() => {
+    for (const timer of undoTimers.current.values()) window.clearTimeout(timer);
+    undoTimers.current.clear();
+    setRemovedCart((prev) => (prev.length ? [] : prev));
+    setRemovedSaved((prev) => (prev.length ? [] : prev));
+  }, []);
 
   const isSelected = useCallback((key: string) => !deselected.has(key), [deselected]);
 
@@ -315,17 +392,23 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   const toggleWishlist = useCallback(
-    (product: StoreProduct) => {
+    (product: StoreProduct, options?: { inline?: boolean }) => {
       // Decide from the current list, then update and toast separately: a toast inside the state
       // updater would set another component's state during render.
       const index = wishlist.indexOf(product.id);
-      if (index >= 0) {
+      if (index >= 0 && options?.inline) {
+        setWishlist((prev) => prev.filter((id) => id !== product.id));
+        setRemovedSaved((prev) => [...prev.filter((r) => r.product.id !== product.id), { product, index }]);
+        startUndoTimer(`saved:${product.id}`, () =>
+          setRemovedSaved((prev) => prev.filter((r) => r.product.id !== product.id)),
+        );
+      } else if (index >= 0) {
         setWishlist((prev) => prev.filter((id) => id !== product.id));
         toast({
           type: 'success',
           title: 'Đã bỏ khỏi yêu thích',
           description: product.name,
-          duration: 7000,
+          duration: UNDO_MS,
           action: {
             label: 'Hoàn tác',
             onClick: () =>
@@ -343,13 +426,39 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
         toast({ type: 'success', title: 'Đã lưu vào yêu thích', description: product.name });
       }
     },
-    [toast, wishlist],
+    [toast, wishlist, startUndoTimer],
+  );
+
+  const undoUnsave = useCallback(
+    (productId: string) => {
+      const entry = removedSaved.find((r) => r.product.id === productId);
+      stopUndoTimer(`saved:${productId}`);
+      setRemovedSaved((prev) => prev.filter((r) => r.product.id !== productId));
+      if (!entry) return;
+      setWishlist((prev) => {
+        if (prev.includes(productId)) return prev;
+        const copy = [...prev];
+        copy.splice(Math.min(entry.index, copy.length), 0, productId);
+        return copy;
+      });
+    },
+    [removedSaved, stopUndoTimer],
   );
 
   const wishlistProducts = useMemo(
     () => wishlist.map((id) => STORE_PRODUCTS.find((p) => p.id === id)).filter((p): p is StoreProduct => Boolean(p)),
     [wishlist],
   );
+
+  /** Puts pending undo entries back at their old index so their rows show where the item was. */
+  const wishlistRows = useMemo<WishlistRow[]>(() => {
+    const rows: WishlistRow[] = wishlistProducts.map((product) => ({ product, removed: false }));
+    for (const { product, index } of [...removedSaved].sort((a, b) => a.index - b.index)) {
+      if (wishlist.includes(product.id)) continue;
+      rows.splice(Math.min(index, rows.length), 0, { product, removed: true });
+    }
+    return rows;
+  }, [wishlistProducts, removedSaved, wishlist]);
 
   const quantityInCart = useCallback((productId: string) => cart.find((line) => line.key === productId)?.quantity ?? 0, [cart]);
 
@@ -381,6 +490,39 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     return { groups: [...byWorkshop.values()], unavailable: blocked };
   }, [cart, deselected]);
 
+  // Same order as the cart, with pending undo lines put back at their old index.
+  const { cartSections, unavailableRows, removedLines } = useMemo(() => {
+    const inCart = new Set(cart.map((line) => line.key));
+    const pending = removedCart.filter((r) => !inCart.has(r.item.key));
+    const removedKeys = new Set(pending.map((r) => r.item.key));
+    const display = [...cart];
+    for (const { item, index } of [...pending].sort((a, b) => a.index - b.index)) {
+      display.splice(Math.min(index, display.length), 0, item);
+    }
+    const sections = new Map<string, CartSection>();
+    const blockedRows: UnavailableRow[] = [];
+    for (const item of display) {
+      const removed = removedKeys.has(item.key);
+      const reason = unavailableReason(item.product);
+      if (reason) {
+        blockedRows.push({ item, reason, removed });
+        continue;
+      }
+      const workshopId = item.product.workshopId;
+      let section = sections.get(workshopId);
+      if (!section) {
+        section = { workshopId, group: groups.find((g) => g.workshopId === workshopId) ?? null, rows: [] };
+        sections.set(workshopId, section);
+      }
+      section.rows.push({ item, removed });
+    }
+    return {
+      cartSections: [...sections.values()],
+      unavailableRows: blockedRows,
+      removedLines: pending.map((r) => r.item),
+    };
+  }, [cart, removedCart, groups]);
+
   const checkoutGroup = useCallback(
     (workshopId: string) => {
       const group = groups.find((g) => g.workshopId === workshopId);
@@ -411,12 +553,19 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       updateQuantity,
       lineNotices,
       removeFromCart,
+      cartSections,
+      unavailableRows,
+      removedLines,
+      undoRemove,
+      clearRemoved,
       isSelected,
       toggleSelected,
       setGroupSelected,
       checkoutGroup,
       wishlist,
       wishlistCount: wishlist.length,
+      wishlistRows,
+      undoUnsave,
       wishlistProducts,
       wishlistOpen,
       setWishlistOpen,
@@ -439,11 +588,18 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       updateQuantity,
       lineNotices,
       removeFromCart,
+      cartSections,
+      unavailableRows,
+      removedLines,
+      undoRemove,
+      clearRemoved,
       isSelected,
       toggleSelected,
       setGroupSelected,
       checkoutGroup,
       wishlist,
+      wishlistRows,
+      undoUnsave,
       wishlistProducts,
       wishlistOpen,
       quantityInCart,

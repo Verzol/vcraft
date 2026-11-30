@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { AdminStatus } from '@prisma/client';
+import { AdminStatus, ApplicationStatus } from '@prisma/client';
 import { Request } from 'express';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { SessionService } from '../auth/session.service';
@@ -51,7 +51,16 @@ export class SessionAuthGuard implements CanActivate {
       where: { tokenHash: SessionService.hashToken(token) },
       include: {
         account: {
-          include: { adminGrants: true, shop: { select: { id: true } } },
+          include: {
+            adminGrants: true,
+            shop: { select: { id: true } },
+            applications: {
+              where: { status: { not: ApplicationStatus.DRAFT } },
+              orderBy: { revision: 'desc' },
+              take: 1,
+              select: { status: true },
+            },
+          },
         },
       },
     });
@@ -77,6 +86,7 @@ export class SessionAuthGuard implements CanActivate {
       adminStatus: account.adminStatus,
       adminGrants: account.adminGrants.map((g) => g.permissionGroup),
       shopId: account.shop?.id ?? null,
+      sellerApplicationStatus: account.applications[0]?.status ?? null,
       sessionId: session.id,
     };
     return true;

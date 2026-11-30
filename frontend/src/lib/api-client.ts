@@ -1,3 +1,7 @@
+/** UC-04 Alt-08: fired on any 401 ERR-UC04-05; SessionExpiryWatcher decides whether it matters. */
+export const SESSION_EXPIRED_EVENT = 'vcraft:session-expired';
+const SESSION_EXPIRED = 'ERR-UC04-05';
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -53,6 +57,9 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && data?.code === SESSION_EXPIRED && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    }
     throw new ApiError(
       response.status,
       data?.code ?? 'ERR-SYS-04',

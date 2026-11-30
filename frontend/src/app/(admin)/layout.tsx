@@ -1,6 +1,7 @@
 'use client';
 
 import { Activity, FileCheck2, FolderTree, LayoutGrid, Newspaper, ShieldCheck } from 'lucide-react';
+import { AdminGate } from '@/components/account/area-gate';
 import { PortalShell, type PortalNavItem } from '@/components/layout/portal-shell';
 import { useAuth, type PermissionGroup } from '@/components/providers/auth-provider';
 import { buildAreaUrl } from '@/lib/area-url';
@@ -22,13 +23,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   ];
 
   return (
-    <PortalShell
-      area="Ban Quản lý"
-      homeHref={buildAreaUrl('ADMIN')}
-      storefrontHref={buildAreaUrl('BUYER')}
-      nav={nav}
-    >
-      {children}
-    </PortalShell>
+    <AdminGate>
+      <PortalShell
+        area="Ban Quản lý"
+        homeHref={buildAreaUrl('ADMIN')}
+        storefrontHref={buildAreaUrl('BUYER')}
+        nav={nav}
+      >
+        {children}
+      </PortalShell>
+    </AdminGate>
   );
 }

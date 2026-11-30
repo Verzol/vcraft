@@ -3,6 +3,7 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X } from 'lucide-react';
 import { useEffect } from 'react';
+import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 
 /**
  * Right-hand panel shared by the cart and the wishlist, so both open, look and close the same way:
@@ -25,6 +26,16 @@ export function SideDrawer({
   children: React.ReactNode;
 }) {
   const reduced = useReducedMotion();
+  const { dismiss } = useToastStack();
+
+  // Toasts from before the drawer opened are about something else: clear them. `data-drawer-open`
+  // moves new toasts off the panel (globals.css).
+  useEffect(() => {
+    if (!open) return;
+    dismiss();
+    document.documentElement.setAttribute('data-drawer-open', '');
+    return () => document.documentElement.removeAttribute('data-drawer-open');
+  }, [open, dismiss]);
 
   useEffect(() => {
     if (!open) return;

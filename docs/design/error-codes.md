@@ -22,7 +22,7 @@
 ```
 
 - **Quy trình cập nhật:** Khi thêm hoặc sửa mã lỗi ở bất kỳ UC nào, cập nhật đồng thời file BRD/SRS tương ứng và [error-codes.md](error-codes.md) trong cùng PR.
-- **Hiển thị lỗi:** Lỗi kiểu `Toast` hiển thị ở vị trí Top-Center trong **6 giây** (tạm dừng khi rê chuột, có nút đóng). Lỗi kiểu `Banner` giữ nguyên cho đến khi người dùng xử lý hoặc đóng.
+- **Hiển thị lỗi:** Lỗi kiểu `Toast` hiển thị ở góc trên phải, ngay dưới header, trong **4 giây** (2,5 giây × 1,6; tạm dừng khi rê chuột, có nút đóng). Vị trí và kích thước xem [design-system.md](design-system.md) mục Toast. Lỗi kiểu `Banner` giữ nguyên cho đến khi người dùng xử lý hoặc đóng.
 - **Ánh xạ mã HTTP:**
   - `400` — Payload JSON sai cú pháp hoặc thiếu header bắt buộc (`ERR-SYS-01`).
   - `401` — Chưa đăng nhập, phiên hết hạn (`ERR-UC04-05`), sai email/mật khẩu (`ERR-UC04-01`).

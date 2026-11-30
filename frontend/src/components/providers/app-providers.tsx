@@ -1,5 +1,6 @@
 'use client';
 
+import { SessionExpiryWatcher } from '@/components/account/session-expiry-watcher';
 import { ToastStack, ToastStackProvider } from '@/components/arc/toast-stack/toast-stack';
 import { AuthProvider } from './auth-provider';
 import { StorefrontProvider } from './storefront-provider';
@@ -11,7 +12,8 @@ import { StorefrontProvider } from './storefront-provider';
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <ToastStackProvider duration={3800}>
+      <ToastStackProvider duration={2500}>
+        <SessionExpiryWatcher />
         <StorefrontProvider>
           {children}
           <ToastStack label="Thông báo nhanh" position="top-right" />

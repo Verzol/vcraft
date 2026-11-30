@@ -61,28 +61,40 @@
 
 /* ───────────────────────── vCraft. Keep when updating Arc. ─────────────────────────
    1) Top stacks (top-right chosen 2026-11-28): the list hangs from just under the header (--toast-top, set per
-      shell in globals.css), newest in front, older ones peek out below.
-   2) Look: white card, the type icon in a tinted round tile (Tre già = success, đỏ = error, Mây hun = warning,
-      xanh = info), 14.5px semibold title, Undo in Tre già. */
+      shell in globals.css), newest in front, older ones peek out below. --toast-right moves the stack beside an
+      open side drawer (globals.css, [data-drawer-open]).
+   2) Compact look (2026-11-29): 320px, plain 18px type icon in its colour (Tre già = success, đỏ = error,
+      Mây hun = warning, xanh = info), 14px medium title, one line is about 42px tall. The action (Undo, in
+      Tre già) stays on the title row. */
 .top { top: var(--toast-top, 88px); bottom: auto; }
-.top-right { right: var(--space-6); }
+.top-right { right: var(--toast-right, var(--space-6)); }
 .top-center { right: 0; left: 0; margin-inline: auto; }
 .top .item { top: 0; bottom: auto; transform-origin: 50% 100%; }
 @media (max-width: 30rem) { .top.viewport:not(.contained) { top: var(--toast-top, 88px); bottom: auto; } }
 
-.viewport { width: min(23.5rem, calc(100% - var(--space-8))); }
+.viewport { width: min(20rem, calc(100% - var(--space-8))); }
 .card { border-radius: var(--radius-md); }
-.content { align-items: center; gap: 12px; padding: 12px 10px 12px 12px; }
-.icon { width: 34px; height: 34px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-secondary); align-self: flex-start; }
-.icon[data-type="success"] { background: var(--brand-bamboo-soft); color: var(--brand-bamboo); }
-.icon[data-type="info"] { background: var(--status-info-bg); color: var(--status-info-fg); }
-.icon[data-type="warning"] { background: var(--brand-rattan-soft); color: var(--brand-rattan); }
-.icon[data-type="error"] { background: var(--status-danger-bg); color: var(--status-danger-fg); }
-.copy { line-height: 1.4; }
-.title { font-size: 14.5px; font-weight: 600; }
-.description { margin-top: 1px; font-size: 13.5px; }
-.action { height: 30px; border-color: color-mix(in oklab, var(--brand-bamboo) 30%, transparent); color: var(--brand-bamboo); font-weight: 600; }
-.actionSlot { margin-top: 0; }
-.close { margin: 0; }
+.item[data-front="true"] .card, .item[data-expanded="true"] .card { box-shadow: var(--shadow-sm); }
+.content { gap: 10px; padding: 10px 8px 10px 12px; }
+.icon { width: 18px; height: 20px; color: var(--text-secondary); }
+.icon[data-type="success"] { color: var(--brand-bamboo); }
+.icon[data-type="info"] { color: var(--status-info-fg); }
+.icon[data-type="warning"] { color: var(--brand-rattan); }
+.icon[data-type="error"] { color: var(--status-danger-fg); }
+.copy { font-size: 14px; line-height: 20px; }
+.title { font-size: 14px; font-weight: 500; }
+.description { margin-top: 1px; font-size: 13px; }
+.action { height: 26px; padding: 0 10px; border-color: color-mix(in oklab, var(--brand-bamboo) 30%, transparent); color: var(--brand-bamboo); font-size: 13px; font-weight: 600; }
+.actionSlot { margin-top: -3px; }
+.close { width: 24px; height: 24px; margin: -2px 0 0 0; }
 @media (hover: hover) and (pointer: fine) { .action:hover { border-color: var(--brand-bamboo); background: var(--brand-bamboo-soft); } }
-@container (max-width: 21rem) { .actionSlot { padding-left: calc(34px + 12px); } }
+/* Arc drops the action under the copy below 21rem; at 320px that made every action toast three lines.
+   Keep it on the row and drop it only below 17rem. */
+@container (max-width: 21rem) {
+  .content { flex-wrap: nowrap; }
+  .actionSlot { order: 0; flex-basis: auto; justify-content: flex-end; padding-left: 0; margin-top: -3px; }
+}
+@container (max-width: 17rem) {
+  .content { flex-wrap: wrap; }
+  .actionSlot { order: 1; flex-basis: 100%; justify-content: flex-start; padding-left: calc(18px + 10px); margin-top: 0; }
+}

@@ -12,6 +12,7 @@ const user = (overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser => 
   adminStatus: null,
   adminGrants: [],
   shopId: null,
+  sellerApplicationStatus: null,
   sessionId: 's-1',
   ...overrides,
 });

@@ -17,7 +17,7 @@ class DevLoginDto {
 /**
  * DEVELOPMENT ONLY — mounted only when NODE_ENV=development and DEV_LOGIN_ENABLED=true
  * (env validation refuses DEV_LOGIN_ENABLED in production). Lets every member sign in as any
- * seeded role before the real login (UC-04) is merged.
+ * seeded role without a password (the real login is UC-04, `POST /auth/login`).
  */
 @ApiTags('Dev (local only)')
 @Public()

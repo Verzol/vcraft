@@ -1,25 +1,42 @@
-import { Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { SessionService } from '../../common/auth/session.service';
 import {
   AuthenticatedUser,
   CurrentUser,
   OptionalAuth,
+  Public,
 } from '../../common/decorators/auth.decorators';
+import { AuthService } from './auth.service';
+import { LoginDto } from './dto/login.dto';
+import { ProfileService } from './profile.service';
 
-/**
- * /auth/* — UC-03, UC-04. Only logout exists so far; register, login and Google sign-in
- * are added here by the UC-03/04 owner (Giang Tuấn Minh).
- */
+/** /auth/* — UC-04 login and logout. Register (UC-03) and Google sign-in (Alt-03) come later. */
 @ApiTags('Account')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly sessions: SessionService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly profiles: ProfileService,
+    private readonly sessions: SessionService,
+  ) {}
+
+  /** UC-04 main flow. Sets the session cookie and returns the same profile as `GET /me`. */
+  @Post('login')
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Đăng nhập bằng email và mật khẩu' })
+  @ApiOkResponse({ description: 'Hồ sơ tài khoản, giống GET /me' })
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+    const { accountId, token, session } = await this.auth.login(dto.email, dto.password);
+    this.sessions.setCookie(res, token, session.expiresAt);
+    return this.profiles.getProfile(accountId);
+  }
 
   /**
-   * Revokes the current session and clears the cookie. Optional auth so a browser holding an
-   * already-expired cookie can still sign out cleanly.
+   * UC-04 Alt-09. Optional auth so a browser holding an already-expired cookie can still sign
+   * out cleanly.
    */
   @Post('logout')
   @OptionalAuth()

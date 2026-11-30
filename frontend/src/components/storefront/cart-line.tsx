@@ -1,6 +1,6 @@
 'use client';
 
-import { BadgeCheck, Minus, Plus, Store, Trash2 } from 'lucide-react';
+import { BadgeCheck, Check, Minus, Plus, Store, Trash2 } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { useStorefront, type CartItem } from '@/components/providers/storefront-provider';
@@ -194,6 +194,38 @@ export function CartLine({ item, variant }: { item: CartItem; variant: 'compact'
       </span>
       <span className="price-tabular hidden text-right text-[15px] font-semibold md:block">{lineTotal}</span>
       <span className="-mr-1.5 -mt-1 md:m-0">{remove}</span>
+    </li>
+  );
+}
+
+/**
+ * Left in place of a removed cart line or saved item for UNDO_MS (Amazon/Etsy-style), instead of a
+ * toast that would float away from the list. `className` sets the padding of the list it sits in.
+ */
+export function UndoRow({
+  name,
+  verb,
+  onUndo,
+  className,
+}: {
+  name: string;
+  verb: string;
+  onUndo: () => void;
+  className?: string;
+}) {
+  return (
+    <li className={cn('flex min-h-11 items-center gap-2.5 py-2.5 text-[13.5px]', className)} role="status">
+      <Check className="h-4 w-4 shrink-0 text-[var(--brand-bamboo)]" strokeWidth={2} aria-hidden="true" />
+      <p className="min-w-0 flex-1 truncate text-[var(--text-secondary)]">
+        {verb} <span className="text-[var(--text-primary)]">{name}</span>
+      </p>
+      <button
+        type="button"
+        onClick={onUndo}
+        className="shrink-0 cursor-pointer rounded-[var(--radius-xs)] px-2 py-1 text-[13.5px] font-semibold text-[var(--brand-bamboo)] hover:bg-[var(--brand-bamboo-soft)]"
+      >
+        Hoàn tác
+      </button>
     </li>
   );
 }

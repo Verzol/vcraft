@@ -7,8 +7,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { UserMenu, type UserMenuItem } from '@/components/arc/user-menu/user-menu';
 import { useAuth, type AccountType, type CurrentUserProfile } from '@/components/providers/auth-provider';
-import { apiFetch } from '@/lib/api-client';
+import { ApiError, apiFetch } from '@/lib/api-client';
 import { buildAreaUrl } from '@/lib/area-url';
+import { AuthMessage } from '@/lib/auth-messages';
+import { loginHref } from '@/lib/auth-redirect';
 
 const ROLE_LABEL: Record<AccountType, string> = {
   BUYER: 'Khách mua',
@@ -51,10 +53,10 @@ function isCurrent(href: string, pathname: string): boolean {
  * Account menu: Arc `UserMenu` in the vCraft skin (look A · Gọn — 44px trigger, 272px panel,
  * 40px rows). On phones it opens as a bottom sheet. `showName` adds the name beside the avatar
  * (portals); the storefront header keeps it off.
- * Owner of the real login flow: Giang Tuấn Minh (UC-04, UC-05).
+ * Login and logout: UC-04 (`/login`, Alt-09). Owner: Giang Tuấn Minh.
  */
 export function AccountMenu({ showName = false }: { showName?: boolean }) {
-  const { user, loading, refresh } = useAuth();
+  const { user, loading, clear } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const { toast } = useToastStack();
@@ -64,10 +66,9 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
   }
 
   if (!user) {
-    const loginHref = process.env.NODE_ENV === 'production' ? '/login' : '/dev/login';
     return (
       <Link
-        href={loginHref}
+        href={loginHref(pathname)}
         className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--bg-surface)] px-4 text-[14.5px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--brand-bamboo)]"
       >
         <LogIn className="h-[18px] w-[18px]" strokeWidth={1.6} />
@@ -87,11 +88,15 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
   async function signOut() {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
-      await refresh();
-      router.push('/');
-      toast({ type: 'success', title: 'Đã đăng xuất' });
-    } catch {
-      toast({ type: 'error', title: 'Chưa đăng xuất được', description: 'Kiểm tra kết nối rồi thử lại.' });
+      // Forget the user locally: calling /me now would 401 and look like an expired session.
+      clear();
+      router.replace('/');
+      toast({ type: 'success', title: AuthMessage.signedOut });
+    } catch (err) {
+      toast({
+        type: 'error',
+        title: err instanceof ApiError ? err.message : 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
+      });
     }
   }
 

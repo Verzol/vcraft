@@ -1,6 +1,7 @@
 'use client';
 
 import { ClipboardList, FileSpreadsheet, LayoutGrid, MapPin, Package, QrCode, Store } from 'lucide-react';
+import { SellerGate } from '@/components/account/area-gate';
 import { PortalShell, type PortalNavItem } from '@/components/layout/portal-shell';
 
 const SELLER_NAV: PortalNavItem[] = [
@@ -15,8 +16,10 @@ const SELLER_NAV: PortalNavItem[] = [
 
 export default function SellerLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PortalShell area="Kênh Xưởng" homeHref="/seller" storefrontHref="/" nav={SELLER_NAV}>
-      {children}
-    </PortalShell>
+    <SellerGate>
+      <PortalShell area="Kênh Xưởng" homeHref="/seller" storefrontHref="/" nav={SELLER_NAV}>
+        {children}
+      </PortalShell>
+    </SellerGate>
   );
 }

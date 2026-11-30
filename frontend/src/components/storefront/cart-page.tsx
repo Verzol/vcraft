@@ -4,9 +4,9 @@ import { ArrowLeft, ArrowRight, Banknote, PackageCheck, ShoppingBag, Store, Truc
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { useStorefront, type CartGroup } from '@/components/providers/storefront-provider';
+import { useStorefront, type CartGroup, type CartRow } from '@/components/providers/storefront-provider';
 import { formatVnd } from '@/lib/catalog-data';
-import { CartLine, WorkshopLabel } from './cart-line';
+import { CartLine, UndoRow, WorkshopLabel } from './cart-line';
 
 /**
  * Cart page (UC-30): one block per workshop with tick boxes, its own subtotal and "Mua hàng"
@@ -15,7 +15,9 @@ import { CartLine, WorkshopLabel } from './cart-line';
  * shop header with a "select all" box, unit price / quantity / total columns on desktop.
  */
 export function CartPage() {
-  const { cartReady, cartLines, groups, unavailable, removeFromCart, canUseCart } = useStorefront();
+  const { cartReady, cartLines, groups, cartSections, unavailableRows, removedLines, removeFromCart, undoRemove, canUseCart } =
+    useStorefront();
+  const unavailableCount = unavailableRows.filter((row) => !row.removed).length;
 
   if (!cartReady) {
     return (
@@ -39,6 +41,13 @@ export function CartPage() {
   if (cartLines === 0) {
     return (
       <Shell>
+        {removedLines.length > 0 && (
+          <ul className="mb-4 divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-subtle)]">
+            {removedLines.map((item) => (
+              <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} className="px-5" />
+            ))}
+          </ul>
+        )}
         <EmptyCard title="Giỏ hàng của bạn đang trống" body="Đèn mây, khay trà, giỏ đan tay có sẵn từ các xưởng làng Phú Vinh." action />
       </Shell>
     );
@@ -59,40 +68,58 @@ export function CartPage() {
             </div>
           )}
 
-          {groups.map((group) => (
-            <WorkshopGroup key={group.workshopId} group={group} />
-          ))}
-
-          {unavailable.length > 0 && (
-            <section className="rounded-[var(--radius-md)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-subtle)]">
-              <header className="border-b border-[var(--border-subtle)] px-5 py-3.5">
-                <h2 className="text-[15px] font-semibold">Không khả dụng ({unavailable.length})</h2>
-                <p className="text-[13px] text-[var(--text-muted)]">
-                  Chưa mua được lúc này. Món sẽ tự quay lại khi xưởng có hàng hoặc mở bán lại.
-                </p>
-              </header>
-              <ul className="divide-y divide-[var(--border-subtle)]">
-                {unavailable.map(({ item, reason }) => (
-                  <li key={item.key} className="flex items-center gap-3 px-5 py-3.5">
-                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] opacity-60">
-                      <Image src={item.product.image} alt="" fill sizes="56px" className="object-cover grayscale" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[14.5px] text-[var(--text-secondary)]">{item.product.name}</p>
-                      <p className="text-[12.5px] text-[var(--text-muted)]">{item.product.workshopName}</p>
-                    </div>
-                    <span className="hidden rounded-full bg-[var(--status-danger-bg)] px-2.5 py-1 text-[12.5px] font-medium text-[var(--status-danger-fg)] sm:inline">
-                      {reason}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeFromCart(item.key)}
-                      className="shrink-0 rounded-full px-3 py-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-                    >
-                      Xóa
-                    </button>
-                  </li>
+          {cartSections.map(({ workshopId, group, rows }) =>
+            group ? (
+              <WorkshopGroup key={workshopId} group={group} rows={rows} />
+            ) : (
+              // Every line of this workshop was just removed: keep only the undo rows where the block was.
+              <ul
+                key={workshopId}
+                className="divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-subtle)]"
+              >
+                {rows.map(({ item }) => (
+                  <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} className="px-4 sm:px-5" />
                 ))}
+              </ul>
+            ),
+          )}
+
+          {unavailableRows.length > 0 && (
+            <section className="rounded-[var(--radius-md)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-subtle)]">
+              {unavailableCount > 0 && (
+                <header className="border-b border-[var(--border-subtle)] px-5 py-3.5">
+                  <h2 className="text-[15px] font-semibold">Không khả dụng ({unavailableCount})</h2>
+                  <p className="text-[13px] text-[var(--text-muted)]">
+                    Chưa mua được lúc này. Món sẽ tự quay lại khi xưởng có hàng hoặc mở bán lại.
+                  </p>
+                </header>
+              )}
+              <ul className="divide-y divide-[var(--border-subtle)]">
+                {unavailableRows.map(({ item, reason, removed }) =>
+                  removed ? (
+                    <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} className="px-5" />
+                  ) : (
+                    <li key={item.key} className="flex items-center gap-3 px-5 py-3.5">
+                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] opacity-60">
+                        <Image src={item.product.image} alt="" fill sizes="56px" className="object-cover grayscale" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14.5px] text-[var(--text-secondary)]">{item.product.name}</p>
+                        <p className="text-[12.5px] text-[var(--text-muted)]">{item.product.workshopName}</p>
+                      </div>
+                      <span className="hidden rounded-full bg-[var(--status-danger-bg)] px-2.5 py-1 text-[12.5px] font-medium text-[var(--status-danger-fg)] sm:inline">
+                        {reason}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => removeFromCart(item.key)}
+                        className="shrink-0 rounded-full px-3 py-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                      >
+                        Xóa
+                      </button>
+                    </li>
+                  ),
+                )}
               </ul>
             </section>
           )}
@@ -104,8 +131,8 @@ export function CartPage() {
   );
 }
 
-function WorkshopGroup({ group }: { group: CartGroup }) {
-  const { setGroupSelected, checkoutGroup } = useStorefront();
+function WorkshopGroup({ group, rows }: { group: CartGroup; rows: CartRow[] }) {
+  const { setGroupSelected, checkoutGroup, undoRemove } = useStorefront();
   const allBox = useRef<HTMLInputElement>(null);
   const all = group.selected.length === group.items.length;
   const none = group.selected.length === 0;
@@ -133,9 +160,13 @@ function WorkshopGroup({ group }: { group: CartGroup }) {
       </header>
 
       <ul className="divide-y divide-[var(--border-subtle)]">
-        {group.items.map((item) => (
-          <CartLine key={item.key} item={item} variant="full" />
-        ))}
+        {rows.map(({ item, removed }) =>
+          removed ? (
+            <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} className="px-4 sm:px-5" />
+          ) : (
+            <CartLine key={item.key} item={item} variant="full" />
+          ),
+        )}
       </ul>
 
       <footer className="flex flex-wrap items-center justify-end gap-x-5 gap-y-3 border-t border-[var(--border-subtle)] bg-[var(--bg-warm-tint)] px-4 py-3.5 sm:px-5">

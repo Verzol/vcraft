@@ -3,21 +3,33 @@
 import { ArrowRight, Check, Heart, Plus, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useStorefront } from '@/components/providers/storefront-provider';
 import { formatVnd, type StoreProduct } from '@/lib/catalog-data';
+import { UndoRow } from './cart-line';
 import { DrawerEmpty, SideDrawer } from './side-drawer';
 
 /**
  * Wishlist panel: opens from the heart in the header, same shell as the cart. Each saved item can go
- * straight to the cart (the most common next step on marketplaces) or be removed (with undo).
+ * straight to the cart (the most common next step on marketplaces) or be removed (a "Hoàn tác" row
+ * stays in its place for a few seconds).
  * "Xem trang yêu thích" opens the full /wishlist page.
  * Wishlist is outside MVP1 (BRD 02), so it is kept in this browser only.
  */
 export function WishlistDrawer() {
-  const { wishlistProducts, wishlistOpen, setWishlistOpen } = useStorefront();
+  const { wishlistProducts, wishlistRows, wishlistOpen, setWishlistOpen, undoUnsave, clearRemoved } = useStorefront();
   const close = useCallback(() => setWishlistOpen(false), [setWishlistOpen]);
   const count = wishlistProducts.length;
+  const removedRows = wishlistRows.filter((row) => row.removed);
+
+  // Undo rows belong to this visit of the panel.
+  useEffect(() => {
+    if (!wishlistOpen) clearRemoved();
+  }, [wishlistOpen, clearRemoved]);
+
+  const undoRow = (product: StoreProduct) => (
+    <UndoRow key={product.id} verb="Đã bỏ" name={product.name} onUndo={() => undoUnsave(product.id)} />
+  );
 
   const footer =
     count > 0 ? (
@@ -34,26 +46,35 @@ export function WishlistDrawer() {
   return (
     <SideDrawer open={wishlistOpen} onClose={close} title="Yêu thích" count={`${count} sản phẩm`} footer={footer}>
       {count === 0 ? (
-        <DrawerEmpty
-          icon={<Heart className="h-6 w-6" strokeWidth={1.5} />}
-          title="Chưa lưu sản phẩm nào"
-          body="Bấm hình trái tim trên sản phẩm để lưu lại xem sau."
-          action={
-            <Link
-              href="/products"
-              onClick={close}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--cta-bg)] px-6 text-[14.5px] font-medium text-[var(--cta-fg)] hover:bg-[var(--cta-hover)]"
-            >
-              Xem sản phẩm
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          }
-        />
+        <div className="flex h-full flex-col">
+          {removedRows.length > 0 && (
+            <ul className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+              {removedRows.map(({ product }) => undoRow(product))}
+            </ul>
+          )}
+          <div className="flex-1">
+            <DrawerEmpty
+              icon={<Heart className="h-6 w-6" strokeWidth={1.5} />}
+              title="Chưa lưu sản phẩm nào"
+              body="Bấm hình trái tim trên sản phẩm để lưu lại xem sau."
+              action={
+                <Link
+                  href="/products"
+                  onClick={close}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--cta-bg)] px-6 text-[14.5px] font-medium text-[var(--cta-fg)] hover:bg-[var(--cta-hover)]"
+                >
+                  Xem sản phẩm
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              }
+            />
+          </div>
+        </div>
       ) : (
         <ul className="divide-y divide-[var(--border-subtle)]">
-          {wishlistProducts.map((product) => (
-            <WishlistRow key={product.id} product={product} onNavigate={close} />
-          ))}
+          {wishlistRows.map(({ product, removed }) =>
+            removed ? undoRow(product) : <WishlistRow key={product.id} product={product} onNavigate={close} />,
+          )}
         </ul>
       )}
     </SideDrawer>
@@ -140,7 +161,7 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
           </div>
           <button
             type="button"
-            onClick={() => toggleWishlist(product)}
+            onClick={() => toggleWishlist(product, { inline: true })}
             aria-label={`Bỏ ${product.name} khỏi yêu thích`}
             className="-mr-1.5 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-soft)]"
           >

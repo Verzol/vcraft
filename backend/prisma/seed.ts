@@ -40,6 +40,7 @@ interface AccountSeed {
   phone: string;
   accountType: AccountType;
   grants?: PermissionGroup[];
+  adminStatus?: AdminStatus;
 }
 
 interface ShopSeed {
@@ -85,6 +86,15 @@ const ADMINS: AccountSeed[] = [
     accountType: AccountType.ADMIN,
     grants: [PermissionGroup.TRANSACTION_MONITORING],
   },
+  {
+    // UC-04 Alt-10: right password still refused with ERR-UC04-07.
+    email: 'admin.locked@vcraft.vn',
+    fullName: 'Cán bộ đã nghỉ',
+    phone: '0912000004',
+    accountType: AccountType.ADMIN,
+    grants: [PermissionGroup.NEWS],
+    adminStatus: AdminStatus.LOCKED,
+  },
 ];
 
 const BUYERS: AccountSeed[] = [
@@ -101,6 +111,14 @@ const BUYERS: AccountSeed[] = [
     accountType: AccountType.BUYER,
   },
 ];
+
+/** UC-04 Alt-05: a buyer whose seller application is still waiting for review. */
+const PENDING_APPLICANT: AccountSeed = {
+  email: 'buyer.pending@vcraft.vn',
+  fullName: 'Lê Văn Bình',
+  phone: '0987654323',
+  accountType: AccountType.BUYER,
+};
 
 const SHOPS: ShopSeed[] = [
   {
@@ -236,7 +254,7 @@ async function upsertAccount(seed: AccountSeed, passwordHash: string) {
       fullName: seed.fullName,
       phone: seed.phone,
       accountType: seed.accountType,
-      adminStatus: isAdmin ? AdminStatus.ACTIVE : null,
+      adminStatus: isAdmin ? (seed.adminStatus ?? AdminStatus.ACTIVE) : null,
       adminGrants: seed.grants?.length
         ? {
             create: seed.grants.map((permissionGroup) => ({ permissionGroup })),
@@ -334,6 +352,24 @@ async function seedShop(
   });
 }
 
+async function seedPendingApplication(seed: AccountSeed, passwordHash: string) {
+  const account = await upsertAccount(seed, passwordHash);
+  if (await prisma.application.findFirst({ where: { accountId: account.id } })) return;
+  await prisma.application.create({
+    data: {
+      accountId: account.id,
+      revision: 1,
+      status: ApplicationStatus.PENDING,
+      shopName: 'Mây tre Bình An',
+      proposedAddress: 'Xóm Đình, Thôn Phú Vinh, Xã Phú Nghĩa, Huyện Chương Mỹ, Hà Nội',
+      privatePhone: seed.phone,
+      startedYear: 2010,
+      intro: 'Xưởng gia đình đan giỏ và khay mây, muốn mở gian hàng trên vCraft.',
+      submittedAt: new Date(),
+    },
+  });
+}
+
 async function main() {
   const categories = await seedCategories();
 
@@ -354,6 +390,7 @@ async function main() {
   const superAdmin = await seedSuperAdmin('admin@vcraft.vn', DEV_PASSWORD);
   for (const admin of ADMINS) await upsertAccount(admin, passwordHash);
   for (const buyer of BUYERS) await upsertAccount(buyer, passwordHash);
+  await seedPendingApplication(PENDING_APPLICANT, passwordHash);
   for (const shop of SHOPS) {
     await seedShop(
       shop,

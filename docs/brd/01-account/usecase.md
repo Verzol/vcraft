@@ -3,8 +3,8 @@ title: "01 — Tài khoản"
 group: 01-account
 type: brd
 status: draft
-version: 0.4.0
-date: 2026-11-18
+version: 0.5.0
+date: 2026-11-29
 author: Khánh Chi
 ---
 
@@ -540,7 +540,7 @@ Số điện thoại không bắt buộc khi đăng ký; được nhập khi tha
 | Actors | Guest (trở thành Buyer, Artisan hoặc Admin sau khi đăng nhập) |
 | Channel | Khu mua hàng, Kênh người bán, Trang quản trị |
 | Preconditions | • Người dùng chưa đăng nhập (với đăng nhập)<br>• Người dùng đã có tài khoản |
-| Expected | **Thành công:**<br>• Phiên đăng nhập được tạo, menu hiện theo quyền<br>• Người dùng về đúng thao tác đang làm hoặc khu vực mặc định<br>**Thất bại:**<br>• Hiển thị lỗi, không tạo phiên |
+| Expected | **Thành công:**<br>• Phiên đăng nhập được tạo, menu hiện theo quyền<br>• Người dùng về đúng thao tác đang làm hoặc khu vực mặc định<br>• Hiển thị thông báo ngắn xác nhận đăng nhập hoặc đăng xuất (BR-10)<br>**Thất bại:**<br>• Hiển thị lỗi, không tạo phiên |
 | Screens | • Form đăng nhập (bước 1-3)<br>• Trang thông báo chưa có quyền (Alt-04, Alt-05, Alt-06) |
 | Notifications | Không có |
 
@@ -555,7 +555,7 @@ Trigger: Guest chọn "Đăng nhập", hoặc hệ thống yêu cầu đăng nh�
 | 3 | Guest | Guest chọn Đăng nhập. | Thông tin được gửi. |
 | 4 | Hệ thống | Hệ thống xác thực email và mật khẩu, tạo phiên đăng nhập. | Người dùng đã đăng nhập. |
 | 5 | Hệ thống | Hệ thống gộp giỏ hàng Guest vào giỏ tài khoản (UC-30) và giữ yêu cầu báo giá đang soạn (UC-18). | Không mất dữ liệu đang làm. |
-| 6 | Khu mua hàng | Khu mua hàng đưa người dùng về thao tác hoặc trang đang làm. Nếu không có: Buyer và Artisan về Khu mua hàng (Artisan có nút Kênh người bán, Buyer đã gửi hồ sơ có mục Trạng thái hồ sơ); Admin về mục đầu tiên Admin có quyền trong Trang quản trị theo thứ tự ưu tiên cố định (UC-34 BR-9, `09-portal`). | Menu và nút hiển thị đúng quyền. |
+| 6 | Khu mua hàng | Khu mua hàng đưa người dùng về thao tác hoặc trang đang làm. Nếu không có: Buyer và Artisan về Khu mua hàng (Artisan có nút Kênh người bán, Buyer đã gửi hồ sơ có mục Trạng thái hồ sơ); Admin về mục đầu tiên Admin có quyền trong Trang quản trị theo thứ tự ưu tiên cố định (UC-34 BR-9, `09-portal`). | Menu và nút hiển thị đúng quyền; hiển thị "Chào mừng {{ten}} quay lại!" (BR-10). |
 
 Outcome: Người dùng đã đăng nhập, đang ở đúng khu vực.
 
@@ -648,7 +648,7 @@ Resume: Sau khi đăng nhập thì quay lại đúng thao tác đó (bước 6).
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Hệ thống | Hệ thống kết thúc phiên đăng nhập. | Mọi trang cần đăng nhập không còn truy cập được. |
-| 2 | Khu mua hàng | Khu mua hàng đưa người dùng về trang chủ. | Người dùng trở lại là Guest. |
+| 2 | Khu mua hàng | Khu mua hàng đưa người dùng về trang chủ. | Người dùng trở lại là Guest; hiển thị "Bạn đã đăng xuất. Hẹn gặp lại!" (BR-10). |
 
 Resume: Kết thúc. Giỏ hàng tài khoản vẫn lưu cho lần đăng nhập sau.
 
@@ -659,6 +659,16 @@ Resume: Kết thúc. Giỏ hàng tài khoản vẫn lưu cho lần đăng nhập
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Hệ thống | Hệ thống xác thực đúng mật khẩu nhưng từ chối tạo phiên vì tài khoản Đã khóa. | Hiển thị ERR-UC04-07; không tạo phiên đăng nhập. |
+
+Resume: Kết thúc.
+
+##### Alt-11 — Mở form đăng nhập khi đã đăng nhập
+
+- At step: 1 · Trigger: Người dùng đang đăng nhập mở đường dẫn form đăng nhập (gõ đường dẫn hoặc bấm Quay lại của trình duyệt).
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Khu mua hàng | Khu mua hàng không hiện form, đi tiếp bước 6 theo quyền. | Hiển thị "Bạn đang đăng nhập rồi." (BR-10). |
 
 Resume: Kết thúc.
 
@@ -694,12 +704,13 @@ Resume: Kết thúc.
 | BR-7 | Tài khoản Buyer có hồ sơ chưa Đã duyệt vẫn đăng nhập và mua hàng bình thường. | Overview §1 |
 | BR-8 | Đăng nhập bằng Google là Should; không bắt buộc cho demo. | Overview §3.1 |
 | BR-9 | Kiểm tra trạng thái Đã khóa của tài khoản Admin chỉ thực hiện sau khi xác thực đúng mật khẩu; sai mật khẩu luôn trả ERR-UC04-01 bất kể tài khoản có bị khóa hay không, giữ đúng BR-4 (không lộ trạng thái tồn tại của email). | Chốt 2026-11-18; UC-34 BR-6 (`09-portal`) |
+| BR-10 | Đăng nhập, đăng xuất thành công và mở lại form khi đã đăng nhập đều hiện một thông báo ngắn dạng Toast, tự tắt. Tên trong lời chào là tên gọi (chữ cuối của họ tên). Đây là phản hồi giao diện, không phải thông báo NT. | Chốt 2026-11-29 |
 
 #### Acceptance Criteria
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| UC-04-AC-01 | Buyer có tài khoản | Nhập đúng email, mật khẩu | Đăng nhập thành công, về trang đang xem hoặc Khu mua hàng | Main Flow |
+| UC-04-AC-01 | Buyer có tài khoản | Nhập đúng email, mật khẩu | Đăng nhập thành công, về trang đang xem hoặc Khu mua hàng; hiển thị "Chào mừng {{ten}} quay lại!" | Main Flow, BR-10 |
 | UC-04-AC-02 | Nhập sai mật khẩu, và riêng một lần nhập email không tồn tại | Chọn Đăng nhập | Cả hai trường hợp đều hiện cùng ERR-UC04-01 | Alt-01, BR-4 |
 | UC-04-AC-03 | Đã nhập sai 4 lần | Nhập sai lần thứ 5, rồi nhập đúng ngay sau đó | Hiện ERR-UC04-02; lần nhập đúng vẫn bị từ chối cho đến hết 15 phút | Alt-02, BR-5 |
 | UC-04-AC-04 | Guest bấm "Đăng nhập bằng Google" (nếu có làm) | Xác thực Google thành công | Email đã có tài khoản thì vào tài khoản đó; chưa có thì tạo Buyer; không tạo hai tài khoản cùng email | Alt-03, BR-8 |
@@ -708,12 +719,13 @@ Resume: Kết thúc.
 | UC-04-AC-07 | Buyer hoặc Artisan đã đăng nhập | Mở thẳng đường dẫn Trang quản trị | Hiện ERR-UC04-06; không thấy dữ liệu quản trị | Alt-06, BR-2 |
 | UC-04-AC-08 | Guest chưa đăng nhập | Mở thẳng đường dẫn Kênh người bán, rồi đăng nhập bằng tài khoản Artisan | Vào đúng Kênh người bán | Alt-07 |
 | UC-04-AC-09 | Phiên đã hết hạn khi đang soạn yêu cầu báo giá | Bấm Gửi | Hiện ERR-UC04-05; đăng nhập lại xong, yêu cầu đang soạn còn nguyên | Alt-08, BR-3 |
-| UC-04-AC-10 | Người dùng đang đăng nhập | Chọn Đăng xuất, rồi bấm nút Quay lại của trình duyệt | Về trang chủ; trang cần đăng nhập không mở lại được; giỏ tài khoản còn nguyên khi đăng nhập lần sau | Alt-09 |
+| UC-04-AC-10 | Người dùng đang đăng nhập | Chọn Đăng xuất, rồi bấm nút Quay lại của trình duyệt | Hiển thị "Bạn đã đăng xuất. Hẹn gặp lại!"; về trang chủ; trang cần đăng nhập không mở lại được; giỏ tài khoản còn nguyên khi đăng nhập lần sau | Alt-09, BR-10 |
 | UC-04-AC-11 | Artisan đã duyệt đang ở Khu mua hàng | Vào Kênh người bán rồi quay về sàn | Không bị hỏi đăng nhập lại | BR-1 |
 | UC-04-AC-12 | Guest có 2 món trong giỏ | Đăng nhập | Giỏ gộp vào giỏ tài khoản; món trùng cộng số lượng | BR-3 |
 | UC-04-AC-13 | Admin | Đăng nhập | Về mục đầu tiên Admin có quyền trong Trang quản trị (UC-34 BR-9, `09-portal`); không có giỏ hàng, nút mua hay Kênh người bán | BR-6 |
 | UC-04-AC-14 | Tài khoản Admin đang Đã khóa | Nhập đúng email và mật khẩu, chọn Đăng nhập | Hiển thị ERR-UC04-07; không tạo phiên đăng nhập | Alt-10, BR-9 |
 | UC-04-AC-15 | Tài khoản Admin đang Đã khóa | Nhập sai mật khẩu | Hiển thị ERR-UC04-01 (không tiết lộ tài khoản đang bị khóa) | Alt-01, BR-9 |
+| UC-04-AC-16 | Người dùng đang đăng nhập | Mở đường dẫn form đăng nhập | Không hiện form; về trang đang xem hoặc khu vực mặc định; hiển thị "Bạn đang đăng nhập rồi." | Alt-11, BR-10 |
 
 ### UC-05 — Quản lý thông tin tài khoản
 

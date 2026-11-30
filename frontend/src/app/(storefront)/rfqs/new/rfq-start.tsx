@@ -21,7 +21,7 @@ export function RfqStart() {
         type: 'info',
         title: 'Đã giữ yêu cầu của bạn',
         description: 'Đăng nhập để lưu nháp và gửi cho các xưởng.',
-        duration: 7000,
+        duration: 5000,
         action: { label: 'Đăng nhập', onClick: () => router.push(loginHref) },
       });
       return;

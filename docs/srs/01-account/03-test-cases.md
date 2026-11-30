@@ -9,7 +9,7 @@ date: 2026-11-18
 
 # 01 — Tài khoản — Ca nghiệm thu
 
-[BRD 0.4.0](../../brd/01-account/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
+[BRD 0.5.0](../../brd/01-account/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
 
 Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc API tương ứng khi có ứng dụng.
 
@@ -68,7 +68,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 
 | TC | AC và quy tắc | Chuẩn bị | Thao tác | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-4.1 | UC-04-AC-01 · Main Flow | Buyer có tài khoản | Nhập đúng email, mật khẩu | Đăng nhập thành công, về trang đang xem hoặc Khu mua hàng |
+| TC-4.1 | UC-04-AC-01 · Main Flow | Buyer có tài khoản | Nhập đúng email, mật khẩu | Đăng nhập thành công, về trang đang xem hoặc Khu mua hàng; hiển thị "Chào mừng {{ten}} quay lại!" |
 | TC-4.2 | UC-04-AC-02 · Alt-01, BR-4 | Nhập sai mật khẩu, và riêng một lần nhập email không tồn tại | Chọn Đăng nhập | Cả hai trường hợp đều hiện cùng ERR-UC04-01 |
 | TC-4.3 | UC-04-AC-03 · Alt-02, BR-5 | Đã nhập sai 4 lần | Nhập sai lần thứ 5, rồi nhập đúng ngay sau đó | Hiện ERR-UC04-02; lần nhập đúng vẫn bị từ chối cho đến hết 15 phút |
 | TC-4.4 | UC-04-AC-04 · Alt-03, BR-8 | Guest bấm "Đăng nhập bằng Google" (nếu có làm) | Xác thực Google thành công | Email đã có tài khoản thì vào tài khoản đó; chưa có thì tạo Buyer; không tạo hai tài khoản cùng email |
@@ -77,12 +77,13 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-4.7 | UC-04-AC-07 · Alt-06, BR-2 | Buyer hoặc Artisan đã đăng nhập | Mở thẳng đường dẫn Trang quản trị | Hiện ERR-UC04-06; không thấy dữ liệu quản trị |
 | TC-4.8 | UC-04-AC-08 · Alt-07 | Guest chưa đăng nhập | Mở thẳng đường dẫn Kênh người bán, rồi đăng nhập bằng tài khoản Artisan | Vào đúng Kênh người bán |
 | TC-4.9 | UC-04-AC-09 · Alt-08, BR-3 | Phiên đã hết hạn khi đang soạn yêu cầu báo giá | Bấm Gửi | Hiện ERR-UC04-05; đăng nhập lại xong, yêu cầu đang soạn còn nguyên |
-| TC-4.10 | UC-04-AC-10 · Alt-09 | Người dùng đang đăng nhập | Chọn Đăng xuất, rồi bấm nút Quay lại của trình duyệt | Về trang chủ; trang cần đăng nhập không mở lại được; giỏ tài khoản còn nguyên khi đăng nhập lần sau |
+| TC-4.10 | UC-04-AC-10 · Alt-09 | Người dùng đang đăng nhập | Chọn Đăng xuất, rồi bấm nút Quay lại của trình duyệt | Hiển thị "Bạn đã đăng xuất. Hẹn gặp lại!"; về trang chủ; trang cần đăng nhập không mở lại được; giỏ tài khoản còn nguyên khi đăng nhập lần sau |
 | TC-4.11 | UC-04-AC-11 · BR-1 | Artisan đã duyệt đang ở Khu mua hàng | Vào Kênh người bán rồi quay về sàn | Không bị hỏi đăng nhập lại |
 | TC-4.12 | UC-04-AC-12 · BR-3 | Guest có 2 món trong giỏ | Đăng nhập | Giỏ gộp vào giỏ tài khoản; món trùng cộng số lượng |
 | TC-4.13 | UC-04-AC-13 · BR-6 | Admin | Đăng nhập | Về mục đầu tiên Admin có quyền trong Trang quản trị (UC-34 BR-9, `09-portal`); không có giỏ hàng, nút mua hay Kênh người bán |
 | TC-4.14 | UC-04-AC-14 · Alt-10, BR-9 | Tài khoản Admin đang Đã khóa | Nhập đúng email và mật khẩu, chọn Đăng nhập | Hiển thị ERR-UC04-07; không tạo phiên đăng nhập |
 | TC-4.15 | UC-04-AC-15 · Alt-01, BR-9 | Tài khoản Admin đang Đã khóa | Nhập sai mật khẩu | Hiển thị ERR-UC04-01 (không tiết lộ tài khoản đang bị khóa) |
+| TC-4.16 | UC-04-AC-16 · Alt-11, BR-10 | Người dùng đang đăng nhập | Mở đường dẫn form đăng nhập | Không hiện form; về trang đang xem hoặc khu vực mặc định; hiển thị "Bạn đang đăng nhập rồi." |
 
 ## UC-05 — Quản lý thông tin tài khoản
 

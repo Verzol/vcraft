@@ -89,3 +89,15 @@
 :root:has([data-shell='storefront']) {
   --toast-top: 120px; /* announcement bar + 68px header + woven rim */
 }
+/* Side drawer open (cart, wishlist; set by SideDrawer): toasts must not cover its content.
+   Wide screens: beside the 420px panel. Narrow screens: over the drawer's title row. */
+@media (min-width: 900px) {
+  :root[data-drawer-open] {
+    --toast-right: calc(420px + 16px);
+  }
+}
+@media (max-width: 899.98px) {
+  :root[data-drawer-open] {
+    --toast-top: 12px;
+  }
+}

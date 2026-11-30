@@ -20,7 +20,7 @@ Không cần cài PostgreSQL hay MinIO: Docker chạy giúp.
 | 2 | Mở Docker Desktop | **Engine running** |
 | 3 | `npm run setup` | Dòng **vCraft is ready.** |
 | 4 | `npm run dev` | API báo `listening on http://localhost:3001/api/v1`, Web chạy ở cổng 3000 |
-| 5 | Mở <http://localhost:3000/dev/login>, bấm **Sign in** ở một tài khoản | Đã đăng nhập |
+| 5 | Mở <http://localhost:3000/login>, đăng nhập bằng một [tài khoản mẫu](#3-seed-accounts) | Đã đăng nhập |
 
 Lỗi ở bước nào: chạy `npm run doctor`, rồi xem [Troubleshooting](#5-troubleshooting).
 
@@ -28,7 +28,7 @@ Lỗi ở bước nào: chạy `npm run doctor`, rồi xem [Troubleshooting](#5-
 
 ## 3. Seed accounts
 
-Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Ở dev không cần mật khẩu: vào <http://localhost:3000/dev/login> và bấm **Sign in**.
+Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Đăng nhập ở <http://localhost:3000/login>. Ở dev có thể bỏ qua mật khẩu: vào <http://localhost:3000/dev/login> và bấm **Sign in**.
 
 | Email | Role | Use for |
 |---|---|---|
@@ -36,10 +36,12 @@ Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Ở
 | `moderator@vcraft.vn` | Admin · kiểm duyệt | UC-02, UC-12 |
 | `news@vcraft.vn` | Admin · tin tức | UC-27 |
 | `monitor@vcraft.vn` | Admin · giám sát | UC-35 |
+| `admin.locked@vcraft.vn` | Admin · đã khóa | UC-04 Alt-10 (`ERR-UC04-07`), UC-34 |
 | `artisan@vcraft.vn` | Artisan · xưởng đang hoạt động | Kênh Xưởng, sản phẩm, lô QR |
 | `artisan.new@vcraft.vn` | Artisan · xưởng đang chuẩn bị | Checklist mở xưởng (UC-13) |
 | `artisan.paused@vcraft.vn` | Artisan · xưởng tạm ngừng | Gian hàng tạm ngừng |
 | `buyer@vcraft.vn`, `buyer2@vcraft.vn` | Buyer | Mua hàng, RFQ, quyền giữa 2 người mua |
+| `buyer.pending@vcraft.vn` | Buyer · hồ sơ bán hàng chờ duyệt | UC-02, UC-04 Alt-05 (`ERR-UC04-04`) |
 
 Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraft.vn"}`, copy `token`, bấm **Authorize**, dán vào ô Bearer.
 
@@ -48,7 +50,8 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | URL | Use for |
 |---|---|
 | <http://localhost:3000> | Web: storefront, `/seller`, `/admin` |
-| <http://localhost:3000/dev/login> | Đăng nhập nhanh (chỉ dev) |
+| <http://localhost:3000/login> | Đăng nhập (UC-04) |
+| <http://localhost:3000/dev/login> | Đăng nhập nhanh không cần mật khẩu (chỉ dev) |
 | <http://localhost:3000/dev/ui> | Xem bộ component |
 | <http://localhost:3001/api/docs> | Swagger |
 | <http://localhost:3001/api/v1/health/ready> | Kiểm tra API, DB, Storage |
@@ -79,6 +82,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | Prisma báo drift hoặc đòi reset | `npm run db:reset` (mất dữ liệu dev). |
 | API báo thiếu cột sau khi pull | `npm run db:deploy`. |
 | `/dev/login` còn email `xuong.*`, hoặc seed lỗi trùng `slug` | DB tạo trước khi đổi email mẫu. `npm run db:reset`. |
+| `/login` báo sai quá nhiều lần (`ERR-UC04-02`) | Email bị khóa 15 phút sau 5 lần sai. Đợi, hoặc vào `/dev/login`. |
 | `/dev/login` báo "Dev login is off" | Thêm `DEV_LOGIN_ENABLED=true` vào `backend/.env`, khởi động lại API. |
 | Ảnh upload xong không hiện | `docker compose run --rm minio-init` |
 | Windows: hot reload chậm | Để repo ở ổ cục bộ (ví dụ `D:\vcraft`), không để trong OneDrive. |

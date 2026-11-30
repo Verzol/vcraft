@@ -46,6 +46,14 @@ export class RbacGuard implements CanActivate {
     }
 
     if (requireSeller && (user.accountType !== AccountType.ARTISAN || !user.shopId)) {
+      // UC-04 Alt-05: an application was sent but is not approved yet.
+      if (user.sellerApplicationStatus && user.sellerApplicationStatus !== 'APPROVED') {
+        throw new BusinessException(
+          AuthError.APPLICATION_NOT_APPROVED,
+          'Kênh người bán chỉ mở sau khi hồ sơ bán hàng được duyệt.',
+          HttpStatus.FORBIDDEN,
+        );
+      }
       throw new BusinessException(
         AuthError.NOT_A_SELLER,
         'Tài khoản của bạn chưa có quyền bán hàng. Đăng ký bán hàng để bắt đầu.',

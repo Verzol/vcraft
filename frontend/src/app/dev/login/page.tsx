@@ -20,7 +20,7 @@ const HOME_BY_TYPE: Record<string, string> = {
 };
 
 /**
- * DEVELOPMENT ONLY: one-click sign-in as any seeded account, until the real login (UC-04) lands.
+ * DEVELOPMENT ONLY: one-click sign-in as any seeded account, no password (real login: /login, UC-04).
  * Needs DEV_LOGIN_ENABLED=true in backend/.env. In production builds this page is a 404.
  */
 export default function DevLoginPage() {

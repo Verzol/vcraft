@@ -27,7 +27,7 @@
 | Task | How |
 |---|---|
 | Thêm API | Controller + service trong module của nhóm mình (`backend/src/modules/<module>/`). Module đã đăng ký sẵn trong `app.module.ts`. |
-| Đăng nhập & phân quyền | Mặc định cần đăng nhập. Công khai: `@Public()`. Công khai nhưng đọc phiên: `@OptionalAuth()`. Phân quyền: `@RequireSeller()`, `@RequireAdminPermissions(PermissionGroup.NEWS)`, `@RequireSuperAdmin()`. |
+| Đăng nhập & phân quyền | Mặc định cần đăng nhập. Công khai: `@Public()`. Công khai nhưng đọc phiên: `@OptionalAuth()`. Phân quyền: `@RequireSeller()` (chưa có hồ sơ: `ERR-UC04-03`; hồ sơ chưa duyệt: `ERR-UC04-04`), `@RequireAdminPermissions(PermissionGroup.NEWS)`, `@RequireSuperAdmin()`. Frontend: layout Kênh Xưởng và Trang quản trị đã bọc `SellerGate` / `AdminGate`. |
 | Lỗi nghiệp vụ | `throw new BusinessException('ERR-UCxx-yy', 'Thông điệp', HttpStatus.CONFLICT)`, mã lấy từ [error-codes.md](design/error-codes.md). Validation, 404, trùng khóa tự đổi sang `ERR-SYS-*`. |
 | Thông báo | `OutboxService.emit(tx, {...})` **trong cùng transaction** với thay đổi nghiệp vụ. |
 | Tác vụ định kỳ | File `*.scheduler.ts` trong module, gắn `@ScheduledJob({ name: '...', schedule: 'every-minute' })`. Job chạy lại nhiều lần vẫn phải đúng. Chạy thử: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`. |

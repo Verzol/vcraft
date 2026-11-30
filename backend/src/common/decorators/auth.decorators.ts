@@ -1,5 +1,5 @@
 import { createParamDecorator, ExecutionContext, SetMetadata } from '@nestjs/common';
-import { AccountType, AdminStatus, PermissionGroup } from '@prisma/client';
+import { AccountType, AdminStatus, ApplicationStatus, PermissionGroup } from '@prisma/client';
 
 export interface AuthenticatedUser {
   id: string;
@@ -9,6 +9,8 @@ export interface AuthenticatedUser {
   adminStatus: AdminStatus | null;
   adminGrants: PermissionGroup[];
   shopId: string | null;
+  /** Latest submitted seller application (DRAFT ignored); null when none was ever sent. */
+  sellerApplicationStatus: ApplicationStatus | null;
   sessionId: string;
 }
 

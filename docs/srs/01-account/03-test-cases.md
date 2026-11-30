@@ -9,7 +9,7 @@ date: 2026-11-18
 
 # 01 — Tài khoản — Ca nghiệm thu
 
-[BRD 0.5.0](../../brd/01-account/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
+[BRD 0.6.0](../../brd/01-account/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
 
 Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc API tương ứng khi có ứng dụng.
 
@@ -53,7 +53,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 
 | TC | AC và quy tắc | Chuẩn bị | Thao tác | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-3.1 | UC-03-AC-01 · Main Flow | Guest chưa đăng nhập, email chưa tồn tại | Điền đủ thông tin hợp lệ, đồng ý điều khoản, chọn Tạo tài khoản | Tài khoản Buyer được tạo; người dùng đã đăng nhập; về đúng trang đang xem |
+| TC-3.1 | UC-03-AC-01 · Main Flow | Guest chưa đăng nhập, email chưa tồn tại | Điền đủ thông tin hợp lệ, đồng ý điều khoản, chọn Tạo tài khoản | Tài khoản Buyer được tạo; người dùng đã đăng nhập; về đúng trang đang xem; hiển thị "Chào mừng {{ten}} đến với vCraft!" |
 | TC-3.2 | UC-03-AC-02 · Alt-01, BR-1 | Email đã có tài khoản (Buyer, Artisan hoặc Admin) | Đăng ký bằng email đó | Hiển thị ERR-UC03-01; không tạo tài khoản; dữ liệu đã nhập được giữ trừ mật khẩu |
 | TC-3.3 | UC-03-AC-03 · Alt-02 | Mật khẩu "abcdefgh" (thiếu số) | Chọn Tạo tài khoản | Hiển thị ERR-UC03-02; không tạo tài khoản |
 | TC-3.4 | UC-03-AC-04 · Alt-03 | Hai lần nhập mật khẩu khác nhau | Chọn Tạo tài khoản | Hiển thị ERR-UC03-03 |
@@ -63,6 +63,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-3.8 | UC-03-AC-08 · BR-2, BR-4 | Đăng ký thành công | Kiểm tra quyền của tài khoản | Chỉ là Buyer; không có Kênh người bán; không thấy Trang quản trị |
 | TC-3.9 | UC-03-AC-09 · BR-3 | Đăng ký thành công ngay sau khi chưa mở email | Dùng tài khoản | Dùng được ngay, không yêu cầu xác thực email |
 | TC-3.10 | UC-03-AC-10 · BR-5 | Guest có 2 món trong giỏ, hoặc bắt đầu đăng ký từ nút "Bắt đầu đăng ký bán hàng" | Đăng ký thành công | Giỏ còn 2 món; hoặc quay lại đúng form hồ sơ bán hàng |
+| TC-3.11 | UC-03-AC-11 · Alt-06 | Người dùng đang đăng nhập | Mở đường dẫn form đăng ký | Không hiện form; về trang đang xem hoặc khu vực mặc định; hiển thị "Bạn đang đăng nhập rồi." |
 
 ## UC-04 — Đăng nhập, đăng xuất
 

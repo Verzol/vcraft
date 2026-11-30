@@ -1,4 +1,5 @@
-import { AccountType, AdminStatus } from '@prisma/client';
+import { ConfigService } from '@nestjs/config';
+import { AccountType, AdminStatus, Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { SessionService } from '../../common/auth/session.service';
 import { BusinessException } from '../../common/exceptions/business.exception';
@@ -35,8 +36,22 @@ function setup(accounts: FakeAccount[]) {
         if ('lockedUntil' in data) account.lockedUntil = data.lockedUntil;
         return Promise.resolve({ ...account });
       }),
+      create: jest.fn(({ data }) => {
+        const account: FakeAccount = {
+          id: `new-${accounts.length + 1}`,
+          email: data.email,
+          accountType: data.accountType,
+          adminStatus: null,
+          passwordHash: data.passwordHash,
+          failedLoginAttempts: 0,
+          lockedUntil: null,
+        };
+        accounts.push(account);
+        return Promise.resolve({ id: account.id, accountType: account.accountType });
+      }),
     },
   };
+  const config = { get: (_key: string, fallback: unknown) => (_key === 'BCRYPT_ROUNDS' ? 4 : fallback) };
   const sessions = {
     create: jest.fn(() =>
       Promise.resolve({ token: 'tok', session: { id: 's-1', expiresAt: new Date() } }),
@@ -45,8 +60,9 @@ function setup(accounts: FakeAccount[]) {
   const service = new AuthService(
     prisma as unknown as PrismaService,
     sessions as unknown as SessionService,
+    config as unknown as ConfigService,
   );
-  return { service, sessions };
+  return { service, sessions, prisma, accounts };
 }
 
 const buyer = (overrides: Partial<FakeAccount> = {}): FakeAccount => ({
@@ -128,5 +144,54 @@ describe('AuthService.login (UC-04)', () => {
   it('accounts without a password (Google sign-in) never match', async () => {
     const { service } = setup([buyer({ passwordHash: null })]);
     expect(await codeOf(service.login('buyer@vcraft.vn', PASSWORD))).toBe('ERR-UC04-01');
+  });
+});
+
+describe('AuthService.register (UC-03)', () => {
+  const form = (overrides: Partial<Parameters<AuthService['register']>[0]> = {}) => ({
+    fullName: 'Trần Thị Lan',
+    email: 'lan.tran@gmail.com',
+    password: 'Vcraft2026',
+    confirmPassword: 'Vcraft2026',
+    acceptTerms: true,
+    ...overrides,
+  });
+
+  it('TC-3.1, TC-3.8: creates a signed-in Buyer with a lower-cased email and a hashed password', async () => {
+    const { service, sessions, accounts } = setup([]);
+    const result = await service.register(form({ email: '  Lan.Tran@Gmail.com ' }));
+    expect(result.token).toBe('tok');
+    expect(sessions.create).toHaveBeenCalledTimes(1);
+    const created = accounts.find((a) => a.id === result.accountId)!;
+    expect(created.email).toBe('lan.tran@gmail.com');
+    expect(created.accountType).toBe(AccountType.BUYER);
+    expect(bcrypt.compareSync('Vcraft2026', created.passwordHash!)).toBe(true);
+  });
+
+  it('TC-3.2, TC-3.7: rejects an email already used by any role, ignoring case and spaces', async () => {
+    const { service, prisma } = setup([buyer({ email: 'lan.tran@gmail.com' })]);
+    expect(await codeOf(service.register(form({ email: 'Lan.Tran@Gmail.com ' })))).toBe('ERR-UC03-01');
+    expect(prisma.account.create).not.toHaveBeenCalled();
+  });
+
+  it('TC-3.2: a parallel sign-up that loses the unique index still gets ERR-UC03-01', async () => {
+    const { service, prisma } = setup([]);
+    prisma.account.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError('dup', { code: 'P2002', clientVersion: 'test' }),
+    );
+    expect(await codeOf(service.register(form()))).toBe('ERR-UC03-01');
+  });
+
+  it.each([
+    ['TC-3.3 no digit', { password: 'abcdefgh', confirmPassword: 'abcdefgh' }, 'ERR-UC03-02'],
+    ['TC-3.3 too short', { password: 'abc123', confirmPassword: 'abc123' }, 'ERR-UC03-02'],
+    ['TC-3.4 mismatch', { confirmPassword: 'Vcraft2027' }, 'ERR-UC03-03'],
+    ['TC-3.5 blank name', { fullName: '   ' }, 'ERR-UC03-04'],
+    ['TC-3.5 bad email', { email: 'lan@' }, 'ERR-UC03-04'],
+    ['TC-3.6 terms not accepted', { acceptTerms: false }, 'ERR-UC03-05'],
+  ])('%s', async (_name, overrides, code) => {
+    const { service, prisma } = setup([]);
+    expect(await codeOf(service.register(form(overrides)))).toBe(code);
+    expect(prisma.account.create).not.toHaveBeenCalled();
   });
 });

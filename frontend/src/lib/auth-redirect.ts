@@ -38,7 +38,8 @@ export function afterLoginPath(user: CurrentUserProfile, next: string | null): s
 /** Keeps `?next=` on this site so the login page cannot be used to send people elsewhere. */
 export function safeNextPath(next: string | null | undefined): string | null {
   if (!next || !next.startsWith('/') || next.startsWith('//') || next.startsWith('/\\')) return null;
-  if (next === '/login' || next.startsWith('/login?')) return null;
+  // Never send people back to a sign-in or sign-up form.
+  if (/^\/(login|register)(\?|$)/.test(next)) return null;
   return next;
 }
 

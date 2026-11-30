@@ -11,6 +11,7 @@ import { useAuth, type CurrentUserProfile } from '@/components/providers/auth-pr
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { AuthMessage } from '@/lib/auth-messages';
 import { afterLoginPath, safeNextPath } from '@/lib/auth-redirect';
+import { AuthShell } from './auth-shell';
 import { PasswordField } from './password-field';
 
 interface FieldErrors {
@@ -97,12 +98,7 @@ export function LoginForm() {
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : '/register';
 
   return (
-    <div className="mx-auto w-full max-w-[420px] px-4 py-12 sm:py-16">
-      <h1 className="font-display text-[28px] font-bold text-[var(--text-primary)]">Đăng nhập</h1>
-      <p className="mt-1 text-[15px] text-[var(--text-secondary)]">
-        Một tài khoản cho mua hàng, Kênh Xưởng và Trang quản trị.
-      </p>
-
+    <AuthShell title="Đăng nhập" subtitle="Chào mừng bạn quay lại vCraft.">
       <form noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
         <Alert open={formError !== null} tone="danger" title={formError?.message ?? ''} />
         <Input
@@ -143,6 +139,6 @@ export function LoginForm() {
           Dev: <Link href="/dev/login" className="underline">đăng nhập nhanh bằng tài khoản mẫu</Link>
         </p>
       )}
-    </div>
+    </AuthShell>
   );
 }

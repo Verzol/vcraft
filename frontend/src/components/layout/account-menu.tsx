@@ -66,14 +66,24 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
   }
 
   if (!user) {
+    const login = loginHref(pathname);
     return (
-      <Link
-        href={loginHref(pathname)}
-        className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--bg-surface)] px-4 text-[14.5px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--brand-bamboo)]"
-      >
-        <LogIn className="h-[18px] w-[18px]" strokeWidth={1.6} />
-        <span className="hidden sm:inline">Đăng nhập</span>
-      </Link>
+      <div className="flex shrink-0 items-center gap-1">
+        {/* UC-03 step 1: "Đăng ký" at the top of the page; phones reach it from the login form. */}
+        <Link
+          href={login.replace(/^\/login/, '/register')}
+          className="hidden h-11 items-center whitespace-nowrap rounded-full px-3 text-[14.5px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--brand-bamboo)] sm:inline-flex"
+        >
+          Đăng ký
+        </Link>
+        <Link
+          href={login}
+          className="inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-[var(--bg-surface)] px-4 text-[14.5px] font-medium text-[var(--text-primary)] shadow-[var(--shadow-xs)] ring-1 ring-[var(--border)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--brand-bamboo)]"
+        >
+          <LogIn className="h-[18px] w-[18px]" strokeWidth={1.6} />
+          <span className="hidden sm:inline">Đăng nhập</span>
+        </Link>
+      </div>
     );
   }
 

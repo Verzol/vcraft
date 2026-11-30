@@ -75,7 +75,12 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
         <div className="border-t border-[var(--border-subtle)]">
           <div className="mx-auto flex max-w-[var(--page-max)] flex-col items-center justify-between gap-2 px-4 py-4 text-sm text-[var(--text-muted)] sm:flex-row sm:px-6">
             <p>vCraft · Triển lãm số & Thương mại điện tử Làng nghề Phú Vinh · 2026</p>
-            <p>Đan tay tại Chương Mỹ, Hà Nội</p>
+            <p>
+              <Link href="/terms" className="transition-colors hover:text-[var(--brand-bamboo)]">
+                Điều khoản sử dụng
+              </Link>
+              {' · '}Đan tay tại Chương Mỹ, Hà Nội
+            </p>
           </div>
         </div>
       </footer>

@@ -1,10 +1,11 @@
 'use client';
 
-import { ArrowRight, Pause, Play } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
+import { SlideControls } from '../slide-controls';
 import { PHOTOS, PhotoNote } from './photo';
 import { cn } from '@/lib/cn';
 import { BASE_EASE } from './motion-primitives';
@@ -14,10 +15,10 @@ type Slide = {
   id: string;
   /** Name under the progress bar. */
   label: string;
-  /** Six words at most: the caption is read in passing. */
+  /** What the photo shows, for screen readers. */
   title: string;
-  /** One short line, twelve words at most. */
-  line: string;
+  /** The line set over the photo, fourteen words at most: it is read in passing. */
+  quote: string;
   ctaLabel: string;
   href: string;
   photo: { src: string; alt: string };
@@ -25,15 +26,15 @@ type Slide = {
 };
 
 /*
- * Caption copy is kept short and plain on purpose: no numbered eyebrow, no question, no list of three.
- * The left column already says what vCraft is; each slide only names what is in the photo and where to go.
+ * Each slide carries one plain line set straight on the photo (no card over it) and a link to where it leads.
+ * The left column already says what vCraft is; the line only adds what this photo is about.
  */
 const SLIDES: readonly Slide[] = [
   {
     id: 'workshop',
     label: 'Xưởng làng',
     title: 'Từ tay người đan Phú Vinh',
-    line: 'Mua thẳng tại xưởng, nhận ở làng hoặc giao tận nhà.',
+    quote: 'Mỗi chiếc giỏ là vài ngày đan tay của một người thợ Phú Vinh.',
     ctaLabel: 'Xem các xưởng',
     href: '/shops',
     photo: PHOTOS.hands,
@@ -43,7 +44,7 @@ const SLIDES: readonly Slide[] = [
     id: 'lamp',
     label: 'Đèn mây tre',
     title: 'Đèn mây đan mắt cáo',
-    line: 'Đèn có mã QR, quét là biết ai đan.',
+    quote: 'Quét mã QR trên đèn là biết ai đan, đan ở xưởng nào.',
     ctaLabel: 'Xem đèn',
     href: '/products?category=den-may-tre',
     photo: PHOTOS.lamp,
@@ -53,7 +54,7 @@ const SLIDES: readonly Slide[] = [
     id: 'tray',
     label: 'Khay và đĩa',
     title: 'Khay trà, đĩa đan viền cuốn',
-    line: 'Đan tay, giữ màu mộc của mây tre.',
+    quote: 'Khay trà đan tay, giữ nguyên màu mộc của mây tre.',
     ctaLabel: 'Xem khay và đĩa',
     href: '/products?category=khay-dia-dan',
     photo: PHOTOS.tray,
@@ -63,7 +64,7 @@ const SLIDES: readonly Slide[] = [
     id: 'custom',
     label: 'Đặt làm riêng',
     title: 'Làm theo ý bạn',
-    line: 'Kể món bạn cần, các xưởng gửi giá để bạn chọn.',
+    quote: 'Kể món bạn cần, các xưởng gửi giá để bạn chọn.',
     ctaLabel: 'Gửi yêu cầu',
     href: '/rfqs/new',
     photo: PHOTOS.basket,
@@ -207,23 +208,46 @@ export function HeroSection() {
                     />
                   </motion.div>
                 </AnimatePresence>
+                {/* Darkens the lower edge so the white line (sm up) and the controls read on any photo. */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,color-mix(in_oklab,var(--ink-primary)_55%,transparent)_0%,transparent_30%)] sm:bg-[linear-gradient(to_top,color-mix(in_oklab,var(--ink-primary)_80%,transparent)_0%,color-mix(in_oklab,var(--ink-primary)_28%,transparent)_42%,transparent_65%)]"
+                />
                 <PhotoNote className="absolute right-4 top-4" />
+                {/* Dots and buttons, bottom right on the photo; the active dot is the timer on desktop. */}
+                <SlideControls
+                  labels={SLIDES.map((slide) => slide.label)}
+                  active={active}
+                  onSelect={setActive}
+                  autoplay={autoplay}
+                  paused={paused}
+                  stopped={userPaused}
+                  durationMs={SLIDE_MS}
+                  onTimerEnd={() => go(1)}
+                  onTogglePause={() => setUserPaused((v) => !v)}
+                  controlsId="hero-slide"
+                  className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8"
+                />
               </div>
 
-              {/* Caption: under the photo on phones (it would hide half of it), on the photo from sm up. */}
-              <figcaption className="mt-4 sm:absolute sm:bottom-4 sm:left-4 sm:mt-0 sm:max-w-[380px] sm:rounded-2xl sm:bg-[color-mix(in_oklab,var(--bg-surface)_95%,transparent)] sm:px-5 sm:py-4 sm:shadow-[var(--shadow-sm)]">
-                <div aria-live={autoplay && !paused ? 'off' : 'polite'}>
+              {/* Line and link: under the photo on phones (white text would hide half of a small photo), on it from sm up. */}
+              <figcaption className="mt-4 sm:pointer-events-none sm:absolute sm:inset-x-0 sm:bottom-0 sm:mt-0 sm:p-8 sm:pr-[260px]">
+                <div aria-live={autoplay && !paused ? 'off' : 'polite'} className="sm:pointer-events-auto">
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
                       key={current.id}
-                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                      initial={reduced ? { opacity: 0 } : { opacity: 0, y: 12 }}
                       animate={reduced ? { opacity: 1 } : { opacity: 1, y: 0 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: reduced ? 0.2 : 0.4, ease: BASE_EASE }}
+                      exit={reduced ? { opacity: 0 } : { opacity: 0, y: -8 }}
+                      transition={{ duration: reduced ? 0.2 : 0.45, ease: BASE_EASE }}
                     >
-                      <p className={cn(tx('title-1'), 'text-[var(--text-primary)]')}>{current.title}</p>
-                      <p className={cn(tx('body-5'), 'mt-1 text-[var(--text-secondary)]')}>{current.line}</p>
-                      <Link href={current.href} className={cn(homeStyles['text-link'], tx('button-sm'), 'mt-2')}>
+                      <blockquote className="max-w-[520px] font-display text-[22px] font-semibold leading-snug text-[var(--text-primary)] sm:text-[26px] sm:text-white">
+                        “{current.quote}”
+                      </blockquote>
+                      <Link
+                        href={current.href}
+                        className={cn(homeStyles['text-link'], homeStyles['text-link-on-photo'], tx('button-sm'), 'mt-3')}
+                      >
                         {current.ctaLabel}
                         <ArrowRight className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                       </Link>
@@ -233,58 +257,6 @@ export function HeroSection() {
               </figcaption>
             </figure>
 
-            {/* Progress bars double as the slide picker. On desktop the active bar is the timer. */}
-            <div className="flex items-start gap-4">
-              <div role="group" aria-label="Chọn ảnh" className="grid flex-1 grid-cols-4 gap-3">
-                {SLIDES.map((slide, i) => {
-                  const isActive = i === active;
-                  return (
-                    <button
-                      key={slide.id}
-                      type="button"
-                      aria-current={isActive ? 'true' : undefined}
-                      aria-controls="hero-slide"
-                      onClick={() => setActive(i)}
-                      className="group flex min-h-11 flex-col gap-2 rounded-lg pt-1 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--brand-bamboo)]"
-                    >
-                      <span aria-hidden="true" className="relative block h-0.5 w-full overflow-hidden rounded-full bg-[var(--border-strong)]">
-                        {isActive &&
-                          (autoplay ? (
-                            <span
-                              key={`${slide.id}-${active}`}
-                              data-paused={paused}
-                              onAnimationEnd={() => go(1)}
-                              className={cn(homeStyles['hero-progress'], 'absolute inset-0 rounded-full bg-[var(--brand-bamboo)]')}
-                              style={{ ['--hero-slide-ms' as string]: `${SLIDE_MS}ms` }}
-                            />
-                          ) : (
-                            <span className="absolute inset-0 rounded-full bg-[var(--brand-bamboo)]" />
-                          ))}
-                      </span>
-                      <span
-                        className={cn(
-                          tx('caption-4'),
-                          'truncate transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
-                          isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]',
-                        )}
-                      >
-                        {slide.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              {autoplay && (
-                <button
-                  type="button"
-                  onClick={() => setUserPaused((v) => !v)}
-                  aria-label={userPaused ? 'Chạy tiếp trình chiếu' : 'Tạm dừng trình chiếu'}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--text-secondary)] transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-bamboo)]"
-                >
-                  {userPaused ? <Play className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /> : <Pause className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
-                </button>
-              )}
-            </div>
           </div>
         </div>
       </div>

@@ -412,6 +412,19 @@
   border-radius: 0.25rem;
 }
 
+/* Hero: the link sits on the darkened photo from sm up (on phones it is under the photo). */
+@media (min-width: 640px) {
+  .text-link-on-photo {
+    color: color-mix(in oklab, white 85%, transparent);
+  }
+  .text-link-on-photo:hover {
+    color: white;
+  }
+  .text-link-on-photo:focus-visible {
+    outline-color: white;
+  }
+}
+
 /* ============================================================================
  * B11. Tagline reveal word transition (opacity only, base curve)
  * ============================================================================ */
@@ -439,22 +452,4 @@
     opacity: 1;
     transition: none;
   }
-}
-
-/* Hero slideshow: the progress bar is the timer. Its animation ending advances the slide, and pausing
-   the animation pauses the slideshow, so the bar and the slide change can never drift apart.
-   Linear on purpose: it measures time, it is not a movement. */
-.hero-progress {
-  transform-origin: left center;
-  animation: hero-progress var(--hero-slide-ms, 6000ms) linear forwards;
-}
-.hero-progress[data-paused='true'] {
-  animation-play-state: paused;
-}
-@keyframes hero-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-progress { animation: none; transform: scaleX(1); }
 }

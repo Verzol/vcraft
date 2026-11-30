@@ -2,7 +2,9 @@
 
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Image from 'next/image';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { SlideControls } from '@/components/storefront/slide-controls';
+import styles from './auth-shell.module.css';
 
 /** Village photos with one line each; the panel moves to the next one every SLIDE_MS. */
 const SLIDES = [
@@ -32,20 +34,16 @@ const SLIDE_MS = 6000;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /**
- * Two-column frame shared by /login and /register (UC-03, UC-04): rotating village photo with a
- * short line on the left (wide screens only), the form on the right.
+ * Frame of the (auth) route group, shared by /login and /register (UC-03, UC-04): the photo panel on the
+ * left, the AuthCard on the right. Switching between the two forms happens inside AuthCard (pushState),
+ * so nothing here re-renders. The panel has a fixed height; the form column
+ * is top-aligned so a height change only moves the card's bottom edge, never its top.
  */
-export function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+export function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto grid w-full max-w-[1120px] items-stretch gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-14">
+    <div className="mx-auto grid w-full max-w-[1120px] items-start gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:py-10">
       <AuthShowcase />
-      <div className="flex items-center">
-        <div className="mx-auto w-full max-w-[420px]">
-          <h1 className="font-display text-[28px] font-bold text-[var(--text-primary)]">{title}</h1>
-          <p className="mt-1 text-[15px] text-[var(--text-secondary)]">{subtitle}</p>
-          {children}
-        </div>
-      </div>
+      <div className="mx-auto w-full max-w-[420px] lg:pt-10">{children}</div>
     </div>
   );
 }
@@ -53,22 +51,18 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
 function AuthShowcase() {
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-
-  useEffect(() => {
-    if (paused) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % SLIDES.length), SLIDE_MS);
-    return () => window.clearTimeout(timer);
-  }, [index, paused]);
+  const [hovered, setHovered] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
   const slide = SLIDES[index];
 
   return (
     <section
+      id="auth-slide"
       aria-label="Hình ảnh làng nghề Phú Vinh"
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      className="relative hidden min-h-[600px] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--ink-primary)] lg:block"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      className="relative hidden h-[600px] overflow-hidden rounded-[var(--radius-lg)] bg-[var(--ink-primary)] lg:sticky lg:top-[136px] lg:block"
     >
       <AnimatePresence initial={false}>
         <motion.div
@@ -79,15 +73,13 @@ function AuthShowcase() {
           exit={{ opacity: 0 }}
           transition={{ duration: reduce ? 0 : 1.1, ease: EASE }}
         >
-          {/* Slow push-in while the slide is shown; off for reduced motion. */}
-          <motion.div
-            className="absolute inset-0"
-            initial={{ scale: 1 }}
-            animate={{ scale: reduce ? 1 : 1.06 }}
-            transition={{ duration: (SLIDE_MS + 1100) / 1000, ease: 'linear' }}
+          {/* Slow push-in while the slide is shown (CSS, so it runs off the main thread). */}
+          <div
+            className={`absolute inset-0 ${styles.pushIn}`}
+            style={{ animationDuration: `${SLIDE_MS + 1100}ms` }}
           >
             <Image src={slide.image} alt="" fill priority={index === 0} sizes="(min-width: 1024px) 560px, 0px" className="object-cover" />
-          </motion.div>
+          </div>
         </motion.div>
       </AnimatePresence>
 
@@ -112,30 +104,20 @@ function AuthShowcase() {
           </motion.figure>
         </AnimatePresence>
 
-        <div className="mt-6 flex gap-2" role="tablist" aria-label="Chọn ảnh">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.image}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              aria-label={`Ảnh ${i + 1}: ${s.source}`}
-              onClick={() => setIndex(i)}
-              className="group relative h-1 w-10 cursor-pointer overflow-hidden rounded-full bg-white/25"
-            >
-              {/* The active bar fills over the slide's time, so people see when it will change. */}
-              {i === index && (
-                <motion.span
-                  key={`${index}-${paused}`}
-                  className="absolute inset-y-0 left-0 rounded-full bg-white"
-                  initial={{ width: paused ? '100%' : '0%' }}
-                  animate={{ width: '100%' }}
-                  transition={{ duration: paused || reduce ? 0 : SLIDE_MS / 1000, ease: 'linear' }}
-                />
-              )}
-            </button>
-          ))}
-        </div>
+        {/* Same controls as the home hero; the active dot is the timer. */}
+        <SlideControls
+          labels={SLIDES.map((s) => s.source)}
+          active={index}
+          onSelect={setIndex}
+          autoplay={!reduce}
+          paused={hovered || stopped}
+          stopped={stopped}
+          durationMs={SLIDE_MS}
+          onTimerEnd={() => setIndex((i) => (i + 1) % SLIDES.length)}
+          onTogglePause={() => setStopped((v) => !v)}
+          controlsId="auth-slide"
+          className="mt-6"
+        />
       </div>
     </section>
   );

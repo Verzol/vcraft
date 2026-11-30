@@ -25,7 +25,8 @@ const RegisterError = {
   EMAIL_TAKEN: ['ERR-UC03-01', 'Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập.', HttpStatus.CONFLICT],
   WEAK_PASSWORD: ['ERR-UC03-02', 'Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số.', HttpStatus.UNPROCESSABLE_ENTITY],
   PASSWORD_MISMATCH: ['ERR-UC03-03', 'Mật khẩu nhập lại không khớp.', HttpStatus.UNPROCESSABLE_ENTITY],
-  INVALID_INFO: ['ERR-UC03-04', 'Vui lòng nhập họ tên và một địa chỉ email hợp lệ.', HttpStatus.UNPROCESSABLE_ENTITY],
+  INVALID_NAME: ['ERR-UC03-04', 'Vui lòng nhập họ tên.', HttpStatus.UNPROCESSABLE_ENTITY],
+  INVALID_EMAIL: ['ERR-UC03-04', 'Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com.', HttpStatus.UNPROCESSABLE_ENTITY],
   TERMS_NOT_ACCEPTED: ['ERR-UC03-05', 'Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản.', HttpStatus.UNPROCESSABLE_ENTITY],
 } as const;
 
@@ -124,8 +125,8 @@ export class AuthService {
   }): Promise<{ accountId: string; token: string; session: Session }> {
     const fullName = input.fullName.trim();
     const email = input.email.trim().toLowerCase();
-    if (!fullName) throw registerError(RegisterError.INVALID_INFO, 'fullName');
-    if (!EMAIL_PATTERN.test(email)) throw registerError(RegisterError.INVALID_INFO, 'email');
+    if (!fullName) throw registerError(RegisterError.INVALID_NAME, 'fullName');
+    if (!EMAIL_PATTERN.test(email)) throw registerError(RegisterError.INVALID_EMAIL, 'email');
     if (!isValidPassword(input.password)) throw registerError(RegisterError.WEAK_PASSWORD, 'password');
     if (input.confirmPassword !== input.password) {
       throw registerError(RegisterError.PASSWORD_MISMATCH, 'confirmPassword');

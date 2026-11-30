@@ -417,7 +417,7 @@ Resume: Kết thúc. Khi xưởng sửa hoặc thay ảnh chứng nhận, nhãn 
 
 #### Main Flow
 
-Trigger: Guest chọn "Đăng ký" ở đầu trang, hoặc hệ thống yêu cầu đăng ký khi Guest làm một thao tác cần tài khoản (thanh toán, gửi yêu cầu báo giá, đăng ký bán hàng).
+Trigger: Guest chọn "Đăng nhập" ở đầu trang rồi chọn "Chưa có tài khoản? Đăng ký" trong form, hoặc hệ thống yêu cầu đăng ký khi Guest làm một thao tác cần tài khoản (thanh toán, gửi yêu cầu báo giá, đăng ký bán hàng).
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
@@ -468,7 +468,7 @@ Resume: Quay lại bước 2.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Khu mua hàng | Khu mua hàng chặn gửi, đánh dấu trường sai. | Hiển thị ERR-UC03-04 tại từng trường. |
+| 1 | Khu mua hàng | Khu mua hàng chặn gửi, đánh dấu trường sai. | Hiển thị ERR-UC03-04 tại từng trường sai, câu riêng cho họ tên và cho email. |
 
 Resume: Quay lại bước 2.
 
@@ -511,7 +511,7 @@ Số điện thoại không bắt buộc khi đăng ký; được nhập khi tha
 | ERR-UC03-01 | Email đã được sử dụng | "Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập." | Inline | Alt-01 |
 | ERR-UC03-02 | Mật khẩu không đạt | "Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số." | Inline | Alt-02 |
 | ERR-UC03-03 | Mật khẩu nhập lại không khớp | "Mật khẩu nhập lại không khớp." | Inline | Alt-03 |
-| ERR-UC03-04 | Họ tên trống hoặc email sai định dạng | "Vui lòng nhập họ tên và một địa chỉ email hợp lệ." | Inline | Alt-04 |
+| ERR-UC03-04 | Họ tên trống hoặc email sai định dạng | "Vui lòng nhập họ tên." (họ tên trống); "Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com." (email sai) | Inline | Alt-04 |
 | ERR-UC03-05 | Chưa đồng ý điều khoản | "Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản." | Inline | Alt-05 |
 
 #### Business Rules

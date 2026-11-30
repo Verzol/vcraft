@@ -68,7 +68,7 @@
 | `ERR-UC03-01` | 409 | Email đã được sử dụng | "Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập." | Inline |
 | `ERR-UC03-02` | 422 | Mật khẩu không đạt | "Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số." | Inline |
 | `ERR-UC03-03` | 422 | Mật khẩu nhập lại không khớp | "Mật khẩu nhập lại không khớp." | Inline |
-| `ERR-UC03-04` | 422 | Họ tên trống hoặc email sai định dạng | "Vui lòng nhập họ tên và một địa chỉ email hợp lệ." | Inline |
+| `ERR-UC03-04` | 422 | Họ tên trống hoặc email sai định dạng; `details.field` là `fullName` hoặc `email` | "Vui lòng nhập họ tên." (họ tên trống); "Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com." (email sai) | Inline |
 | `ERR-UC03-05` | 422 | Chưa đồng ý điều khoản | "Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản." | Inline |
 | `ERR-UC04-01` | 401 | Sai email hoặc mật khẩu | "Email hoặc mật khẩu không đúng." | Inline |
 | `ERR-UC04-02` | 429 | Đăng nhập sai 5 lần liên tiếp | "Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau 15 phút." | Inline |

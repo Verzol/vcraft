@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { RegisterForm } from '@/components/account/register-form';
+import { AuthCard } from '@/components/account/auth-card';
 
 export const metadata: Metadata = {
   title: 'Tạo tài khoản',
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 /** UC-03 — Đăng ký tài khoản mua hàng. Owner: Giang Tuấn Minh. */
 export default function Page() {
   return (
-    <Suspense>
-      <RegisterForm />
+    <Suspense fallback={<div className="min-h-[640px]" />}>
+      <AuthCard initialMode="register" />
     </Suspense>
   );
 }

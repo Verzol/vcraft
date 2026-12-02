@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono } from 'next/font/google';
 import { AppProviders } from '@/components/providers/app-providers';
 import './globals.css';
 
-// Unified typeface across the whole site: clean Vietnamese diacritics and generous x-height.
-const plusJakartaSans = Plus_Jakarta_Sans({
+// Unified typeface across the whole site: native Vietnamese diacritics with crisp UI proportions.
+const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-plus-jakarta',
+  variable: '--font-be-vietnam-pro',
   display: 'swap',
 });
 
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html
       lang="vi"
       data-arc-density="comfortable"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen antialiased">
         <AppProviders>{children}</AppProviders>

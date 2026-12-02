@@ -251,6 +251,7 @@ model Account {
   phone               String?      @db.VarChar(10)
   accountType         AccountType  @default(BUYER) @map("account_type")
   adminStatus         AdminStatus? @map("admin_status")
+  lockReason          String?      @map("lock_reason") @db.VarChar(300)
   failedLoginAttempts Int          @default(0) @map("failed_login_attempts") @db.SmallInt
   lockedUntil         DateTime?    @map("locked_until") @db.Timestamptz(6)
   createdAt           DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)

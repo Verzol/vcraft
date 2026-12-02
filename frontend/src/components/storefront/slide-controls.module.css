@@ -1,0 +1,107 @@
+/* Slide controls on a photo: pill dots (the active one is the timer) and round buttons, white on a dark edge. */
+.root {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: white;
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+}
+
+/* 24px hit area around a 6px dot. */
+.dot {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  padding: 0 3px;
+  cursor: pointer;
+}
+.dot:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+.pill {
+  position: relative;
+  display: block;
+  width: 6px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, white 45%, transparent);
+  transition:
+    width 400ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease;
+}
+.dot:hover .pill {
+  background: color-mix(in oklab, white 80%, transparent);
+}
+.dot[aria-current='true'] .pill {
+  width: 28px;
+  background: color-mix(in oklab, white 35%, transparent);
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: white;
+  transform-origin: left center;
+}
+.fill[data-running='true'] {
+  animation: slide-timer var(--slide-ms, 6000ms) linear forwards;
+}
+.fill[data-paused='true'] {
+  animation-play-state: paused;
+}
+@keyframes slide-timer {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.button {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in oklab, white 45%, transparent);
+  border-radius: 999px;
+  color: white;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+.button:hover {
+  border-color: white;
+  background: color-mix(in oklab, white 14%, transparent);
+}
+.button:active {
+  transform: scale(0.96);
+}
+.button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
+/* Phones swipe instead. */
+@media (max-width: 639.98px) {
+  .arrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill { transition: none; }
+  .fill[data-running='true'] { animation: none; }
+}

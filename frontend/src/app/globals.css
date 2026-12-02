@@ -6,11 +6,21 @@
 @import '../styles/weave.css';
 
 @theme inline {
-  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
 @layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+
+  /* Radix Select/Dialog lock scroll by adding margin-right; neutralize it since html already reserves the gutter. */
+  body[data-scroll-locked] {
+    margin-right: 0 !important;
+    padding-right: 0 !important;
+  }
+
   html,
   body {
     background-color: var(--bg-canvas);

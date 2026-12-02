@@ -3,8 +3,8 @@ title: "09 — Quản trị & Giám sát sàn"
 group: 09-portal
 type: brd
 status: draft
-version: 0.2.0
-date: 2026-11-18
+version: 0.3.0
+date: 2026-11-30
 author: Khánh Chi
 ---
 
@@ -80,8 +80,8 @@ Trigger: Trưởng BQL chọn mục Quản trị viên trong Trang quản trị.
 | 1 | Trưởng BQL | Trưởng BQL mở mục Quản trị viên. | Danh sách tài khoản quản trị (gồm Trưởng BQL và các Admin) hiển thị, mới tạo trước: họ tên, email, vai trò/nhóm quyền, trạng thái (Đang hoạt động, Đã khóa), ngày tạo; có bộ lọc theo trạng thái và nhóm quyền. |
 | 2 | Trưởng BQL | Trưởng BQL chọn Thêm quản trị viên. | Form tạo tài khoản Admin hiển thị. |
 | 3 | Trưởng BQL | Trưởng BQL nhập họ tên, email, số điện thoại (nếu có), mật khẩu khởi tạo và tích chọn ít nhất một nhóm quyền (Kiểm duyệt & Danh mục, Tin tức cộng đồng, Giám sát giao dịch). | Thông tin và nhóm quyền sẵn sàng để gửi. |
-| 4 | Trưởng BQL | Trưởng BQL chọn Tạo tài khoản. | Thông tin được gửi lên kiểm tra. |
-| 5 | Backend | Backend kiểm tra quyền Trưởng BQL, kiểm tra dữ liệu hợp lệ, kiểm tra email chưa tồn tại trên toàn hệ thống, tạo tài khoản vai trò Admin với trạng thái Đang hoạt động và gán các nhóm quyền đã chọn. | Tài khoản Admin mới được lưu, chỉ truy cập được Trang quản trị theo đúng nhóm quyền được giao. |
+| 4 | Trưởng BQL | Trưởng BQL xem lại thông tin, nhập mật khẩu hiện tại của Trưởng BQL để xác nhận và chọn Tạo tài khoản. | Thông tin được gửi lên kiểm tra. |
+| 5 | Backend | Backend kiểm tra quyền Trưởng BQL, xác thực mật khẩu xác nhận của Trưởng BQL, kiểm tra dữ liệu hợp lệ, kiểm tra email chưa tồn tại trên toàn hệ thống, tạo tài khoản vai trò Admin với trạng thái Đang hoạt động và gán các nhóm quyền đã chọn. | Tài khoản Admin mới được lưu, chỉ truy cập được Trang quản trị theo đúng nhóm quyền được giao. |
 | 6 | Trang quản trị | Trang quản trị đóng form và cập nhật danh sách. | Tài khoản Admin mới xuất hiện ở đầu danh sách kèm thông báo "Đã tạo tài khoản quản trị viên". |
 
 Outcome: Tài khoản Admin mới ở trạng thái Đang hoạt động, đăng nhập được vào Trang quản trị theo đúng nhóm quyền được gán.
@@ -115,8 +115,8 @@ Resume: Quay lại bước 3 để nhập email khác.
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Trang quản trị | Trang quản trị mở form chỉnh sửa với họ tên, email (chỉ đọc), số điện thoại và các nhóm quyền hiện tại. | Trưởng BQL sẵn sàng cập nhật. |
-| 2 | Trưởng BQL | Trưởng BQL sửa họ tên, số điện thoại và tích chọn hoặc bỏ chọn nhóm quyền (giữ ít nhất một nhóm quyền), rồi chọn Lưu. | Yêu cầu cập nhật được gửi. |
-| 3 | Backend | Backend kiểm tra quyền Trưởng BQL, kiểm tra dữ liệu và lưu nhóm quyền mới. | Quyền mới có hiệu lực ngay từ thao tác kế tiếp của Admin đó mà không cần đăng nhập lại. |
+| 2 | Trưởng BQL | Trưởng BQL sửa họ tên, số điện thoại, tích chọn hoặc bỏ chọn nhóm quyền (giữ ít nhất một nhóm quyền), nhập mật khẩu Trưởng BQL để xác nhận rồi chọn Lưu. | Yêu cầu cập nhật được gửi. |
+| 3 | Backend | Backend kiểm tra quyền Trưởng BQL, xác thực mật khẩu Trưởng BQL, kiểm tra dữ liệu và lưu nhóm quyền mới. | Quyền mới có hiệu lực ngay từ thao tác kế tiếp của Admin đó mà không cần đăng nhập lại. |
 | 4 | Trang quản trị | Trang quản trị cập nhật danh sách. | Hiển thị "Đã cập nhật quản trị viên". |
 
 Resume: Kết thúc. Nếu dữ liệu sai hoặc bỏ hết nhóm quyền thì xử lý theo Alt-01.
@@ -127,9 +127,9 @@ Resume: Kết thúc. Nếu dữ liệu sai hoặc bỏ hết nhóm quyền thì 
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Trang quản trị | Trang quản trị hiện hộp xác nhận nêu rõ tài khoản sẽ bị đăng xuất ngay và không đăng nhập lại được cho đến khi mở khóa. | Trưởng BQL xác nhận khóa. |
-| 2 | Backend | Backend chuyển tài khoản sang trạng thái Đã khóa, kết thúc ngay mọi phiên đăng nhập đang hoạt động của tài khoản đó và ngừng gửi thông báo mới cho tài khoản đó. | Mọi lịch sử thao tác cũ (hồ sơ đã duyệt, tin đã đăng) vẫn giữ nguyên tên người thực hiện. Nếu người đó cố đăng nhập lại, hệ thống từ chối và báo tài khoản đã bị khóa (`ERR-UC04-07`, UC-04 Alt-10, `01-account`). |
-| 3 | Trang quản trị | Trang quản trị cập nhật danh sách. | Tài khoản hiện trạng thái Đã khóa. |
+| 1 | Trang quản trị | Trang quản trị hiện hộp xác nhận nêu rõ tài khoản sẽ bị đăng xuất ngay và không đăng nhập lại được cho đến khi mở khóa, kèm ô nhập lý do khóa (không bắt buộc, tối đa 300 ký tự) và ô mật khẩu Trưởng BQL. | Trưởng BQL nhập lý do (nếu có), mật khẩu xác nhận và xác nhận khóa. |
+| 2 | Backend | Backend chuyển tài khoản sang trạng thái Đã khóa, lưu lý do khóa (nếu có), kết thúc ngay mọi phiên đăng nhập đang hoạt động của tài khoản đó và ngừng gửi thông báo mới cho tài khoản đó. | Mọi lịch sử thao tác cũ (hồ sơ đã duyệt, tin đã đăng) vẫn giữ nguyên tên người thực hiện. Nếu người đó cố đăng nhập lại, hệ thống từ chối và báo tài khoản đã bị khóa (`ERR-UC04-07`, UC-04 Alt-10, `01-account`). |
+| 3 | Trang quản trị | Trang quản trị cập nhật danh sách. | Tài khoản hiện trạng thái Đã khóa kèm lý do khóa (nếu có). |
 
 Resume: Kết thúc.
 
@@ -151,7 +151,7 @@ Resume: Kết thúc.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Trang quản trị | Trang quản trị hiện hộp nhập mật khẩu mới (có nút xem/ẩn). | Trưởng BQL nhập mật khẩu mới đạt quy tắc và xác nhận. |
+| 1 | Trang quản trị | Trang quản trị hiện hộp nhập mật khẩu mới (có nút xem/ẩn) và ô mật khẩu Trưởng BQL. | Trưởng BQL nhập mật khẩu mới đạt quy tắc, mật khẩu Trưởng BQL và xác nhận. |
 | 2 | Backend | Backend kiểm tra mật khẩu mới hợp lệ, lưu mật khẩu mới và kết thúc ngay mọi phiên đăng nhập hiện tại của tài khoản Admin đó. | Admin đăng nhập bằng mật khẩu mới; các phiên cũ bị buộc đăng nhập lại. |
 | 3 | Trang quản trị | Trang quản trị đóng hộp thoại. | Hiển thị "Đã đặt lại mật khẩu". |
 
@@ -191,7 +191,7 @@ Resume: Chọn Thử lại hoặc Xóa bộ lọc để xem lại.
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|
-| Bộ lọc danh sách | Chọn một | Trạng thái (Tất cả, Đang hoạt động, Đã khóa); Nhóm quyền (Tất cả hoặc một trong 3 nhóm) | Không | Lọc không tải lại trang |
+| Bộ lọc danh sách | Chọn một & Tìm kiếm | Trạng thái (Tất cả, Đang hoạt động, Đã khóa); Nhóm quyền (Tất cả hoặc một trong 3 nhóm); Từ khóa tìm theo họ tên, email hoặc số điện thoại | Không | Lọc không tải lại trang |
 | Họ tên | Text; length 100 | Không để trống | Có | Ví dụ: "Nguyễn Văn Minh" |
 | Email | Text; length 100 | Đúng định dạng email; duy nhất toàn hệ thống, không phân biệt hoa thường, bỏ khoảng trắng đầu cuối | Có (chỉ đọc khi sửa) | Không đổi được sau khi tạo |
 | Số điện thoại | Text; length 10 | Số di động Việt Nam, 10 chữ số | Không | Để trống hoặc đúng 10 chữ số |
@@ -199,6 +199,7 @@ Resume: Chọn Thử lại hoặc Xóa bộ lọc để xem lại.
 | Nhóm quyền | Chọn nhiều trong 3 nhóm | Bắt buộc chọn ít nhất 1 nhóm (Kiểm duyệt & Danh mục, Tin tức cộng đồng, Giám sát giao dịch) | Có với Admin thường | Trưởng BQL mặc định đủ mọi quyền |
 | Vai trò quản trị | Chỉ xem | Trưởng BQL hoặc Quản trị viên | — | |
 | Trạng thái tài khoản | Chỉ xem | Đang hoạt động hoặc Đã khóa | — | Đổi qua Khóa / Mở khóa |
+| Lý do khóa | Text; length 300 | Tối đa 300 ký tự | Không | Nhập khi khóa tài khoản Admin; hiển thị cạnh trạng thái Đã khóa và xóa khi mở khóa |
 | Ngày tạo | Ngày giờ, chỉ xem | dd/MM/yyyy HH:mm (giờ Việt Nam) | — | |
 
 #### Error Messages

@@ -191,11 +191,11 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/admin/admins` | Super Admin | Danh sách tài khoản Admin, nhóm quyền và trạng thái `ACTIVE`/`LOCKED` | UC-34 |
-| `POST` | `/admin/admins` | Super Admin | Tạo tài khoản Admin mới kèm ít nhất 1 nhóm quyền | UC-34 |
-| `PATCH` | `/admin/admins/{id}` | Super Admin | Sửa họ tên, SĐT và thay tập nhóm quyền trong cùng giao dịch | UC-34 |
-| `POST` | `/admin/admins/{id}/lock` | Super Admin | Khóa/Mở khóa Admin (khóa thu hồi toàn bộ phiên tức thì) | UC-34 |
-| `POST` | `/admin/admins/{id}/reset-password` | Super Admin | Đặt lại mật khẩu Admin và thu hồi toàn bộ phiên | UC-34 |
+| `GET` | `/admin/admins` | Super Admin | Danh sách tài khoản Admin, nhóm quyền và trạng thái `ACTIVE`/`LOCKED` (lọc `?status=`, `?permissionGroup=`, `?q=` theo tên/email/SĐT; phân trang `?page=&limit=`) | UC-34 |
+| `POST` | `/admin/admins` | Super Admin | Tạo tài khoản Admin mới kèm ít nhất 1 nhóm quyền (yêu cầu `actorPassword` xác nhận của Trưởng BQL) | UC-34 |
+| `PATCH` | `/admin/admins/{id}` | Super Admin | Sửa họ tên, SĐT và thay tập nhóm quyền trong cùng giao dịch (yêu cầu `actorPassword`) | UC-34 |
+| `POST` | `/admin/admins/{id}/lock` | Super Admin | Khóa/Mở khóa Admin (`reason` tùy chọn tối đa 300 ký tự khi khóa, yêu cầu `actorPassword`; khóa thu hồi toàn bộ phiên tức thì) | UC-34 |
+| `POST` | `/admin/admins/{id}/reset-password` | Super Admin | Đặt lại mật khẩu Admin (yêu cầu `actorPassword`) và thu hồi toàn bộ phiên | UC-34 |
 | `GET` | `/admin/monitor/summary` | Admin (`TRANSACTION_MONITORING`) | 7 chỉ số theo kỳ (UTC+7) + tồn đọng chờ hoàn tiền toàn lịch sử (từ bảng `refunds`) | UC-35 |
 | `GET` | `/admin/monitor/shops` | Admin (`TRANSACTION_MONITORING`) | Danh sách xưởng đã duyệt cho dropdown bộ lọc | UC-35 |
 | `GET` | `/admin/monitor/{kind}` | Admin (`TRANSACTION_MONITORING`) | Danh sách chỉ đọc theo tab (`ready-orders` \| `custom-orders` \| `rfqs`), lọc trạng thái/thanh toán/xưởng/mã | UC-35 |

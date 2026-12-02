@@ -119,8 +119,14 @@ export function AdminGate({ children }: { children: ReactNode }) {
         const path = pathname.replace(/^\/admin(?=\/|$)/, '');
         const section = ADMIN_SECTIONS.find((s) => path === s.path || path.startsWith(`${s.path}/`));
         if (section && !canOpenAdminSection(user, section.group)) {
+          const title =
+            section.path === '/admins'
+              ? 'Bạn không có quyền thực hiện chức năng quản trị này.' // ERR-UC34-04
+              : section.path === '/monitor'
+                ? 'Bạn không có quyền truy cập mục Giám sát giao dịch.' // ERR-UC35-04
+                : NO_ACCESS;
           return {
-            title: NO_ACCESS,
+            title,
             description: 'Tài khoản của bạn chưa được giao nhóm quyền cho mục này.',
             action: { label: 'Về Trang quản trị', href: defaultHomeFor(user) },
           };

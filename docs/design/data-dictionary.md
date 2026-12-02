@@ -89,6 +89,7 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | `phone` | `phone` | `VARCHAR(10)` | NULL | Regex SĐT di động VN 10 chữ số (`^0[35789]\d{8}$`) | Owner, Admin |
 | `account_type` | `accountType` | `AccountType` | NOT NULL, `'BUYER'` | Partial `UNIQUE` đảm bảo đúng 1 `SUPER_ADMIN` | Owner, Admin |
 | `admin_status` | `adminStatus` | `AdminStatus` | NULL | Bắt buộc khi `ADMIN`/`SUPER_ADMIN`; mặc định `'ACTIVE'` | Admin |
+| `lock_reason` | `lockReason` | `VARCHAR(300)` | NULL | Lý do khóa tài khoản Admin (tùy chọn, tối đa 300 ký tự); xóa về `NULL` khi mở khóa (UC-34 Alt-04) | Super Admin |
 | `failed_login_attempts` | — | `SMALLINT` | NOT NULL, `0` | Tăng khi sai MK; reset về 0 khi đúng MK hoặc khi bắt đầu khóa | `Internal` |
 | `locked_until` | — | `TIMESTAMPTZ` | NULL | Đặt `NOW() + 15m` ở lần sai thứ 5 liên tiếp; còn hạn thì từ chối cả khi đúng MK (`ERR-UC04-02`) | `Internal` |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm tạo tài khoản | Owner, Admin |

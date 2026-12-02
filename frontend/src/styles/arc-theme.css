@@ -63,10 +63,10 @@
   --shadow-raised: var(--shadow-sm);
   --shadow-floating: var(--shadow-md);
 
-  /* Type: Plus Jakarta Sans across display & body (loaded in app/layout.tsx) */
-  --font-display: var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-body: var(--font-plus-jakarta), system-ui, sans-serif;
-  --font-sans: var(--font-plus-jakarta), system-ui, sans-serif;
+  /* Type: Be Vietnam Pro across display & body (loaded in app/layout.tsx) */
+  --font-display: var(--font-be-vietnam-pro), system-ui, sans-serif;
+  --font-body: var(--font-be-vietnam-pro), system-ui, sans-serif;
+  --font-sans: var(--font-be-vietnam-pro), system-ui, sans-serif;
   --tracking-display: -0.02em;
 }
 

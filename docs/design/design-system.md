@@ -10,7 +10,7 @@
 Thiết kế bám sát tinh thần của **Arc UI (`uiarc.dev`)** và **shadcn/ui** (lưới sạch, tương phản rõ, viền `1px` chuẩn xác, chuyển động mượt vừa đủ), kết hợp bảng màu **“Nứa”** (chốt 2026-11-29) theo tỷ lệ **60% giấy nứa · 30% lá tre non · 10% lá sen / xanh trúc**:
 
 - **Ảnh thật làm trung tâm, giao diện lùi lại:** Không dùng nền loang màu, không họa tiết rối, không bo tròn quá đà hay icon màu mè. Nền giấy nứa (`#F2F3E8`) và thẻ trắng ngà (`#FBFBF5`) giữ cho màu vàng ấm của mây tre trong ảnh nổi lên trên nền xanh nhạt.
-- **Một hệ chữ hiện đại, chuẩn dấu tiếng Việt:** Thống nhất một bộ chữ **`Plus Jakarta Sans`** (`400`, `500`, `600`, `700`, subset `vietnamese`) cho cả tiêu đề, giá tiền và nội dung toàn site + `JetBrains Mono` cho mã định danh/tọa độ. Bật `data-arc-density="comfortable"` trên `<html>` để chữ thoáng, rõ mắt. Không dùng `Inter` hay serif cách điệu dễ gãy dấu.
+- **Một hệ chữ hiện đại, chuẩn dấu tiếng Việt:** Thống nhất một bộ chữ **`Be Vietnam Pro`** (`400`, `500`, `600`, `700`, subset `vietnamese`) cho cả tiêu đề, giá tiền và nội dung toàn site + `JetBrains Mono` cho mã định danh/tọa độ. Bật `data-arc-density="comfortable"` trên `<html>` để chữ thoáng, rõ mắt. Không dùng serif cách điệu dễ gãy dấu.
 - **Một dấu hiệu nhận diện duy nhất — dải nan:** dải nan mảnh (đường gợn dưới header, vạch tre già → mây mật) đánh dấu “bạn đang ở đây” (vành dưới header, tab đang chọn, mục sidebar đang mở). Mọi thứ khác giữ tĩnh và tiết chế. Xem [mục 9](#9-dải-nan--dấu-hiệu-nhận-diện).
 - **Một bộ icon duy nhất:** 100% sử dụng **`Lucide Icons`** (`lucide-react`), nét đều `1.5px`, kích thước chuẩn `16px` / `18px` / `20px`. Tuyệt đối không dùng emoji trong giao diện sản phẩm.
 - **Sở hữu toàn bộ mã nguồn qua `foundation.css`:** Mọi component đọc biến CSS semantic. **Chỉ có giao diện sáng**; theme tối đã bỏ (2026-11-29), không thêm lại khi chưa có quyết định mới.
@@ -75,8 +75,8 @@ Bảng màu đặt tên theo cây nứa và lá: lấy cảm hứng từ màu tr
 
 | Vai trò | Font chữ | Weight & Tracking | Ứng dụng |
 |---|---|---|---|
-| **Heading / Display & Giá tiền** | `Plus Jakarta Sans` | `600`, `700` · `-0.02em` (`tabular-nums` cho giá) | Hero, tiêu đề trang, tên xưởng/SP và **giá tiền VND** (`285.000 ₫`, `42.500.000 ₫`) — sắc nét, ấm áp, thẳng cột trong bảng |
-| **Body & UI** | `Plus Jakarta Sans` | `400`, `500`, `600` | Nội dung đọc, menu, nút bấm, form, bảng dữ liệu, thông báo — đồng nhất một họ chữ toàn trang |
+| **Heading / Display & Giá tiền** | `Be Vietnam Pro` | `600`, `700` · `-0.02em` (`tabular-nums` cho giá) | Hero, tiêu đề trang, tên xưởng/SP và **giá tiền VND** (`285.000 ₫`, `42.500.000 ₫`) — sắc nét, gọn, thẳng cột trong bảng |
+| **Body & UI** | `Be Vietnam Pro` | `400`, `500`, `600` | Nội dung đọc, menu, nút bấm, form, bảng dữ liệu, thông báo — đồng nhất một họ chữ toàn trang |
 | **Mã định danh & Tọa độ** | `JetBrains Mono` | `400`, `500` (`tabular-nums`) | Chỉ dùng cho mã kỹ thuật (`MH-2026-0042`, `DR-`, `YC-`, `LO-`), tọa độ bản đồ và đồng hồ đếm ngược 15p — **không dùng cho giá tiền** |
 | **Icon hệ thống** | `Lucide Icons` | Stroke `1.5px` | Toàn bộ icon (tìm kiếm, giỏ hàng, chuông, bản đồ, QR, cảnh báo). Không dùng emoji |
 
@@ -91,7 +91,7 @@ Bảng màu đặt tên theo cây nứa và lá: lấy cảm hứng từ màu tr
 - `body-4..6` / `caption-1..2`: `text-sm` (`14px`) / `20px` — Bảng dữ liệu, eyebrow, nhãn phụ, chú thích
 - `caption-3..5`: `text-xs` (`12px`) / `16px` — Badge, nhãn nhỏ tối thiểu (không dùng cỡ nhỏ hơn `12px`)
 
-Trang chủ dùng đúng cùng bộ chữ `Plus Jakarta Sans` và hệ named text styles (`heading-1` … `caption-5`) trong `components/storefront/home/home.module.css`.
+Trang chủ dùng đúng cùng bộ chữ `Be Vietnam Pro` và hệ named text styles (`heading-1` … `caption-5`) trong `components/storefront/home/home.module.css`.
 
 ---
 
@@ -117,6 +117,7 @@ Trang chủ dùng đúng cùng bộ chữ `Plus Jakarta Sans` và hệ named tex
     - Nhóm theo ngày `Hôm nay / Hôm qua / Trước đó` (giờ UTC+7). Mỗi dòng: icon đơn sắc 18px tô màu theo loại đối tượng (đơn mua sẵn = Tre già, đơn đặt riêng & báo giá = Mây hun, hồ sơ = Info, gian hàng = Tre già, tin = trung tính), tiêu đề 14px (đậm khi chưa đọc), 2 dòng nội dung 13px, nhãn khu vực có màu, thời gian tương đối, mã đối tượng (`MH-…`, `YC-…`, `DR-…`) và chấm chưa đọc Mây hun. Không tô nền dòng chưa đọc.
     - Mở khung không đánh dấu đã đọc; bấm vào dòng mới đánh dấu và đi tới đúng màn hình đích (`notificationHref` trong `lib/notifications.ts`).
     - Làm mới mỗi 60 giây và khi quay lại tab. Khi API UC-29 chưa có (trả `404`) ở môi trường dev, khung hiện dữ liệu mẫu và ghi “Dữ liệu mẫu · chờ API UC-29” ở chân.
+- **Bảng dữ liệu quản trị (Portal Data Table):** dùng `table-layout: fixed` với độ rộng cột mặc định gọn, có tay kéo chỉnh độ rộng ở mép phải header (nhấp đúp đặt lại). Nút sao chép trong ô (Email, SĐT, mã đơn/lô) ẩn mặc định và chỉ hiện khi rê chuột vào ô, focus bằng bàn phím hoặc trên màn hình cảm ứng; khi bấm đổi icon sang dấu tích xanh tại chỗ (không bắn toast). Xem mẫu chạy thử ở [components.html#bang-du-lieu](components.html).
 - **Đổ bóng siêu nhẹ:**
   - Bóng đổ pha màu khói nâu (`rgba(43, 33, 25, …)`), không dùng xám trung tính.
   - `--shadow-xs`: `0 1px 2px rgba(43, 33, 25, 0.05)`
@@ -141,7 +142,7 @@ Arc chỉ đọc biến CSS ngữ nghĩa của riêng nó (`--background`, `--su
 
 1. `components/arc/foundation.css` — mặc định của Arc.
 2. `styles/foundation.css` — token vCraft (bảng ở mục 2).
-3. `styles/arc-theme.css` — trỏ toàn bộ token Arc về token vCraft: `--accent` = Lá sen (switch, checkbox, focus), nút `primary` = Lá sen, `--tone-amber` = Nứa khô, bo góc `10 / 14 / 20px`, font `Plus Jakarta Sans`.
+3. `styles/arc-theme.css` — trỏ toàn bộ token Arc về token vCraft: `--accent` = Lá sen (switch, checkbox, focus), nút `primary` = Lá sen, `--tone-amber` = Nứa khô, bo góc `10 / 14 / 20px`, font `Be Vietnam Pro`.
 4. `styles/weave.css` — tiện ích dải nan.
 
 Đổi màu hay bo góc thì sửa token, **không sửa file trong `components/arc/`**.

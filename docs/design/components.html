@@ -6,7 +6,7 @@
 <title>vCraft · Hệ thống component “Mây tre đan”</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
 /* ==========================================================================
    vCraft component system — standalone reference.
@@ -35,8 +35,8 @@
   --shadow-cta:0 8px 22px -6px rgba(26, 104, 64, 0.28);
   --ease-calm:cubic-bezier(0.22, 1, 0.36, 1);
   --band-bg:#cfe0c3; --band-fg:#1a3b2e; --band-muted:#3f5a47; --band-rule:#b3c9a5;
-  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-body: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   --nan-rim-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='6' viewBox='0 0 32 6' fill='none'%3E%3Cpath d='M0 3Q8 0.7 16 3T32 3' stroke='%231A6840' stroke-opacity='0.22' stroke-width='1.1'/%3E%3Cpath d='M0 3Q8 5.3 16 3T32 3' stroke='%231BA784' stroke-opacity='0.34' stroke-width='1.1'/%3E%3C/svg%3E");
   --accent-jade: #1ba784;
@@ -376,6 +376,35 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
 .file-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13.5px; }
 .file-row i { width: 36px; height: 36px; border-radius: 6px; background: var(--brand-bamboo); flex: none; }
 .file-row small { color: var(--text-muted); }
+/* ---------- portal data table & hover-copy ---------- */
+.table-wrap { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-surface); overflow: hidden; }
+.table-scroll { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; }
+.data-table thead th { position: relative; padding: 10px 14px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); color: var(--text-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: left; white-space: nowrap; user-select: none; }
+.data-table tbody td { padding: 9px 14px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); vertical-align: middle; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr { transition: background-color .14s var(--ease-calm); }
+.data-table tbody tr:hover { background: color-mix(in oklab, var(--bg-subtle) 50%, transparent); }
+.col-resizer { position: absolute; top: 6px; bottom: 6px; right: 0; width: 8px; cursor: col-resize; }
+.col-resizer::after { content: ""; position: absolute; inset: 0 2px 0 auto; width: 2px; border-radius: 999px; background: transparent; transition: background-color .14s; }
+.col-resizer:hover::after, .col-resizer.active::after { background: color-mix(in oklab, var(--brand-bamboo) 75%, transparent); }
+.copy-cell { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.copy-cell .val { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tip-wrap { position: relative; display: inline-flex; flex: none; }
+.tbl-icon-btn { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-xs); background: transparent; color: var(--text-muted); transition: background-color .14s, color .14s, opacity .15s; }
+.tbl-icon-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+.tbl-icon-btn svg.i { width: 14px; height: 14px; }
+.copy-btn { opacity: 0; pointer-events: none; }
+td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; pointer-events: auto; }
+.copy-btn.copied { color: var(--brand-bamboo); }
+@media (hover: none) { .copy-btn { opacity: 1; pointer-events: auto; } }
+.tip-wrap .tip { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 6px; background: var(--ink-primary); color: var(--cta-fg); font-size: 11.5px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 5; }
+.tip-wrap:hover .tip, .tip-wrap:has(:focus-visible) .tip { opacity: 1; }
+.table-foot { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-top: 1px solid var(--border-subtle); font-size: 12.5px; color: var(--text-muted); }
+.pager { display: inline-flex; align-items: center; gap: 4px; }
+.pager button { min-width: 30px; height: 30px; padding: 0 8px; border: 1px solid transparent; border-radius: var(--radius-xs); background: transparent; color: var(--text-secondary); font: 500 13px/1 var(--font-body); }
+.pager button:hover:not(:disabled):not([aria-current="page"]) { background: var(--bg-subtle); color: var(--text-primary); }
+.pager button[aria-current="page"] { background: var(--cta-bg); color: var(--cta-fg); }
 @media (max-width: 900px) { .hero-mock, .shops-grid, .starter { grid-template-columns: 1fr; } .cat-tiles, .home-cards { grid-template-columns: repeat(2, 1fr); } }
 </style>
 </head>
@@ -466,6 +495,7 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
       <a href="#phan-hoi">Thông báo trong trang & toast</a>
       <a href="#the">Thẻ sản phẩm, trống, đang tải</a>
       <a href="#qr">Nhật ký lô (QR)</a>
+      <a href="#bang-du-lieu">Bảng dữ liệu & Sao chép</a>
       <a href="#bo-cuc">Bố cục & Trợ lý Gấu Măng</a>
       <p class="group">Trang chủ</p>
       <a href="#trang-chu">Năm khối trang chủ</a>
@@ -505,15 +535,15 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
 
     <section class="doc" id="chu">
       <h2>Chữ</h2>
-      <p class="lead">Plus Jakarta Sans cho cả tiêu đề và nội dung, toàn site (dấu tiếng Việt rõ, chiều cao chữ thường lớn), nạp một lần ở <code>app/layout.tsx</code>. JetBrains Mono cho mã đơn, mã lô. Trang chủ dùng cùng mặt chữ, không nạp font riêng.</p>
+      <p class="lead">Be Vietnam Pro cho cả tiêu đề và nội dung, toàn site (dấu tiếng Việt chuẩn, dáng chữ gọn sắc nét cho cả bảng quản trị lẫn cửa hàng), nạp một lần ở <code>app/layout.tsx</code>. JetBrains Mono cho mã đơn, mã lô. Trang chủ dùng cùng mặt chữ, không nạp font riêng.</p>
       <div class="stage">
         <div class="type-row"><span class="mono">Display 44 · 700</span><span style="font:700 44px/1.1 var(--font-display)">Đèn thả mây đan mắt cáo</span></div>
         <div class="type-row"><span class="mono">H2 22 · 600</span><span style="font:600 22px var(--font-display)">Tác phẩm mới từ các hộ nghệ nhân</span></div>
         <div class="type-row"><span class="mono">Body 15 · 400</span><span>Mua thẳng sản phẩm có sẵn từ các hộ nghệ nhân làng Phú Vinh.</span></div>
         <div class="type-row"><span class="mono">UI 14.5 · 500</span><span style="font-size:14.5px;font-weight:500">Nút, menu, bảng dữ liệu</span></div>
         <div class="type-row"><span class="mono">Caption 12.5</span><span style="font-size:12.5px;color:var(--text-muted)">Thời gian, ghi chú, mô tả phụ</span></div>
-        <div class="type-row"><span class="mono">Trang chủ · H1 60 · Plus Jakarta Sans 600</span><span class="home-serif" style="font-size:44px">Đồ mây tre Phú Vinh</span></div>
-        <div class="type-row"><span class="mono">Trang chủ · Body 16 · Plus Jakarta Sans 400</span><span class="home-sans">Đèn, khay, giỏ đan tay từ các xưởng Phú Vinh.</span></div>
+        <div class="type-row"><span class="mono">Trang chủ · H1 60 · Be Vietnam Pro 600</span><span class="home-serif" style="font-size:44px">Đồ mây tre Phú Vinh</span></div>
+        <div class="type-row"><span class="mono">Trang chủ · Body 16 · Be Vietnam Pro 400</span><span class="home-sans">Đèn, khay, giỏ đan tay từ các xưởng Phú Vinh.</span></div>
         <div class="type-row"><span class="mono">Giá / mã</span><span><b style="font-size:22px;font-variant-numeric:tabular-nums">450.000 ₫</b>&nbsp;&nbsp;<code>MH-2026-0042 · LO-0007</code></span></div>
       </div>
     </section>
@@ -922,6 +952,108 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
       </div>
     </section>
 
+    <section class="doc" id="bang-du-lieu">
+      <h2>Bảng dữ liệu quản trị &amp; Sao chép khi rê chuột</h2>
+      <p class="lead">Dùng chung cho mọi bảng trong Kênh Xưởng và Ban Quản lý: cột cố định tỉ lệ mặc định kèm tay kéo đổi độ rộng, nút sao chép chỉ hiện khi trỏ chuột vào ô để bảng thoáng mắt, thao tác dùng nút icon có tooltip.</p>
+      <div class="meta"><span>Code: <code>components/portal/admin-accounts-manager.tsx</code></span><span>Rê chuột vào ô Email / SĐT hoặc kéo vạch phải tiêu đề cột để thử</span></div>
+      <div class="stage canvas">
+        <div class="table-wrap">
+          <div class="table-scroll">
+            <table class="data-table" id="demo-table">
+              <colgroup>
+                <col style="width:170px" data-default="170" />
+                <col style="width:240px" data-default="240" />
+                <col style="width:155px" data-default="155" />
+                <col style="width:150px" data-default="150" />
+                <col style="width:92px" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th>Họ tên<span class="col-resizer" data-col="0" title="Kéo để chỉnh độ rộng · Nhấp đúp đặt lại"></span></th>
+                  <th>Email<span class="col-resizer" data-col="1" title="Kéo để chỉnh độ rộng · Nhấp đúp đặt lại"></span></th>
+                  <th>Số điện thoại<span class="col-resizer" data-col="2" title="Kéo để chỉnh độ rộng · Nhấp đúp đặt lại"></span></th>
+                  <th>Trạng thái<span class="col-resizer" data-col="3" title="Kéo để chỉnh độ rộng · Nhấp đúp đặt lại"></span></th>
+                  <th style="text-align:right">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight:500;color:var(--text-primary)">Nguyễn Minh An</td>
+                  <td>
+                    <span class="copy-cell">
+                      <span class="val" title="moderator@vcraft.vn">moderator@vcraft.vn</span>
+                      <span class="tip-wrap">
+                        <button class="tbl-icon-btn copy-btn" type="button" data-copy="moderator@vcraft.vn" aria-label="Sao chép email"><svg class="i"><use href="#copy"/></svg></button>
+                        <span class="tip">Sao chép email</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td style="font-variant-numeric:tabular-nums">
+                    <span class="copy-cell">
+                      <span class="val">0912000001</span>
+                      <span class="tip-wrap">
+                        <button class="tbl-icon-btn copy-btn" type="button" data-copy="0912000001" aria-label="Sao chép số điện thoại"><svg class="i"><use href="#copy"/></svg></button>
+                        <span class="tip">Sao chép SĐT</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td><span class="badge b-success"><span class="dot"></span>Đang hoạt động</span></td>
+                  <td style="text-align:right">
+                    <span class="tip-wrap">
+                      <button class="tbl-icon-btn" type="button" aria-label="Cài đặt"><svg class="i"><use href="#sliders"/></svg></button>
+                      <span class="tip">Sửa &amp; phân quyền</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="font-weight:500;color:var(--text-primary)">Trần Thu Hà</td>
+                  <td>
+                    <span class="copy-cell">
+                      <span class="val" title="canbo.kiemduyet.phuvinh@vcraft.vn">canbo.kiemduyet.phuvinh@vcraft.vn</span>
+                      <span class="tip-wrap">
+                        <button class="tbl-icon-btn copy-btn" type="button" data-copy="canbo.kiemduyet.phuvinh@vcraft.vn" aria-label="Sao chép email"><svg class="i"><use href="#copy"/></svg></button>
+                        <span class="tip">Sao chép email</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td style="font-variant-numeric:tabular-nums">
+                    <span class="copy-cell">
+                      <span class="val">0912345678</span>
+                      <span class="tip-wrap">
+                        <button class="tbl-icon-btn copy-btn" type="button" data-copy="0912345678" aria-label="Sao chép số điện thoại"><svg class="i"><use href="#copy"/></svg></button>
+                        <span class="tip">Sao chép SĐT</span>
+                      </span>
+                    </span>
+                  </td>
+                  <td><span class="badge b-danger"><span class="dot"></span>Đã khóa</span></td>
+                  <td style="text-align:right">
+                    <span class="tip-wrap">
+                      <button class="tbl-icon-btn" type="button" aria-label="Cài đặt"><svg class="i"><use href="#sliders"/></svg></button>
+                      <span class="tip">Sửa &amp; phân quyền</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-foot">
+            <span>Trang <b>1</b> / 2</span>
+            <div class="pager" aria-label="Phân trang">
+              <button type="button" disabled aria-label="Trang trước">‹</button>
+              <button type="button" aria-current="page">1</button>
+              <button type="button">2</button>
+              <button type="button" aria-label="Trang sau">›</button>
+            </div>
+          </div>
+        </div>
+        <ul class="rules">
+          <li><b>Hover-copy trong ô bảng:</b> nút sao chép ẩn mặc định (<code>opacity: 0</code>), chỉ hiện khi rê chuột vào ô (<code>td:hover</code> / <code>group-hover/copy</code>), focus bằng bàn phím (<code>:focus-visible</code>), hoặc luôn hiện trên màn hình cảm ứng (<code>@media (hover: none)</code>).</li>
+          <li><b>Phản hồi tại chỗ:</b> bấm sao chép đổi icon sang dấu tích xanh (<code>--brand-bamboo</code>) và tooltip “Đã sao chép” trong 1,5 giây; giữ nút hiển thị suốt thời gian này, không bắn toast.</li>
+          <li><b>Kéo chỉnh cột:</b> bảng dùng <code>table-layout: fixed</code> với độ rộng mặc định gọn trên 1 màn hình; vạch phải tiêu đề cột cho phép kéo giãn (tối thiểu 96px) và nhấp đúp để khôi phục.</li>
+        </ul>
+      </div>
+    </section>
+
     <section class="doc" id="bo-cuc">
       <h2>Bố cục & Trợ lý Gấu Măng</h2>
       <p class="lead">Storefront rộng tối đa 1240px, có Announcement Bar phía trên, Header kính mờ ấm kèm tìm kiếm gợi ý tiếng Việt, sóng tơ mây dưới header và <b>Bot Gấu Măng</b> nổi ở góc dưới phải. Kênh Xưởng và Trang quản trị dùng sidebar có thanh nhấn dọc.</p>
@@ -1086,6 +1218,48 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
   }
   document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => { const [t, d, tone] = b.dataset.toast.split('|'); toast(t, d, tone); }));
 
+
+  // ---- hover-copy & column resize demo ----
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    let timer;
+    btn.addEventListener('click', () => {
+      const text = btn.dataset.copy || '';
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const tip = btn.parentElement.querySelector('.tip');
+      const prevTip = tip?.dataset.orig || tip?.textContent || '';
+      if (tip) { tip.dataset.orig = prevTip; tip.textContent = 'Đã sao chép'; }
+      btn.classList.add('copied');
+      btn.innerHTML = icon('check');
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        btn.classList.remove('copied');
+        btn.innerHTML = icon('copy');
+        if (tip) tip.textContent = tip.dataset.orig || 'Sao chép';
+      }, 1500);
+    });
+  });
+  document.querySelectorAll('#demo-table .col-resizer').forEach((handle) => {
+    const colIdx = Number(handle.dataset.col);
+    const col = document.querySelectorAll('#demo-table colgroup col')[colIdx];
+    if (!col) return;
+    handle.addEventListener('dblclick', () => { col.style.width = `${col.dataset.default}px`; });
+    handle.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const startX = e.clientX;
+      const startW = col.getBoundingClientRect().width || Number(col.dataset.default);
+      handle.classList.add('active');
+      document.body.style.cursor = 'col-resize';
+      const onMove = (ev) => { col.style.width = `${Math.min(520, Math.max(96, Math.round(startW + ev.clientX - startX)))}px`; };
+      const onUp = () => {
+        handle.classList.remove('active');
+        document.body.style.cursor = '';
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
+  });
 
   // ---- table of contents: the woven strip marks the section you are reading ----
   const links = [...document.querySelectorAll('.toc nav a')];

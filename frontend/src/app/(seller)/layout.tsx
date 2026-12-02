@@ -17,7 +17,13 @@ const SELLER_NAV: PortalNavItem[] = [
 export default function SellerLayout({ children }: { children: React.ReactNode }) {
   return (
     <SellerGate>
-      <PortalShell area="Kênh Xưởng" homeHref="/seller" storefrontHref="/" nav={SELLER_NAV}>
+      <PortalShell
+        area="Kênh Xưởng"
+        homeHref="/seller"
+        storefrontHref="/"
+        nav={SELLER_NAV}
+        routeLabels={[{ href: '/seller/account', label: 'Tài khoản của tôi' }]}
+      >
         {children}
       </PortalShell>
     </SellerGate>

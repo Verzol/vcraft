@@ -29,6 +29,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         homeHref={buildAreaUrl('ADMIN')}
         storefrontHref={buildAreaUrl('BUYER')}
         nav={nav}
+        routeLabels={[{ href: buildAreaUrl('ADMIN', '/account'), label: 'Tài khoản của tôi' }]}
       >
         {children}
       </PortalShell>

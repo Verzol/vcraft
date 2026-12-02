@@ -25,28 +25,60 @@ interface Shortcut {
   icon: LucideIcon;
 }
 
-/** Shortcuts depend on what the account can do (BR-8: one account, several areas). */
-function shortcutsFor(user: CurrentUserProfile): Shortcut[] {
+/** Shortcuts depend on what the account can do and which area is open (UC-04 BR-8, UC-05 BR-5). */
+function shortcutsFor(user: CurrentUserProfile, pathname: string): Shortcut[] {
   const isAdmin = user.accountType === 'ADMIN' || user.accountType === 'SUPER_ADMIN';
   if (isAdmin) {
     return [
       { label: 'Trang quản trị', href: buildAreaUrl('ADMIN'), icon: ShieldCheck },
-      { label: 'Tài khoản của tôi', href: '/account', icon: UserRound },
+      { label: 'Tài khoản của tôi', href: buildAreaUrl('ADMIN', '/account'), icon: UserRound },
     ];
   }
+  const inSellerArea = pathname === '/seller' || pathname.startsWith('/seller/');
+  const accountHref = user.shopId && inSellerArea ? '/seller/account' : '/account';
   return [
     ...(user.shopId ? [{ label: 'Kênh Xưởng', href: '/seller', icon: Store }] : []),
     { label: 'Đơn mua của tôi', href: '/orders', icon: Package },
     { label: 'Yêu cầu báo giá', href: '/rfqs', icon: MessageSquareQuote },
     { label: 'Sản phẩm yêu thích', href: '/wishlist', icon: Heart },
-    { label: 'Tài khoản của tôi', href: '/account', icon: UserRound },
+    { label: 'Tài khoản của tôi', href: accountHref, icon: UserRound },
   ];
 }
 
-/** A shortcut is "current" when the page is inside its area (`/seller/products` → Kênh Xưởng). */
-function isCurrent(href: string, pathname: string): boolean {
-  if (href.includes('?') || href.startsWith('http')) return false;
-  return pathname === href || pathname.startsWith(`${href}/`);
+function normalizePath(href: string): string | null {
+  if (href.includes('?')) return null;
+  if (href.startsWith('http')) {
+    try {
+      return new URL(href).pathname;
+    } catch {
+      return null;
+    }
+  }
+  return href;
+}
+
+/** Longest-prefix match so `/admin/account` highlights "Tài khoản của tôi", not "Trang quản trị". */
+function activeShortcutHref(shortcuts: Shortcut[], pathname: string): string | null {
+  let bestHref: string | null = null;
+  let bestLen = -1;
+  for (const s of shortcuts) {
+    const target = normalizePath(s.href);
+    if (!target) continue;
+    const candidates = target.startsWith('/admin')
+      ? [target, target.slice('/admin'.length) || '/']
+      : [target];
+    for (const c of candidates) {
+      const matched =
+        c === '/'
+          ? pathname === '/'
+          : pathname === c || pathname.startsWith(`${c}/`);
+      if (matched && c.length > bestLen) {
+        bestLen = c.length;
+        bestHref = s.href;
+      }
+    }
+  }
+  return bestHref;
 }
 
 /**
@@ -78,10 +110,12 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
     );
   }
 
-  const items: UserMenuItem[] = shortcutsFor(user).map(({ label, href, icon: Icon }) => ({
+  const shortcuts = shortcutsFor(user, pathname);
+  const currentHref = activeShortcutHref(shortcuts, pathname);
+  const items: UserMenuItem[] = shortcuts.map(({ label, href, icon: Icon }) => ({
     label,
     icon: <Icon strokeWidth={1.75} />,
-    current: isCurrent(href, pathname),
+    current: href === currentHref,
     onSelect: () => (href.startsWith('http') ? window.location.assign(href) : router.push(href)),
   }));
 

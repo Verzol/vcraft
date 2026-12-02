@@ -20,9 +20,23 @@ export interface PortalNavItem {
   visible?: boolean;
 }
 
+export interface PortalRouteLabel {
+  href: string;
+  label: string;
+}
+
+function normalizedHrefPath(href: string): string {
+  if (!href.startsWith('http')) return href;
+  try {
+    return new URL(href).pathname;
+  } catch {
+    return href;
+  }
+}
+
 /**
  * Layout L5 (docs/design/design-system.md §8) shared by the Seller and Admin portals:
- * collapsible 256px / 72px sidebar on desktop, a scrollable tab row on smaller screens. The active
+ * collapsible 256px / 68px sidebar on desktop, a scrollable tab row on smaller screens. The active
  * item is marked by the woven strip, the same device as the storefront rim and active tabs.
  */
 export function PortalShell({
@@ -30,12 +44,15 @@ export function PortalShell({
   homeHref,
   storefrontHref,
   nav,
+  routeLabels = [],
   children,
 }: {
   area: string;
   homeHref: string;
   storefrontHref: string;
   nav: PortalNavItem[];
+  /** Extra non-sidebar pages (e.g. `/admin/account`) shown in the top breadcrumb. */
+  routeLabels?: PortalRouteLabel[];
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -62,9 +79,22 @@ export function PortalShell({
   }
 
   const items = nav.filter((item) => item.visible !== false);
-  const isActive = (href: string) =>
-    href === homeHref ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const homePath = normalizedHrefPath(homeHref);
+  const isActive = (href: string) => {
+    const target = normalizedHrefPath(href);
+    const candidates = target.startsWith('/admin')
+      ? [target, target.slice('/admin'.length) || '/']
+      : [target];
+    if (target === homePath) {
+      return candidates.some((c) => pathname === c);
+    }
+    return candidates.some((c) => pathname === c || pathname.startsWith(`${c}/`));
+  };
   const currentItem = items.find((item) => isActive(item.href));
+  const currentLabel =
+    currentItem && normalizedHrefPath(currentItem.href) !== homePath
+      ? currentItem.label
+      : routeLabels.find((r) => isActive(r.href))?.label ?? null;
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-canvas)]">
@@ -215,12 +245,19 @@ export function PortalShell({
               <BrandLockup href={homeHref} area={area} />
             </div>
             <div className="hidden items-center gap-2 text-[13.5px] lg:flex">
-              <span className="text-[var(--text-muted)]">{area}</span>
-              {currentItem && currentItem.href !== homeHref && (
+              {currentLabel ? (
                 <>
+                  <Link
+                    href={homeHref}
+                    className="text-[var(--text-muted)] transition-colors hover:text-[var(--text-primary)]"
+                  >
+                    {area}
+                  </Link>
                   <span aria-hidden="true" className="text-[var(--border-strong)]">/</span>
-                  <span className="font-medium text-[var(--text-primary)]">{currentItem.label}</span>
+                  <span className="font-medium text-[var(--text-primary)]">{currentLabel}</span>
                 </>
+              ) : (
+                <span className="font-medium text-[var(--text-primary)]">{area}</span>
               )}
             </div>
             <div className="flex items-center gap-2.5">

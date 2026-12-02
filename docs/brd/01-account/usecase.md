@@ -3,8 +3,8 @@ title: "01 — Tài khoản"
 group: 01-account
 type: brd
 status: draft
-version: 0.5.0
-date: 2026-11-29
+version: 0.6.0
+date: 2026-11-30
 author: Khánh Chi
 ---
 
@@ -417,7 +417,7 @@ Resume: Kết thúc. Khi xưởng sửa hoặc thay ảnh chứng nhận, nhãn 
 
 #### Main Flow
 
-Trigger: Guest chọn "Đăng ký" ở đầu trang, hoặc hệ thống yêu cầu đăng ký khi Guest làm một thao tác cần tài khoản (thanh toán, gửi yêu cầu báo giá, đăng ký bán hàng).
+Trigger: Guest chọn "Đăng nhập" ở đầu trang rồi chọn "Chưa có tài khoản? Đăng ký" trong form, hoặc hệ thống yêu cầu đăng ký khi Guest làm một thao tác cần tài khoản (thanh toán, gửi yêu cầu báo giá, đăng ký bán hàng).
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
@@ -426,7 +426,7 @@ Trigger: Guest chọn "Đăng ký" ở đầu trang, hoặc hệ thống yêu c�
 | 3 | Guest | Guest chọn Tạo tài khoản. | Thông tin được gửi. |
 | 4 | Hệ thống | Hệ thống kiểm tra dữ liệu, kiểm tra email chưa tồn tại, tạo tài khoản Buyer. | Tài khoản Buyer được tạo, chưa có quyền bán. |
 | 5 | Hệ thống | Hệ thống tự đăng nhập, gộp giỏ hàng Guest vào tài khoản (UC-30) và giữ yêu cầu báo giá đang soạn. | Người dùng đã đăng nhập, không mất dữ liệu đang làm. |
-| 6 | Khu mua hàng | Khu mua hàng đưa người dùng về đúng trang hoặc thao tác đang làm; nếu không có thì về trang chủ. | Hiển thị lời chào; đầu trang hiện tên tài khoản. |
+| 6 | Khu mua hàng | Khu mua hàng đưa người dùng về đúng trang hoặc thao tác đang làm; nếu không có thì về trang chủ. | Hiển thị "Chào mừng {{ten}} đến với vCraft!" (Toast, tên gọi như UC-04 BR-10); đầu trang hiện tên tài khoản. |
 
 Outcome: Tài khoản Buyer đã đăng nhập.
 
@@ -468,7 +468,7 @@ Resume: Quay lại bước 2.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Khu mua hàng | Khu mua hàng chặn gửi, đánh dấu trường sai. | Hiển thị ERR-UC03-04 tại từng trường. |
+| 1 | Khu mua hàng | Khu mua hàng chặn gửi, đánh dấu trường sai. | Hiển thị ERR-UC03-04 tại từng trường sai, câu riêng cho họ tên và cho email. |
 
 Resume: Quay lại bước 2.
 
@@ -482,6 +482,16 @@ Resume: Quay lại bước 2.
 
 Resume: Quay lại bước 2.
 
+##### Alt-06 — Mở form đăng ký khi đã đăng nhập
+
+- At step: 1 · Trigger: Người dùng đang đăng nhập mở đường dẫn form đăng ký.
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Khu mua hàng | Khu mua hàng không hiện form, đưa người dùng về trang đang làm hoặc khu vực mặc định như UC-04 Alt-11. | Hiển thị "Bạn đang đăng nhập rồi." |
+
+Resume: Kết thúc.
+
 #### Data Fields
 
 | Field | Format | Validation | Required | Ghi chú |
@@ -490,7 +500,7 @@ Resume: Quay lại bước 2.
 | Email | Text; length 100 | Đúng định dạng email; duy nhất, không phân biệt chữ hoa chữ thường, bỏ khoảng trắng đầu cuối (BR-1) | Có | Dùng để đăng nhập. Ví dụ: `lan.tran@gmail.com` |
 | Mật khẩu | Text; length 8–64 | Tối thiểu 8 ký tự, có chữ và số | Có | Không hiển thị lại, không ghi nhật ký. Có nút xem/ẩn khi nhập |
 | Nhập lại mật khẩu | Text; length 8–64 | Trùng mật khẩu | Có | |
-| Đồng ý Điều khoản sử dụng | Hộp chọn | Phải chọn | Có | Nội dung điều khoản: xem G-07 |
+| Đồng ý Điều khoản sử dụng | Hộp chọn | Phải chọn | Có | Có liên kết mở trang Điều khoản sử dụng (`/terms`, bản ngắn cho demo, G-07) |
 
 Số điện thoại không bắt buộc khi đăng ký; được nhập khi thanh toán (UC-31) hoặc khi gửi hồ sơ bán hàng (UC-01).
 
@@ -501,7 +511,7 @@ Số điện thoại không bắt buộc khi đăng ký; được nhập khi tha
 | ERR-UC03-01 | Email đã được sử dụng | "Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập." | Inline | Alt-01 |
 | ERR-UC03-02 | Mật khẩu không đạt | "Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số." | Inline | Alt-02 |
 | ERR-UC03-03 | Mật khẩu nhập lại không khớp | "Mật khẩu nhập lại không khớp." | Inline | Alt-03 |
-| ERR-UC03-04 | Họ tên trống hoặc email sai định dạng | "Vui lòng nhập họ tên và một địa chỉ email hợp lệ." | Inline | Alt-04 |
+| ERR-UC03-04 | Họ tên trống hoặc email sai định dạng | "Vui lòng nhập họ tên." (họ tên trống); "Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com." (email sai) | Inline | Alt-04 |
 | ERR-UC03-05 | Chưa đồng ý điều khoản | "Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản." | Inline | Alt-05 |
 
 #### Business Rules
@@ -518,7 +528,7 @@ Số điện thoại không bắt buộc khi đăng ký; được nhập khi tha
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| UC-03-AC-01 | Guest chưa đăng nhập, email chưa tồn tại | Điền đủ thông tin hợp lệ, đồng ý điều khoản, chọn Tạo tài khoản | Tài khoản Buyer được tạo; người dùng đã đăng nhập; về đúng trang đang xem | Main Flow |
+| UC-03-AC-01 | Guest chưa đăng nhập, email chưa tồn tại | Điền đủ thông tin hợp lệ, đồng ý điều khoản, chọn Tạo tài khoản | Tài khoản Buyer được tạo; người dùng đã đăng nhập; về đúng trang đang xem; hiển thị "Chào mừng {{ten}} đến với vCraft!" | Main Flow |
 | UC-03-AC-02 | Email đã có tài khoản (Buyer, Artisan hoặc Admin) | Đăng ký bằng email đó | Hiển thị ERR-UC03-01; không tạo tài khoản; dữ liệu đã nhập được giữ trừ mật khẩu | Alt-01, BR-1 |
 | UC-03-AC-03 | Mật khẩu "abcdefgh" (thiếu số) | Chọn Tạo tài khoản | Hiển thị ERR-UC03-02; không tạo tài khoản | Alt-02 |
 | UC-03-AC-04 | Hai lần nhập mật khẩu khác nhau | Chọn Tạo tài khoản | Hiển thị ERR-UC03-03 | Alt-03 |
@@ -528,6 +538,7 @@ Số điện thoại không bắt buộc khi đăng ký; được nhập khi tha
 | UC-03-AC-08 | Đăng ký thành công | Kiểm tra quyền của tài khoản | Chỉ là Buyer; không có Kênh người bán; không thấy Trang quản trị | BR-2, BR-4 |
 | UC-03-AC-09 | Đăng ký thành công ngay sau khi chưa mở email | Dùng tài khoản | Dùng được ngay, không yêu cầu xác thực email | BR-3 |
 | UC-03-AC-10 | Guest có 2 món trong giỏ, hoặc bắt đầu đăng ký từ nút "Bắt đầu đăng ký bán hàng" | Đăng ký thành công | Giỏ còn 2 món; hoặc quay lại đúng form hồ sơ bán hàng | BR-5 |
+| UC-03-AC-11 | Người dùng đang đăng nhập | Mở đường dẫn form đăng ký | Không hiện form; về trang đang xem hoặc khu vực mặc định; hiển thị "Bạn đang đăng nhập rồi." | Alt-06 |
 
 ### UC-04 — Đăng nhập, đăng xuất
 
@@ -853,6 +864,6 @@ Resume: Quay lại Alt-01 bước 1.
 | G-04 | Chốt lối vào bán hàng: "Bán hàng cùng vCraft" ở đầu trang (Guest và Buyer), lối phụ ở chân trang và trang chủ, kèm trang giới thiệu bán hàng. Đề xuất sau khi tham khảo Etsy: chỉ để ở chân trang thì người muốn bán khó tìm | UC-01, BR-7 | Open. Đề xuất như mô tả |
 | G-05 | Có lưu bản nháp hồ sơ khi Buyer thoát giữa chừng không? Đề xuất có, vì hồ sơ có nhiều ảnh | UC-01, BR-8 | Open. Đề xuất: có |
 | G-06 | Số lần sai và thời gian tạm dừng đăng nhập (đề xuất 5 lần, 15 phút); thời gian phiên hết hạn khi không hoạt động | UC-04, BR-5 | Open |
-| G-07 | Nội dung Điều khoản sử dụng khi đăng ký; có thể dùng bản ngắn do nhóm soạn cho demo | UC-03 | Open |
+| G-07 | Nội dung Điều khoản sử dụng khi đăng ký; có thể dùng bản ngắn do nhóm soạn cho demo | UC-03 | Đã chốt 2026-11-30: bản ngắn do nhóm soạn cho đồ án, ghi rõ là bản demo, đặt ở trang `/terms` |
 | G-08 | Yêu cầu đổi tên xưởng, địa chỉ: gửi ở UC-07 (`02-showcase`) và xử lý ở UC-02 Alt-05. Cần thống nhất mô tả ở BRD `02-showcase` và mã thông báo | UC-02, UC-07 | Đã chốt 2026-11-18: BRD `02-showcase` v0.2.0 mô tả gửi yêu cầu ở UC-07 Alt-03; UC-02 Alt-05 xử lý và gửi NT-UC02-04, NT-UC02-05 |
 | G-09 | Nhãn "BQL đã xác minh" của chứng nhận xưởng do Admin gắn ở đâu, khi nào bị gỡ, Admin có được báo khi có chứng nhận mới không? | UC-02 Alt-06, BR-8, BR-9; UC-07 | Đã chốt 2026-11-18: gắn ở UC-02 Alt-06; sửa hoặc thay ảnh thì nhãn về "Do xưởng cung cấp"; Admin không nhận thông báo, tự lọc danh sách |

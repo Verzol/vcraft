@@ -1,0 +1,219 @@
+/* Unified login and sign-up card (UC-03, UC-04). */
+
+.block {
+  width: 100%;
+}
+
+/* Negative margin + matching track padding clip step slides without clipping keyboard focus rings. */
+.viewport {
+  margin: -6px;
+  overflow: hidden;
+}
+
+.track {
+  position: relative;
+  padding: 6px;
+}
+
+.step {
+  width: 100%;
+}
+
+.loginPlaceholder {
+  min-height: 420px;
+}
+
+.registerPlaceholder {
+  min-height: 640px;
+}
+
+.heading {
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+}
+
+.heading h1 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: var(--tracking-display);
+  color: var(--text-primary);
+}
+
+.heading p {
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Storefront primary CTA tokens; scoped under .form to beat Arc Button's .primary. */
+.form .cta {
+  width: 100%;
+  border-color: var(--cta-bg);
+  background: var(--cta-bg);
+  color: var(--cta-fg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .form .cta:hover:not(:disabled) {
+    border-color: var(--cta-hover);
+    background: var(--cta-hover);
+    box-shadow: none;
+    opacity: 1;
+  }
+}
+
+.passwordGroup {
+  display: flex;
+  flex-direction: column;
+}
+
+.feedback {
+  margin-top: 6px;
+  min-height: 20px;
+}
+
+.feedbackText {
+  position: relative;
+  display: block;
+  min-height: 20px;
+  font-size: var(--text-xs);
+  line-height: 20px;
+  color: var(--text-muted);
+}
+
+.feedbackText[data-error] {
+  color: var(--status-danger-fg);
+}
+
+.feedbackSwap {
+  display: block;
+}
+
+.rules {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.rule {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+}
+
+.rule[data-met] {
+  color: var(--brand-bamboo);
+}
+
+.termsRow {
+  display: flex;
+  align-items: center;
+}
+
+/* Arc Checkbox puts a 44px tap area around an 18px square; pull the square flush with inputs. */
+.form .terms {
+  margin: -13px 0 -13px -13px;
+}
+
+.form .terms[aria-invalid='true'][data-state='unchecked'] > span {
+  border-color: var(--status-danger-fg);
+}
+
+.termsLabel {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+/* Spacing lives inside the clipped slot so height springs from true zero without gap snaps. */
+.row {
+  overflow: hidden;
+}
+
+.termsError {
+  padding-top: 6px;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--status-danger-fg);
+}
+
+.submitError {
+  padding-bottom: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--status-danger-fg);
+}
+
+.inlineLink {
+  display: inline-block;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--brand-bamboo);
+}
+
+.link {
+  font-weight: 500;
+  color: var(--brand-bamboo);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover,
+  .inlineLink:hover {
+    color: var(--brand-bamboo-strong);
+    text-decoration: underline;
+  }
+}
+
+.switchPrompt {
+  margin-top: 24px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.devNote {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.devLink {
+  text-decoration: underline;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form .cta {
+    transition: none;
+  }
+}

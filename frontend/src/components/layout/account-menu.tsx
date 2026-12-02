@@ -66,6 +66,7 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
   }
 
   if (!user) {
+    // One entry for both (UC-03 step 1, UC-04 step 1): the form switches to sign-up inside AuthCard.
     return (
       <Link
         href={loginHref(pathname)}

@@ -1,0 +1,18 @@
+/* Auth photo panel (UC-03, UC-04). */
+
+/* Slow push-in on the current photo; runs on the compositor, off for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .pushIn {
+    animation: push-in linear forwards;
+    will-change: transform;
+  }
+}
+
+@keyframes push-in {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}

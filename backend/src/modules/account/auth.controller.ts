@@ -1,5 +1,11 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
-import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Response } from 'express';
 import { SessionService } from '../../common/auth/session.service';
 import {
@@ -10,9 +16,10 @@ import {
 } from '../../common/decorators/auth.decorators';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 import { ProfileService } from './profile.service';
 
-/** /auth/* — UC-04 login and logout. Register (UC-03) and Google sign-in (Alt-03) come later. */
+/** /auth/* — UC-03 register, UC-04 login and logout. Google sign-in (UC-04 Alt-03) comes later. */
 @ApiTags('Account')
 @Controller('auth')
 export class AuthController {
@@ -21,6 +28,19 @@ export class AuthController {
     private readonly profiles: ProfileService,
     private readonly sessions: SessionService,
   ) {}
+
+  /** UC-03 main flow: creates a Buyer, signs it in and returns the same profile as `GET /me`. */
+  @Post('register')
+  @Public()
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Đăng ký tài khoản mua hàng, tự đăng nhập' })
+  @ApiCreatedResponse({ description: 'Hồ sơ tài khoản mới, giống GET /me' })
+  async register(@Body() dto: RegisterDto, @Res({ passthrough: true }) res: Response) {
+    const { accountId, token, session } = await this.auth.register(dto);
+    this.sessions.setCookie(res, token, session.expiresAt);
+    // Step 5 (BR-5): merge the guest cart (UC-30) here once the cart API lands.
+    return this.profiles.getProfile(accountId);
+  }
 
   /** UC-04 main flow. Sets the session cookie and returns the same profile as `GET /me`. */
   @Post('login')

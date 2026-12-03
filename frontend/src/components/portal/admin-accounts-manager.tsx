@@ -38,9 +38,9 @@ import { Input } from '@/components/arc/input/input';
 import { motionTokens } from '@/components/arc/motion-tokens';
 import { SearchField } from '@/components/arc/search-field/search-field';
 import { Select } from '@/components/arc/select/select';
-import { Skeleton } from '@/components/arc/skeleton/skeleton';
 import { Textarea } from '@/components/arc/textarea/textarea';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
+import { LoadingState } from '@/components/layout/loading-state';
 import type { AccountType, PermissionGroup } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { EMAIL_PATTERN, passwordRules } from '@/lib/auth-messages';
@@ -160,9 +160,14 @@ export function AdminAccountsManager() {
   const [items, setItems] = useState<AdminAccountItem[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [initialLoading, setInitialLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // Loading flags are derived from which request last settled, so no state is set synchronously in the effect.
+  const [reloadSeq, setReloadSeq] = useState(0);
+  const requestKey = `${page}|${statusFilter}|${groupFilter}|${searchQuery}|${reloadSeq}`;
+  const [settledKey, setSettledKey] = useState('');
+  const [settledError, setSettledError] = useState<string | null>(null);
+  const initialLoading = settledKey === '';
+  const refreshing = settledKey !== requestKey;
+  const loadError = settledKey === requestKey ? settledError : null;
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [colWidths, setColWidths] = useState<Record<ResizableCol, number>>(DEFAULT_COL_WIDTHS);
@@ -229,35 +234,38 @@ export function AdminAccountsManager() {
     }
   }
 
-  const fetchAdmins = useCallback(async () => {
-    setRefreshing(true);
-    setLoadError(null);
+  const fetchAdmins = useCallback(() => setReloadSeq((n) => n + 1), []);
+
+  useEffect(() => {
+    let active = true;
     const params = new URLSearchParams();
     params.set('page', String(page));
     params.set('limit', String(PAGE_SIZE));
     if (statusFilter !== 'ALL') params.set('status', statusFilter);
     if (groupFilter !== 'ALL') params.set('permissionGroup', groupFilter);
     if (searchQuery) params.set('q', searchQuery);
-    try {
-      const data = await apiFetch<AdminListResponse>(`/admin/admins?${params.toString()}`);
-      setItems(data.items);
-      setTotal(data.total);
-      setTotalPages(data.totalPages);
-    } catch {
-      // Alt-09 / ERR-UC34-05: do not show stale data when the list fails to load.
-      setItems([]);
-      setTotal(0);
-      setTotalPages(1);
-      setLoadError(LOAD_ERROR_MESSAGE);
-    } finally {
-      setInitialLoading(false);
-      setRefreshing(false);
-    }
-  }, [page, statusFilter, groupFilter, searchQuery]);
-
-  useEffect(() => {
-    void fetchAdmins();
-  }, [fetchAdmins]);
+    apiFetch<AdminListResponse>(`/admin/admins?${params.toString()}`)
+      .then((data) => {
+        if (!active) return;
+        setItems(data.items);
+        setTotal(data.total);
+        setTotalPages(data.totalPages);
+        setSettledError(null);
+        setSettledKey(requestKey);
+      })
+      .catch(() => {
+        if (!active) return;
+        // Alt-09 / ERR-UC34-05: do not show stale data when the list fails to load.
+        setItems([]);
+        setTotal(0);
+        setTotalPages(1);
+        setSettledError(LOAD_ERROR_MESSAGE);
+        setSettledKey(requestKey);
+      });
+    return () => {
+      active = false;
+    };
+  }, [page, statusFilter, groupFilter, searchQuery, requestKey]);
 
   function resetFilters() {
     setPage(1);
@@ -354,8 +362,8 @@ export function AdminAccountsManager() {
           </div>
         </Alert>
       ) : initialLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-          <Skeleton lines={4} label="Đang tải danh sách tài khoản quản trị" />
+        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)]">
+          <LoadingState size="inline" label="Đang tải danh sách quản trị viên..." className="py-14" />
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)]">
@@ -790,7 +798,10 @@ function CreateAdminDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  // Reset the form when the dialog closes; done during render, not in an effect.
+  const [prevOpen, setPrevOpen] = useState(open);
+  if (open !== prevOpen) {
+    setPrevOpen(open);
     if (!open) {
       setStep(0);
       setDirection(1);
@@ -803,7 +814,7 @@ function CreateAdminDialog({
       setErrors({});
       setFormError(null);
     }
-  }, [open]);
+  }
 
   function toggleGroup(group: PermissionGroup, checked: boolean) {
     setGroups((prev) => (checked ? [...prev, group] : prev.filter((g) => g !== group)));
@@ -1198,7 +1209,10 @@ function EditAdminDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  // Seed the form when a new target opens; done during render, not in an effect.
+  const [prevAdmin, setPrevAdmin] = useState<AdminAccountItem | null>(null);
+  if (admin !== prevAdmin) {
+    setPrevAdmin(admin);
     if (admin) {
       setFullName(admin.fullName);
       setPhone(admin.phone ?? '');
@@ -1207,7 +1221,7 @@ function EditAdminDialog({
       setErrors({});
       setFormError(null);
     }
-  }, [admin]);
+  }
 
   function toggleGroup(group: PermissionGroup, checked: boolean) {
     setGroups((prev) => (checked ? [...prev, group] : prev.filter((g) => g !== group)));
@@ -1374,14 +1388,17 @@ function LockAdminDialog({
   const [submitting, setSubmitting] = useState(false);
   const willLock = admin?.adminStatus !== 'LOCKED';
 
-  useEffect(() => {
+  // Seed the form when a new target opens; done during render, not in an effect.
+  const [prevAdmin, setPrevAdmin] = useState<AdminAccountItem | null>(null);
+  if (admin !== prevAdmin) {
+    setPrevAdmin(admin);
     if (admin) {
       setReason('');
       setActorPassword('');
       setReasonError(undefined);
       setActorError(undefined);
     }
-  }, [admin]);
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -1495,14 +1512,17 @@ function ResetPasswordDialog({
   const [actorError, setActorError] = useState<string | undefined>();
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  // Seed the form when a new target opens; done during render, not in an effect.
+  const [prevAdmin, setPrevAdmin] = useState<AdminAccountItem | null>(null);
+  if (admin !== prevAdmin) {
+    setPrevAdmin(admin);
     if (admin) {
       setPassword('');
       setActorPassword('');
       setPasswordError(undefined);
       setActorError(undefined);
     }
-  }, [admin]);
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();

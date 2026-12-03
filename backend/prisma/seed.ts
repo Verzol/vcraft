@@ -290,6 +290,20 @@ async function seedShop(
   const owner = await upsertAccount(seed.owner, passwordHash);
   if (await prisma.shop.findUnique({ where: { ownerId: owner.id } })) return;
 
+  // A database seeded before the sample owner emails changed already has this shop under an old
+  // account: hand the shop and its application to the current sample owner instead of a reset.
+  const legacy = await prisma.shop.findUnique({ where: { slug: seed.slug } });
+  if (legacy) {
+    await prisma.$transaction([
+      prisma.application.update({
+        where: { id: legacy.applicationId },
+        data: { accountId: owner.id },
+      }),
+      prisma.shop.update({ where: { id: legacy.id }, data: { ownerId: owner.id } }),
+    ]);
+    return;
+  }
+
   const decidedAt = new Date();
   await prisma.$transaction(async (tx) => {
     const application = await tx.application.create({

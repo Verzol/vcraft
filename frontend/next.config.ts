@@ -15,6 +15,13 @@ const nextConfig: NextConfig = {
   // Small self-contained server bundle for the Docker image (Cloud Run).
   output: 'standalone',
   poweredByHeader: false,
+  // The repo root has its own package-lock.json; pin the app root so Turbopack and standalone output agree.
+  turbopack: { root: __dirname },
+  outputFileTracingRoot: __dirname,
+  experimental: {
+    // Avoid scanning all ~1,500 lucide icons and full motion barrel on every route compile.
+    optimizePackageImports: ['lucide-react', 'motion'],
+  },
   images: {
     // Thumbnails are produced by the API (sharp → WebP); no second optimiser needed.
     unoptimized: true,

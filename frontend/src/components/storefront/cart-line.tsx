@@ -2,7 +2,7 @@
 
 import { BadgeCheck, Check, Minus, Plus, Store, Trash2 } from 'lucide-react';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useStorefront, type CartItem } from '@/components/providers/storefront-provider';
 import { formatVnd } from '@/lib/catalog-data';
 import { cn } from '@/lib/cn';
@@ -28,8 +28,12 @@ export function QuantityStepper({
   label: string;
   size?: 'sm' | 'md';
 }) {
+  const [prevValue, setPrevValue] = useState(value);
   const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  if (value !== prevValue) {
+    setPrevValue(value);
+    setDraft(String(value));
+  }
 
   const commit = () => {
     const trimmed = draft.trim();

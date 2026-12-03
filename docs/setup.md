@@ -81,10 +81,12 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | `P1001: Can't reach database server` | `npm run infra:up`, rồi `npm run doctor`. |
 | Prisma báo drift hoặc đòi reset | `npm run db:reset` (mất dữ liệu dev). |
 | API báo thiếu cột sau khi pull | `npm run db:deploy`. |
-| `/dev/login` còn email `xuong.*`, hoặc seed lỗi trùng `slug` | DB tạo trước khi đổi email mẫu. `npm run db:reset`. |
+| Sau khi pull, `npm run doctor` báo `node_modules out of date`, hoặc web lỗi lạ sau khi nâng phiên bản | Tắt `npm run dev`, rồi `npm run setup` (cài lại đúng phiên bản trong `package-lock.json`). |
+| `/dev/login` còn email `xuong.*` | DB tạo trước khi đổi email mẫu. `npm run db:seed` chuyển các xưởng mẫu sang tài khoản `artisan*@vcraft.vn`, không cần reset; tài khoản `xuong.*` cũ còn lại nhưng không có xưởng. Muốn sạch hẳn: `npm run db:reset` (mất dữ liệu dev). |
 | `/login` báo sai quá nhiều lần (`ERR-UC04-02`) | Email bị khóa 15 phút sau 5 lần sai. Đợi, hoặc vào `/dev/login`. |
 | `/dev/login` báo "Dev login is off" | Thêm `DEV_LOGIN_ENABLED=true` vào `backend/.env`, khởi động lại API. |
 | Ảnh upload xong không hiện | `docker compose run --rm minio-init` |
-| Windows: hot reload chậm | Để repo ở ổ cục bộ (ví dụ `D:\vcraft`), không để trong OneDrive. |
+| Windows: hot reload chậm | Để repo ở ổ cục bộ (ví dụ `D:\vcraft`), không để trong OneDrive. Thêm thư mục repo vào exclusion của Windows Defender (PowerShell chạy quyền admin: `Add-MpPreference -ExclusionPath "D:\vcraft"`). |
+| Lần đầu mở mỗi trang mất khoảng 1 giây ở dev | Bình thường: dev chỉ biên dịch route khi mở lần đầu; Turbopack lưu cache trong `frontend/.next` nên lần khởi động sau nhanh hơn. Xem tốc độ thật: tắt `npm run dev`, rồi `npm --prefix frontend run build && npm --prefix frontend start` (hai lệnh dùng chung `.next`). |
 
 Vẫn lỗi: chụp kết quả `npm run doctor` gửi nhóm.

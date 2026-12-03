@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import type { PanInfo, Transition, Variants } from "motion/react";
 import { ChevronDown, LoaderCircle, LogOut, Monitor, Moon, Sun, SunMoon } from "lucide-react";
+import { avatarInitials, avatarToneFor } from "@/lib/avatar-style";
 import { motionTokens } from "../lib/motion-tokens";
 import styles from "./user-menu.module.css";
 
@@ -97,9 +98,10 @@ export function PresenceDot({ status, className }: { status: UserStatus | "offli
 function Portrait({ user }: { user: UserMenuUser }) {
   const [failed, setFailed] = useState<string>();
   if (!user.avatarSrc || failed === user.avatarSrc) {
-    // vCraft: Vietnamese names end with the given name ("Nguyễn Văn Vinh" → "V"). Keep when updating Arc.
-    const initials = (user.name.trim().split(/\s+/).at(-1)?.[0] ?? "?").toLocaleUpperCase("vi-VN");
-    return <span className={`${styles.portrait} ${styles.initials}`}>{initials}</span>;
+    // vCraft: 2-letter initials + deterministic natural gradient tone. Keep when updating Arc.
+    const initials = avatarInitials(user.name);
+    const tone = avatarToneFor(user.name);
+    return <span className={`${styles.portrait} ${styles.initials}`} data-tone={tone}><span className={styles.initialsGlyph}>{initials}</span></span>;
   }
   // eslint-disable-next-line @next/next/no-img-element -- registry components stay framework agnostic; pass optimized URLs as avatarSrc and avatarSrcSet.
   return <img className={styles.portrait} src={user.avatarSrc} srcSet={user.avatarSrcSet} alt="" decoding="async" draggable={false} onError={() => setFailed(user.avatarSrc)} />;

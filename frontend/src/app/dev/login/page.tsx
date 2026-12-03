@@ -2,8 +2,9 @@
 
 import { notFound, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/components/providers/auth-provider';
+import { notifyAuthChanged, useAuth } from '@/components/providers/auth-provider';
 import { apiFetch, ApiError } from '@/lib/api-client';
+import { defaultHomeFor } from '@/lib/auth-redirect';
 
 interface DevAccount {
   email: string;
@@ -11,13 +12,6 @@ interface DevAccount {
   accountType: string;
   shop: { name: string; status: string } | null;
 }
-
-const HOME_BY_TYPE: Record<string, string> = {
-  BUYER: '/',
-  ARTISAN: '/seller',
-  ADMIN: '/admin',
-  SUPER_ADMIN: '/admin',
-};
 
 /**
  * DEVELOPMENT ONLY: one-click sign-in as any seeded account, no password (real login: /login, UC-04).
@@ -48,8 +42,18 @@ function DevLogin() {
 
   async function signIn(account: DevAccount) {
     await apiFetch('/dev/login', { method: 'POST', body: { email: account.email } });
-    await refresh();
-    router.push(HOME_BY_TYPE[account.accountType] ?? '/');
+    notifyAuthChanged();
+    const profile = await refresh();
+    const target = profile
+      ? profile.accountType === 'ARTISAN' && profile.shopId
+        ? '/seller'
+        : defaultHomeFor(profile)
+      : '/';
+    if (target.startsWith('http')) {
+      window.location.assign(target);
+    } else {
+      router.push(target);
+    }
   }
 
   return (

@@ -105,7 +105,26 @@
 .triggerName { max-width: 12rem; font-size: 14.5px; }
 .portrait { transition: box-shadow var(--duration-fast) var(--ease-standard); }
 .trigger[data-state="open"] .portrait { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--brand-bamboo); }
-.initials { background: var(--brand-bamboo-soft); color: var(--brand-bamboo); font-family: var(--font-display); font-weight: 700; outline-color: color-mix(in oklab, var(--brand-bamboo) 25%, transparent); }
+.initials {
+  background: linear-gradient(135deg, #1a6840 0%, #2b8456 100%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fbfbf5;
+  font-family: var(--font-display);
+  font-size: calc(var(--face-size) * 0.38);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  outline-color: rgba(26, 59, 46, 0.14);
+}
+.initials[data-tone="bamboo"] { background: linear-gradient(135deg, #1d4b3b 0%, #2f6e57 100%); }
+.initials[data-tone="rattan"] { background: linear-gradient(135deg, #986327 0%, #bd823e 100%); }
+.initials[data-tone="terracotta"] { background: linear-gradient(135deg, #9f492c 0%, #c26543 100%); }
+.initialsGlyph {
+  display: inline-block;
+  line-height: 1;
+  text-indent: 0.02em;
+  text-box-trim: trim-both;
+  text-box-edge: cap alphabetic;
+}
 .panel { --row: 40px; --menu-radius: var(--radius-lg); width: 17rem; border-width: 1px; letter-spacing: 0; }
 .header { padding: 8px 8px 10px; }
 .name { font-family: var(--font-display); font-size: 15px; font-weight: 600; letter-spacing: 0; }

@@ -123,10 +123,15 @@ export function AccountMenu({ showName = false }: { showName?: boolean }) {
   async function signOut() {
     try {
       await apiFetch('/auth/logout', { method: 'POST' });
-      // Forget the user locally: calling /me now would 401 and look like an expired session.
-      clear();
-      router.replace('/');
+      // Mark signingOut so AdminGate/SellerGate yields to our redirect to `/` instead of racing to `/login`.
+      clear({ signingOut: true });
+      const home = buildAreaUrl('BUYER');
       toast({ type: 'success', title: AuthMessage.signedOut });
+      if (home.startsWith('http')) {
+        window.location.assign(home);
+      } else {
+        router.replace(home);
+      }
     } catch (err) {
       toast({
         type: 'error',

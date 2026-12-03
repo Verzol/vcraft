@@ -171,8 +171,9 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
 .tabs [role="tabpanel"] { padding-top: 14px; color: var(--text-secondary); font-size: 14.5px; }
 
 /* ---------- avatar ---------- */
-.avatar { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--rattan-straw); color: var(--band-bg); font: 700 15px/1 var(--font-display); outline: 1px solid color-mix(in oklab, var(--rattan-shade) 30%, transparent); outline-offset: -1px; }
-.avatar.md { width: 40px; height: 40px; font-size: 16px; }
+.avatar { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: linear-gradient(135deg, #1a6840 0%, #2b8456 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: #fbfbf5; font: 600 14.5px/1 var(--font-display); letter-spacing: -.02em; text-indent: .02em; text-box-trim: trim-both; text-box-edge: cap alphabetic; outline: 1px solid rgba(26,59,46,.14); outline-offset: -1px; }
+.avatar.md { width: 40px; height: 40px; font-size: 15px; }
+.avatar.rattan { background: linear-gradient(135deg, #986327 0%, #bd823e 100%); }
 
 /* ---------- menus (look A · Gọn) ---------- */
 .anchor { position: relative; display: inline-block; }
@@ -291,17 +292,24 @@ textarea.input { height: 96px; padding: 10px 14px; resize: vertical; }
 .mini-header nav span:first-child { background: var(--brand-bamboo-soft); color: var(--brand-bamboo); font-weight: 600; }
 .mini-header .search { flex: 1; max-width: 260px; height: 38px; margin-left: auto; padding: 0 14px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-muted); font-size: 13px; line-height: 38px; }
 .mini-rim { height: 6px; background: var(--nan-rim-wave) 0 0 / 32px 6px repeat-x; border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent); }
-.portal { display: grid; grid-template-columns: 200px 1fr; min-height: 220px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-canvas); }
-.portal aside { padding: 14px 10px; border-right: 1px solid var(--border); background: var(--bg-surface); }
-.portal aside a { position: relative; display: flex; align-items: center; gap: 8px; padding: 7px 10px 7px 14px; border-radius: var(--radius-xs); color: var(--text-secondary); font-size: 13.5px; text-decoration: none; }
+.portal { position: relative; display: grid; grid-template-columns: 204px 1fr; min-height: 220px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-canvas); transition: grid-template-columns .2s var(--ease-calm); }
+.portal.collapsed { grid-template-columns: 60px 1fr; }
+.portal aside { position: relative; padding: 14px 10px; border-right: 1px solid var(--border); background: var(--bg-surface); }
+.portal aside a { position: relative; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 11px; border-radius: var(--radius-xs); color: var(--text-secondary); font-size: 13.5px; text-decoration: none; white-space: nowrap; overflow: hidden; }
+.portal aside a .lbl { overflow: hidden; transition: opacity .18s var(--ease-calm), max-width .2s var(--ease-calm); max-width: 140px; }
+.portal.collapsed aside a .lbl { opacity: 0; max-width: 0; }
 .portal aside a.on { background: var(--bg-subtle); color: var(--text-primary); font-weight: 600; }
 .portal aside a.on::before { content: ""; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 3px; border-radius: 999px; background: linear-gradient(180deg, var(--brand-bamboo), var(--rattan-honey)); }
 .swatches-dot { display: inline-flex; gap: 6px; align-items: center; margin-top: 8px; }
 .swatches-dot i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; box-shadow: 0 0 0 1px rgba(43,33,25,.15); }
 .swatches-dot i.active { box-shadow: 0 0 0 2px var(--bg-surface), 0 0 0 3.5px var(--brand-bamboo); }
 .filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; background: var(--brand-bamboo-soft); color: var(--brand-bamboo); font-size: 12.5px; font-weight: 500; }
-.portal aside svg.i { width: 16px; height: 16px; }
-.portal .top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+.portal aside svg.i { width: 16px; height: 16px; flex: none; }
+.portal .collapse-btn { position: absolute; right: -12px; top: 50%; transform: translateY(-50%); z-index: 3; display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg-surface); color: var(--text-muted); font-size: 13px; line-height: 1; box-shadow: var(--shadow-xs); transition: border-color .15s, background-color .15s, color .15s; }
+.portal .collapse-btn:hover { border-color: var(--brand-bamboo); background: var(--brand-bamboo-soft); color: var(--brand-bamboo); }
+.portal .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--bg-canvas); }
+.portal .crumb { font-size: 13px; color: var(--text-muted); }
+.portal .crumb b { color: var(--text-primary); font-weight: 500; }
 
 @media (max-width: 900px) {
   .shell { grid-template-columns: 1fr; }
@@ -677,7 +685,7 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
             </div>
             <p class="label-sm" style="margin-top:22px">Storefront · chỉ avatar</p>
             <div class="anchor" data-menu style="margin-top:10px">
-              <button class="trigger-user only" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Tài khoản, Nguyễn Văn Vinh"><span class="avatar">V</span></button>
+              <button class="trigger-user only" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Tài khoản, Nguyễn Văn Vinh"><span class="avatar rattan">NV</span></button>
               <div class="menu user-menu start" role="menu" data-src="um-buyer"></div>
             </div>
           </div>
@@ -690,7 +698,7 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
           <dt>Nghệ nhân</dt><dd>Kênh Xưởng · Đơn mua của tôi · Yêu cầu báo giá · Sản phẩm yêu thích · Tài khoản của tôi</dd>
           <dt>Khách mua</dt><dd>như trên, không có Kênh Xưởng</dd>
           <dt>Ban quản lý</dt><dd>Trang quản trị · Tài khoản của tôi</dd>
-          <dt>Chữ cái avatar</dt><dd>lấy từ <b>tên</b> (chữ cuối): “Nguyễn Văn Vinh” → V; nền Nan phơi</dd>
+          <dt>Chữ cái avatar</dt><dd>2 ký tự đầu <b>Họ + Tên</b> (“Nguyễn Văn Vinh” → NV, “Nghệ nhân Lê Thị Mai” → NM); 4 sắc gradient trầm tự nhiên theo hash tên, chữ trắng ngà, căn giữa bằng <code>text-box-trim</code></dd>
           <dt>Tên dài</dt><dd>nhãn vai trò xuống dòng dưới tên, không bị cắt</dd>
         </dl>
       </div>
@@ -825,7 +833,7 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
 
     <section class="doc" id="the">
       <h2>Thẻ sản phẩm TMĐT, trống, đang tải</h2>
-      <div class="meta"><span>Code: <code>storefront/product-card.tsx</code>, <code>arc/empty-state</code>, <code>arc/skeleton</code></span></div>
+      <div class="meta"><span>Code: <code>storefront/product-card.tsx</code>, <code>arc/empty-state</code>, <code>layout/loading-state.tsx</code>, <code>arc/skeleton</code></span></div>
       <div class="stage canvas">
         <div class="grid3">
           <article class="card">
@@ -1085,18 +1093,34 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
             </span>
           </div>
         </div>
-        <p class="label-sm" style="margin-top:24px">Kênh Xưởng / Trang quản trị</p>
-        <div class="portal" style="margin-top:10px">
+        <p class="label-sm" style="margin-top:24px">Kênh Xưởng / Trang quản trị (bấm nút tròn ‹ › trên viền để thu gọn)</p>
+        <div class="portal" id="demo-portal" style="margin-top:10px">
           <aside>
-            <a class="on"><svg class="i"><use href="#grid"/></svg>Tổng quan</a>
-            <a><svg class="i"><use href="#store"/></svg>Hồ sơ gian hàng</a>
-            <a><svg class="i"><use href="#package"/></svg>Sản phẩm</a>
-            <a><svg class="i"><use href="#quote"/></svg>Yêu cầu báo giá</a>
+            <a class="on"><svg class="i"><use href="#grid"/></svg><span class="lbl">Tổng quan</span></a>
+            <a><svg class="i"><use href="#store"/></svg><span class="lbl">Hồ sơ gian hàng</span></a>
+            <a><svg class="i"><use href="#package"/></svg><span class="lbl">Sản phẩm</span></a>
+            <a><svg class="i"><use href="#quote"/></svg><span class="lbl">Yêu cầu báo giá</span></a>
+            <button class="collapse-btn" type="button" id="demo-portal-toggle" aria-label="Thu gọn hoặc mở rộng menu">‹</button>
           </aside>
           <div>
-            <div class="top"><button class="icon-btn" type="button" aria-label="Thông báo"><svg class="i"><use href="#bell"/></svg></button><button class="trigger-user" type="button"><span class="avatar">M</span>Lê Thị Mai<svg class="i chev"><use href="#chevron-down"/></svg></button></div>
+            <div class="top">
+              <span class="crumb">Kênh Xưởng / <b>Tổng quan</b></span>
+              <span style="display:inline-flex;align-items:center;gap:8px"><button class="icon-btn" type="button" aria-label="Thông báo"><svg class="i"><use href="#bell"/></svg></button><button class="trigger-user" type="button"><span class="avatar">LM</span>Lê Thị Mai<svg class="i chev"><use href="#chevron-down"/></svg></button></span>
+            </div>
             <div style="padding:20px"><h3 style="font-size:20px">Chào Mai</h3><p style="color:var(--text-secondary);font-size:14px;margin-top:4px">Quản lý gian hàng, sản phẩm, lô sản xuất và đơn hàng của xưởng.</p></div>
           </div>
+        </div>
+        <p class="label-sm" style="margin-top:24px">Chuyển trang &amp; Trạng thái đang tải dùng chung (<code>LoadingState</code>)</p>
+        <div style="margin-top:10px;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+          <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px 20px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-surface)">
+            <span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--brand-bamboo);display:inline-block;animation:spin .8s linear infinite" aria-hidden="true"></span>
+            <span style="font-size:13.5px;font-weight:500;color:var(--text-secondary)">Đang tải...</span>
+          </div>
+          <ul class="rules" style="margin:0;align-self:center">
+            <li><b>Một kiểu chờ duy nhất (<code>LoadingState</code>):</b> vòng xoay mảnh màu lá sen + nhãn ngắn, dùng chung cho <code>AuthGate / SellerGate / AdminGate</code>, <code>loading.tsx</code> và tải dữ liệu bảng/thẻ.</li>
+            <li><b>Thanh tiến trình đỉnh (<code>0ms</code>):</b> dải nan <code>2.5px</code> chạy ngay khi bấm link nội bộ (<code>RouteProgressBar</code>).</li>
+            <li><b>Chuyển cảnh êm (<code>160ms</code>):</b> <code>PageEnter</code> nâng nhẹ nội dung trong <code>&lt;main&gt;</code>; sidebar &amp; topbar đứng yên.</li>
+          </ul>
         </div>
       </div>
     </section>
@@ -1120,8 +1144,8 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
   const artisan = [['store', 'Kênh Xưởng', true], ['package', 'Đơn mua của tôi'], ['quote', 'Yêu cầu báo giá'], ['heart', 'Sản phẩm yêu thích'], ['user', 'Tài khoản của tôi']];
   const buyer = artisan.slice(1).map(([a, b]) => [a, b]);
   const templates = {
-    um: accountMenu('Nghệ nhân Lê Thị Mai', 'M', 'Nghệ nhân', 'xuong.moi@vcraft.vn', artisan),
-    'um-buyer': accountMenu('Nguyễn Văn Vinh', 'V', 'Khách mua', 'vinh.nguyen@example.com', buyer),
+    um: accountMenu('Nghệ nhân Lê Thị Mai', 'NM', 'Nghệ nhân', 'xuong.moi@vcraft.vn', artisan),
+    'um-buyer': accountMenu('Nguyễn Văn Vinh', 'NV', 'Khách mua', 'vinh.nguyen@example.com', buyer),
   };
 
   // ---- notification centre ----
@@ -1260,6 +1284,16 @@ td:hover .copy-btn, .copy-btn:focus-visible, .copy-btn.copied { opacity: 1; poin
       window.addEventListener('pointerup', onUp);
     });
   });
+
+  // ---- portal sidebar collapse demo ----
+  const demoPortal = document.getElementById('demo-portal');
+  const demoPortalToggle = document.getElementById('demo-portal-toggle');
+  if (demoPortal && demoPortalToggle) {
+    demoPortalToggle.addEventListener('click', () => {
+      const collapsed = demoPortal.classList.toggle('collapsed');
+      demoPortalToggle.textContent = collapsed ? '›' : '‹';
+    });
+  }
 
   // ---- table of contents: the woven strip marks the section you are reading ----
   const links = [...document.querySelectorAll('.toc nav a')];

@@ -28,7 +28,7 @@ import { Checkbox } from '@/components/arc/checkbox/checkbox';
 import { Input } from '@/components/arc/input/input';
 import { motionTokens } from '@/components/arc/motion-tokens';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
-import { useAuth, type CurrentUserProfile } from '@/components/providers/auth-provider';
+import { notifyAuthChanged, useAuth, type CurrentUserProfile } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { AuthMessage, EMAIL_PATTERN, RegisterMessage, passwordRules } from '@/lib/auth-messages';
 import { afterLoginPath, safeNextPath } from '@/lib/auth-redirect';
@@ -261,7 +261,7 @@ interface AuthCardBodyProps {
   next: string | null;
   submitting: boolean;
   setSubmitting: (busy: boolean) => void;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<unknown>;
 }
 
 function AuthCardBody({ mode, setMode, next, submitting, setSubmitting, refresh }: AuthCardBodyProps) {
@@ -345,7 +345,7 @@ interface StepProps {
   reduce: boolean;
   submitting: boolean;
   setSubmitting: (busy: boolean) => void;
-  refresh: () => Promise<void>;
+  refresh: () => Promise<unknown>;
   onSwitch: (event: MouseEvent<HTMLAnchorElement>, target: AuthMode) => void;
 }
 
@@ -391,9 +391,12 @@ function LoginStep({ next, reduce, submitting, setSubmitting, refresh, onSwitch 
         method: 'POST',
         body: { email: email.trim(), password },
       });
+      notifyAuthChanged();
       await refresh();
       toast({ type: 'success', title: AuthMessage.welcome(profile.fullName) });
-      router.replace(afterLoginPath(profile, next));
+      const target = afterLoginPath(profile, next);
+      if (target.startsWith('http')) window.location.assign(target);
+      else router.replace(target);
     } catch (err) {
       setFormError(err instanceof ApiError ? { code: err.code, message: err.message } : SYSTEM_ERROR);
       setPassword('');
@@ -539,9 +542,12 @@ function RegisterStep({ next, reduce, submitting, setSubmitting, refresh, onSwit
         method: 'POST',
         body: { ...values, fullName: values.fullName.trim(), email: values.email.trim() },
       });
+      notifyAuthChanged();
       await refresh();
       toast({ type: 'success', title: AuthMessage.welcomeNew(profile.fullName) });
-      router.replace(afterLoginPath(profile, next));
+      const target = afterLoginPath(profile, next);
+      if (target.startsWith('http')) window.location.assign(target);
+      else router.replace(target);
     } catch (err) {
       setValues((prev) => ({ ...prev, password: '', confirmPassword: '' }));
       setTouched({});

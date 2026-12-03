@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { BrandLockup, WeaveMark } from '@/components/brand/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { NotificationBell } from '@/components/layout/notification-bell';
+import { PageEnter } from '@/components/layout/page-enter';
 import { cn } from '@/lib/cn';
 
 const SIDEBAR_STORAGE_KEY = 'vcraft_portal_sidebar_collapsed';
@@ -293,7 +294,9 @@ export function PortalShell({
             })}
           </nav>
         </header>
-        <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+        <main className="w-full flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          <PageEnter>{children}</PageEnter>
+        </main>
       </div>
     </div>
   );

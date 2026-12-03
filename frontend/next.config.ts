@@ -15,6 +15,10 @@ const nextConfig: NextConfig = {
   // Small self-contained server bundle for the Docker image (Cloud Run).
   output: 'standalone',
   poweredByHeader: false,
+  experimental: {
+    // Avoid scanning all ~1,500 lucide icons and full motion barrel on every route compile.
+    optimizePackageImports: ['lucide-react', 'motion'],
+  },
   images: {
     // Thumbnails are produced by the API (sharp → WebP); no second optimiser needed.
     unoptimized: true,

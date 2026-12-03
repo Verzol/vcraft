@@ -13,6 +13,16 @@ export const ADMIN_SECTIONS: { path: string; group: PermissionGroup | null }[] =
   { path: '/admins', group: null }, // UC-34
 ];
 
+/** Storefront routes that belong strictly to shopping / selling — never Admins (UC-04 BR-6). */
+const BUYER_ONLY_PREFIXES = [
+  '/orders',
+  '/rfqs',
+  '/wishlist',
+  '/cart',
+  '/checkout',
+  '/become-seller',
+];
+
 export function isAdmin(user: CurrentUserProfile): boolean {
   return user.accountType === 'ADMIN' || user.accountType === 'SUPER_ADMIN';
 }
@@ -22,6 +32,32 @@ export function canOpenAdminSection(user: CurrentUserProfile, group: PermissionG
   return group !== null && user.accountType === 'ADMIN' && user.adminGrants.includes(group);
 }
 
+/**
+ * Single source of truth for whether `user` is allowed to open `rawPath` (UC-04 BR-6, UC-34 BR-4).
+ * Used by `afterLoginPath` so signing in as a different role from an old `?next=` never lands on a 403 wall.
+ */
+export function canAccessPath(user: CurrentUserProfile, rawPath: string): boolean {
+  const pathname = rawPath.split(/[?#]/)[0] || '/';
+
+  if (pathname === '/admin' || pathname.startsWith('/admin/')) {
+    if (!isAdmin(user) || user.adminStatus !== 'ACTIVE') return false;
+    const sub = pathname.replace(/^\/admin(?=\/|$)/, '') || '/';
+    if (sub === '/' || sub === '/account') return true;
+    const section = ADMIN_SECTIONS.find((s) => sub === s.path || sub.startsWith(`${s.path}/`));
+    return section ? canOpenAdminSection(user, section.group) : true;
+  }
+
+  if (pathname === '/seller' || pathname.startsWith('/seller/')) {
+    return user.accountType === 'ARTISAN' && user.shopId !== null;
+  }
+
+  if (BUYER_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return !isAdmin(user);
+  }
+
+  return true;
+}
+
 /** UC-04 step 6 without a target: storefront for Buyer and Artisan, first permitted admin section for Admin. */
 export function defaultHomeFor(user: CurrentUserProfile): string {
   if (!isAdmin(user)) return buildAreaUrl('BUYER');
@@ -29,10 +65,20 @@ export function defaultHomeFor(user: CurrentUserProfile): string {
   return buildAreaUrl('ADMIN', first?.path ?? '');
 }
 
-/** UC-04 step 6: back to `next`; the admin root counts as no target (UC-34 BR-9). */
+/**
+ * UC-04 step 6: go back to `next` only when the signed-in account can actually open it.
+ * Otherwise fall back to `defaultHomeFor(user)` so role switches never land on an access-denied screen.
+ */
 export function afterLoginPath(user: CurrentUserProfile, next: string | null): string {
+  if (!next || !canAccessPath(user, next)) return defaultHomeFor(user);
   const adminRoot = next === '/admin' || next === buildAreaUrl('ADMIN');
-  return next && !(adminRoot && isAdmin(user)) ? next : defaultHomeFor(user);
+  if (adminRoot && isAdmin(user)) return defaultHomeFor(user);
+  const pathOnly = next.split(/[?#]/)[0];
+  if (pathOnly === '/account' && isAdmin(user)) {
+    const query = next.includes('?') ? next.slice(next.indexOf('?')) : '';
+    return `${buildAreaUrl('ADMIN', '/account')}${query}`;
+  }
+  return next;
 }
 
 /** Keeps `?next=` on this site so the login page cannot be used to send people elsewhere. */

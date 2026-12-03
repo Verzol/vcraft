@@ -25,6 +25,8 @@ export const metadata: Metadata = {
   },
   description:
     'Mua đồ mây tre đan trực tiếp từ các xưởng ở làng Phú Vinh, đặt làm theo mẫu riêng và xem lại từng công đoạn qua mã QR.',
+  // Static file in public/: no metadata route handler runs on each navigation.
+  icons: { icon: { url: '/icon.svg', type: 'image/svg+xml' } },
 };
 
 export const viewport: Viewport = {

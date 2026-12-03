@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, Check, Circle, Copy, Lock, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { PasswordField } from '@/components/account/password-field';
 import { Alert } from '@/components/arc/alert/alert';
@@ -10,7 +9,6 @@ import { Avatar } from '@/components/arc/avatar/avatar';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { Input } from '@/components/arc/input/input';
-import { Skeleton } from '@/components/arc/skeleton/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/arc/tabs/tabs';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import {
@@ -20,9 +18,8 @@ import {
   type PermissionGroup,
 } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
-import { buildAreaUrl } from '@/lib/area-url';
 import { passwordRules } from '@/lib/auth-messages';
-import { isAdmin, loginHref } from '@/lib/auth-redirect';
+import { isAdmin } from '@/lib/auth-redirect';
 
 export type AccountContext = 'storefront' | 'seller' | 'admin';
 
@@ -68,8 +65,7 @@ function errorField(err: unknown): string | undefined {
  * và form chỉnh sửa (hết lặp email, hết lệch cao/thấp, không co giãn khung khi đổi tab).
  */
 export function AccountProfilePage({ context = 'storefront' }: { context?: AccountContext }) {
-  const { user, loading, refresh } = useAuth();
-  const router = useRouter();
+  const { user, refresh } = useAuth();
   const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
 
   // Lifted profile draft so switching tabs never loses unsaved edits.
@@ -93,23 +89,6 @@ export function AccountProfilePage({ context = 'storefront' }: { context?: Accou
     }
   }, [user, seededUserKey]);
 
-  useEffect(() => {
-    if (loading) return;
-    if (!user) {
-      if (context === 'storefront') router.replace(loginHref('/account'));
-      return;
-    }
-    // Admin stays inside Admin PortalShell even if they type `/account` directly (BR-5, AC-10).
-    if (context === 'storefront' && isAdmin(user)) {
-      const target = buildAreaUrl('ADMIN', '/account');
-      if (target.startsWith('http')) {
-        window.location.assign(target);
-      } else {
-        router.replace(target);
-      }
-    }
-  }, [loading, user, context, router]);
-
   const initialPhone = user?.phone ?? '';
   const isDirty = Boolean(
     user && (fullName.trim() !== user.fullName || phone.trim() !== initialPhone),
@@ -129,13 +108,7 @@ export function AccountProfilePage({ context = 'storefront' }: { context?: Accou
       ? 'mx-auto w-full max-w-[960px] px-4 py-8 sm:px-6'
       : 'mx-auto w-full max-w-[960px]';
 
-  if (loading || !user || (context === 'storefront' && isAdmin(user))) {
-    return (
-      <div className={containerClass} aria-busy="true">
-        <Skeleton lines={5} label="Đang tải thông tin tài khoản" />
-      </div>
-    );
-  }
+  if (!user) return null;
 
   function handleTabChange(next: string) {
     const tab = next === 'security' ? 'security' : 'profile';
@@ -340,7 +313,7 @@ function ProfileSettingsPanel({
   onChangeFullName: (value: string) => void;
   onChangePhone: (value: string) => void;
   onReset: () => void;
-  onSaved: () => Promise<void>;
+  onSaved: () => Promise<unknown>;
 }) {
   const { toast } = useToastStack();
   const [nameError, setNameError] = useState('');

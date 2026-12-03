@@ -3,8 +3,8 @@ title: "01 — Tài khoản"
 group: 01-account
 type: brd
 status: draft
-version: 0.6.0
-date: 2026-11-30
+version: 0.7.0
+date: 2026-12-02
 author: Khánh Chi
 ---
 
@@ -708,7 +708,7 @@ Resume: Kết thúc.
 |---|---|---|
 | BR-1 | Một web app, một phiên đăng nhập; menu hiện theo quyền. Buyer đã duyệt bán chuyển giữa Khu mua hàng và Kênh người bán mà không đăng nhập lại. | Overview §1 |
 | BR-2 | Mỗi thao tác đều kiểm tra quyền, không chỉ ẩn nút hoặc menu: mở thẳng đường dẫn ngoài quyền bị từ chối. | Đề bài §1 (An ninh); Overview §1 |
-| BR-3 | Sau đăng nhập quay lại đúng thao tác đang làm; giữ giỏ hàng và yêu cầu báo giá đang soạn. | Overview §3.1 |
+| BR-3 | Sau đăng nhập quay lại đúng thao tác đang làm nếu tài khoản vừa đăng nhập có quyền mở đường dẫn đó; nếu đường dẫn đích (`?next=`) thuộc khu vực ngoài quyền của vai trò mới (ví dụ đang ở Trang quản trị rồi đăng nhập bằng Nghệ nhân hoặc Khách mua) thì tự đưa về trang mặc định của vai trò mới. Giữ nguyên giỏ hàng và yêu cầu báo giá đang soạn. | Overview §3.1; Chốt 2026-12-02 |
 | BR-4 | Thông báo lỗi đăng nhập không cho biết email có tồn tại hay không. | Nhóm đề xuất |
 | BR-5 | Sai 5 lần liên tiếp thì tạm dừng đăng nhập email đó 15 phút. Phiên hết hạn sau thời gian không hoạt động; giá trị cụ thể xem G-06. | Nhóm đề xuất; chờ chốt G-06 |
 | BR-6 | Admin đăng nhập vào Trang quản trị; Admin không mua và không bán. | Overview §1 |
@@ -837,7 +837,7 @@ Resume: Quay lại Alt-01 bước 1.
 | BR-2 | Chỉ sửa được thông tin của chính mình. Thông tin gian hàng (tên xưởng, địa chỉ, ảnh) quản lý ở UC-07, không ở đây. | Overview §3.1 |
 | BR-3 | Đổi họ tên hoặc số điện thoại không làm đổi thông tin đã ghi trong đơn và yêu cầu cũ. | Nhóm đề xuất (cùng nguyên tắc "sửa không đổi đơn cũ", Overview §3.2) |
 | BR-4 | Đổi mật khẩu kết thúc các phiên đăng nhập khác của tài khoản. | Nhóm đề xuất |
-| BR-5 | Tài khoản Trưởng BQL được nạp sẵn, các tài khoản Admin khác do Trưởng BQL quản lý ở UC-34 (nhóm `09-portal`); Admin chỉ tự sửa họ tên và mật khẩu của chính mình ở UC-05. | Overview §3.1; UC-34 (`09-portal`) |
+| BR-5 | Tài khoản Trưởng BQL được nạp sẵn, các tài khoản Admin khác do Trưởng BQL quản lý ở UC-34 (nhóm `09-portal`); Admin chỉ tự sửa họ tên và mật khẩu của chính mình ở UC-05. Mở "Tài khoản của tôi" giữ nguyên khung giao diện của khu vực đang đứng (`/admin/account` cho Admin, `/seller/account` cho Artisan trong Kênh người bán, `/account` cho Khu mua hàng). | Overview §3.1; UC-34 (`09-portal`); Chốt 2026-12-02 |
 
 #### Acceptance Criteria
 

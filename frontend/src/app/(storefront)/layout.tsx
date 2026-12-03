@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { WeaveMark } from '@/components/brand/brand-mark';
+import { PageEnter } from '@/components/layout/page-enter';
 import { StorefrontHeader } from '@/components/layout/storefront-header';
 import { CartDrawer } from '@/components/storefront/cart-drawer';
 import { WishlistDrawer } from '@/components/storefront/wishlist-drawer';
@@ -11,7 +12,9 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
     <div data-shell="storefront" className="flex min-h-screen flex-col">
       <StorefrontHeader />
 
-      <main className="flex-1">{children}</main>
+      <main className="flex-1">
+        <PageEnter>{children}</PageEnter>
+      </main>
 
       <CartDrawer />
       <WishlistDrawer />

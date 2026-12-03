@@ -38,9 +38,9 @@ import { Input } from '@/components/arc/input/input';
 import { motionTokens } from '@/components/arc/motion-tokens';
 import { SearchField } from '@/components/arc/search-field/search-field';
 import { Select } from '@/components/arc/select/select';
-import { Skeleton } from '@/components/arc/skeleton/skeleton';
 import { Textarea } from '@/components/arc/textarea/textarea';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
+import { LoadingState } from '@/components/layout/loading-state';
 import type { AccountType, PermissionGroup } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { EMAIL_PATTERN, passwordRules } from '@/lib/auth-messages';
@@ -354,8 +354,8 @@ export function AdminAccountsManager() {
           </div>
         </Alert>
       ) : initialLoading ? (
-        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] p-5">
-          <Skeleton lines={4} label="Đang tải danh sách tài khoản quản trị" />
+        <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)]">
+          <LoadingState size="inline" label="Đang tải danh sách quản trị viên..." className="py-14" />
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)]">

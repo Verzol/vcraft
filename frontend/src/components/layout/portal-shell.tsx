@@ -4,7 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { ArrowUpRight, ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { BrandLockup, WeaveMark } from '@/components/brand/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { NotificationBell } from '@/components/layout/notification-bell';
@@ -12,6 +12,14 @@ import { PageEnter } from '@/components/layout/page-enter';
 import { cn } from '@/lib/cn';
 
 const SIDEBAR_STORAGE_KEY = 'vcraft_portal_sidebar_collapsed';
+const noopSubscribe = () => () => {};
+function readSidebarCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 export interface PortalNavItem {
   label: string;
@@ -57,26 +65,19 @@ export function PortalShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1') setCollapsed(true);
-    } catch {
-      // Ignore storage access errors in restricted environments.
-    }
-  }, []);
+  // Server and hydration render expanded; the client then reads the saved choice without a mismatch.
+  const storedCollapsed = useSyncExternalStore(noopSubscribe, readSidebarCollapsed, () => false);
+  const [overrideCollapsed, setOverrideCollapsed] = useState<boolean | null>(null);
+  const collapsed = overrideCollapsed ?? storedCollapsed;
 
   function toggleSidebar() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // Ignore storage errors.
-      }
-      return next;
-    });
+    const next = !collapsed;
+    setOverrideCollapsed(next);
+    try {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // Ignore storage errors.
+    }
   }
 
   const items = nav.filter((item) => item.visible !== false);

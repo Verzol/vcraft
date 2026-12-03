@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useStorefront } from '@/components/providers/storefront-provider';
 import { Breadcrumbs } from '@/components/storefront/breadcrumbs';
 import { ProductCard } from '@/components/storefront/product-card';
@@ -40,45 +40,53 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: 'rating', label: 'Đánh giá cao nhất' },
 ];
 
+/** Filters that links can preset through the URL (home page bands, header search, footer). */
+function filtersFromUrl(params: Pick<URLSearchParams, 'get'>) {
+  const catSlug = params.get('category');
+  const matched = catSlug ? STORE_CATEGORIES.find((c) => c.slug === catSlug || c.id === catSlug) : undefined;
+  const workshopParam = params.get('workshop');
+  const priceParam = params.get('price');
+  return {
+    query: params.get('q') ?? '',
+    selectedCategories: matched ? [matched.id] : [],
+    selectedWorkshops: workshopParam ? [workshopParam] : [],
+    onlySaved: params.get('saved') === '1',
+    // Links from the home page: a price band (PriceRail) and "món có mã QR" (WorkshopsBand).
+    pricePresetId: PRICE_PRESETS.some((p) => p.id === priceParam) ? priceParam : null,
+    onlyQr: params.get('qr') === '1',
+  };
+}
+
 export function CatalogBrowser() {
   const searchParams = useSearchParams();
   const { wishlist } = useStorefront();
+  const searchKey = searchParams.toString();
+  const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
+  const fromUrl = filtersFromUrl(searchParams);
 
-  const [query, setQuery] = useState('');
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [query, setQuery] = useState(fromUrl.query);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(fromUrl.selectedCategories);
   const [selectedMaterials, setSelectedMaterials] = useState<string[]>([]);
-  const [selectedWorkshops, setSelectedWorkshops] = useState<string[]>([]);
-  const [pricePresetId, setPricePresetId] = useState<string | null>(null);
+  const [selectedWorkshops, setSelectedWorkshops] = useState<string[]>(fromUrl.selectedWorkshops);
+  const [pricePresetId, setPricePresetId] = useState<string | null>(fromUrl.pricePresetId);
   const [kindFilter, setKindFilter] = useState<'ALL' | ProductKind>('ALL');
-  const [onlyQr, setOnlyQr] = useState(false);
+  const [onlyQr, setOnlyQr] = useState(fromUrl.onlyQr);
   const [onlyDiscount, setOnlyDiscount] = useState(false);
-  const [onlySaved, setOnlySaved] = useState(false);
+  const [onlySaved, setOnlySaved] = useState(fromUrl.onlySaved);
   const [minRating, setMinRating] = useState<number>(0);
   const [sortBy, setSortBy] = useState<SortOption>('featured');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Sync URL query params on mount / navigation
-  useEffect(() => {
-    const q = searchParams.get('q') ?? '';
-    const catSlug = searchParams.get('category');
-    const workshopParam = searchParams.get('workshop');
-    const savedParam = searchParams.get('saved');
-    const priceParam = searchParams.get('price');
-    const qrParam = searchParams.get('qr');
-
-    setQuery(q);
-    if (catSlug) {
-      const matched = STORE_CATEGORIES.find((c) => c.slug === catSlug || c.id === catSlug);
-      setSelectedCategories(matched ? [matched.id] : []);
-    } else {
-      setSelectedCategories([]);
-    }
-    setSelectedWorkshops(workshopParam ? [workshopParam] : []);
-    setOnlySaved(savedParam === '1');
-    // Links from the home page: a price band (PriceRail) and "món có mã QR" (WorkshopsBand).
-    setPricePresetId(PRICE_PRESETS.some((p) => p.id === priceParam) ? priceParam : null);
-    setOnlyQr(qrParam === '1');
-  }, [searchParams]);
+  // A new URL (link click, back/forward) re-applies its filters; done during render, not in an effect.
+  if (searchKey !== prevSearchKey) {
+    setPrevSearchKey(searchKey);
+    setQuery(fromUrl.query);
+    setSelectedCategories(fromUrl.selectedCategories);
+    setSelectedWorkshops(fromUrl.selectedWorkshops);
+    setOnlySaved(fromUrl.onlySaved);
+    setPricePresetId(fromUrl.pricePresetId);
+    setOnlyQr(fromUrl.onlyQr);
+  }
 
   function toggleValue(list: string[], value: string, setter: (next: string[]) => void) {
     setter(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);

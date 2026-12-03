@@ -45,6 +45,15 @@ export function notifyAuthChanged(): void {
   }
 }
 
+/** Loads the signed-in profile; null for guests or on any error. */
+async function fetchProfile(): Promise<CurrentUserProfile | null> {
+  try {
+    return await apiFetch<CurrentUserProfile>('/me');
+  } catch {
+    return null;
+  }
+}
+
 const AuthContext = createContext<AuthContextValue>({
   user: null,
   loading: true,
@@ -63,16 +72,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async (): Promise<CurrentUserProfile | null> => {
     lastFetchedAt.current = Date.now();
     setSigningOut(false);
-    try {
-      const profile = await apiFetch<CurrentUserProfile>('/me');
-      setUser(profile);
-      return profile;
-    } catch {
-      setUser(null);
-      return null;
-    } finally {
-      setLoading(false);
-    }
+    const profile = await fetchProfile();
+    setUser(profile);
+    setLoading(false);
+    return profile;
   }, []);
 
   const clear = useCallback((options?: { signingOut?: boolean }) => {
@@ -92,8 +95,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    let active = true;
+    lastFetchedAt.current = Date.now();
+    void fetchProfile().then((profile) => {
+      if (!active) return;
+      setUser(profile);
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const onVisibility = () => {

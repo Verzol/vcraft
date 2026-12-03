@@ -25,44 +25,63 @@ interface State {
   source: 'api' | 'demo';
 }
 
+/** One fetch of the panel list and unread count; in development a missing API (404) falls back to demo data. */
+async function fetchNotifications(accountType: AccountType): Promise<{ state: State; isDemo: boolean }> {
+  try {
+    const [list, count] = await Promise.all([
+      apiFetch<{ items: AppNotification[] }>(`/me/notifications?limit=${PANEL_LIMIT}`),
+      apiFetch<{ count?: number; unreadCount?: number }>('/me/notifications/unread-count'),
+    ]);
+    const unread = count.count ?? count.unreadCount ?? list.items.filter((n) => !n.readAt).length;
+    return { isDemo: false, state: { items: list.items, unread, loading: false, error: false, source: 'api' } };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404 && process.env.NODE_ENV !== 'production') {
+      const items = demoNotifications(areasFor(accountType));
+      return {
+        isDemo: true,
+        state: { items, unread: items.filter((n) => !n.readAt).length, loading: false, error: false, source: 'demo' },
+      };
+    }
+    throw err;
+  }
+}
+
 export function useNotifications() {
   const { user } = useAuth();
   const [state, setState] = useState<State>({ items: [], unread: 0, loading: true, error: false, source: 'api' });
   const demo = useRef(false);
 
   const load = useCallback(async () => {
-    if (!user) return;
-    if (demo.current) return; // demo data lives in local state; nothing to refetch
+    if (!user || demo.current) return; // demo data lives in local state; nothing to refetch
     try {
-      const [list, count] = await Promise.all([
-        apiFetch<{ items: AppNotification[] }>(`/me/notifications?limit=${PANEL_LIMIT}`),
-        apiFetch<{ count?: number; unreadCount?: number }>('/me/notifications/unread-count'),
-      ]);
-      setState({
-        items: list.items,
-        unread: count.count ?? count.unreadCount ?? list.items.filter((n) => !n.readAt).length,
-        loading: false,
-        error: false,
-        source: 'api',
-      });
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 404 && process.env.NODE_ENV !== 'production') {
-        demo.current = true;
-        const items = demoNotifications(areasFor(user.accountType));
-        setState({ items, unread: items.filter((n) => !n.readAt).length, loading: false, error: false, source: 'demo' });
-        return;
-      }
+      const { state: next, isDemo } = await fetchNotifications(user.accountType);
+      if (isDemo) demo.current = true;
+      setState(next);
+    } catch {
       setState((s) => ({ ...s, loading: false, error: true }));
     }
   }, [user]);
 
   useEffect(() => {
     if (!user) return;
-    void load();
+    let active = true;
+    // First load inline so state is only set after the request settles.
+    if (!demo.current) {
+      fetchNotifications(user.accountType)
+        .then(({ state: next, isDemo }) => {
+          if (!active) return;
+          if (isDemo) demo.current = true;
+          setState(next);
+        })
+        .catch(() => {
+          if (active) setState((s) => ({ ...s, loading: false, error: true }));
+        });
+    }
     const timer = window.setInterval(() => void load(), POLL_MS);
     const onVisible = () => document.visibilityState === 'visible' && void load();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
+      active = false;
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };

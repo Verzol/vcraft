@@ -11,7 +11,7 @@ function isAdminHost(hostHeader: string): boolean {
   return hostname.startsWith('admin.') && hostname !== 'localhost';
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const host = request.headers.get('host') ?? '';
   const { pathname } = request.nextUrl;
 

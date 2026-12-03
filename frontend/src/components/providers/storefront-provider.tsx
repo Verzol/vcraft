@@ -175,6 +175,9 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   }, [cart]);
 
   // Restore. v1 kept one line per colour; v2 has one line per product, so v1 lines are merged.
+  // Reading localStorage after mount is the intended sync with an external store: rendering it on the server
+  // would mismatch hydration, so the setState calls here are deliberate.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(CART_KEY) ?? window.localStorage.getItem(LEGACY_CART_KEY);
@@ -212,6 +215,7 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       setHydrated(true);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   useEffect(() => {
     if (!hydrated) return;

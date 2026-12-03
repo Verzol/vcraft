@@ -221,10 +221,13 @@ export function AuthCard({ initialMode }: AuthCardProps) {
   const redirected = useRef(false);
 
   // Local state flips on the click itself; the pathname only catches up (and drives back/forward).
-  const [mode, setMode] = useState<AuthMode>(() => modeFromPath(pathname, initialMode));
-  useEffect(() => {
-    setMode(modeFromPath(pathname, initialMode));
-  }, [pathname, initialMode]);
+  const pathMode = modeFromPath(pathname, initialMode);
+  const [prevPathMode, setPrevPathMode] = useState<AuthMode>(pathMode);
+  const [mode, setMode] = useState<AuthMode>(pathMode);
+  if (pathMode !== prevPathMode) {
+    setPrevPathMode(pathMode);
+    setMode(pathMode);
+  }
 
   // Sync document title across pushState switches and browser back/forward.
   useEffect(() => {

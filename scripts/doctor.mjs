@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `npm run doctor`: diagnoses the usual "it doesn't run on my machine" causes without changing anything.
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   MIN_NODE_MAJOR,
@@ -68,9 +68,29 @@ for (const [port, name] of [
 }
 
 // 5. Dependencies and Prisma client
+/** Direct dependencies whose installed version differs from package-lock.json (e.g. after a pull that upgraded them). */
+function staleDependencies(dir) {
+  const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+  const pkg = readJson(resolve(ROOT, dir, 'package.json'));
+  const lock = readJson(resolve(ROOT, dir, 'package-lock.json'));
+  const names = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
+  return names.filter((name) => {
+    const locked = lock.packages?.[`node_modules/${name}`]?.version;
+    const installedPath = resolve(ROOT, dir, 'node_modules', name, 'package.json');
+    if (!locked) return false;
+    if (!existsSync(installedPath)) return true;
+    return readJson(installedPath).version !== locked;
+  });
+}
+
 for (const dir of ['backend', 'frontend']) {
-  if (existsSync(resolve(ROOT, dir, 'node_modules'))) ok(`${dir}/node_modules installed`);
-  else bad(`${dir}/node_modules missing — \`npm run setup\``);
+  if (!existsSync(resolve(ROOT, dir, 'node_modules'))) {
+    bad(`${dir}/node_modules missing — \`npm run setup\``);
+    continue;
+  }
+  const stale = staleDependencies(dir);
+  if (stale.length === 0) ok(`${dir}/node_modules installed and matches package-lock.json`);
+  else bad(`${dir}/node_modules out of date (${stale.slice(0, 3).join(', ')}${stale.length > 3 ? ', …' : ''}) — \`npm run setup\``);
 }
 if (existsSync(resolve(ROOT, 'backend/node_modules/.prisma/client/index.js'))) ok('Prisma client generated');
 else bad('Prisma client not generated — `npm run db:generate`');

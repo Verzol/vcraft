@@ -25,11 +25,19 @@ export function QuickViewModal() {
   const { quickViewProduct, setQuickViewProduct, addToCart, isWishlisted, toggleWishlist } = useStorefront();
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [prevProduct, setPrevProduct] = useState(quickViewProduct);
+
+  // Reset quantity and gallery when another product opens; done during render, not in an effect.
+  if (quickViewProduct !== prevProduct) {
+    setPrevProduct(quickViewProduct);
+    if (quickViewProduct) {
+      setQuantity(1);
+      setActiveImage(0);
+    }
+  }
 
   useEffect(() => {
     if (!quickViewProduct) return;
-    setQuantity(1);
-    setActiveImage(0);
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') setQuickViewProduct(null);

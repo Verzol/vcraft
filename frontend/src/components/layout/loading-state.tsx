@@ -23,16 +23,15 @@ export function LoadingState({
   delayMs?: number;
   className?: string;
 }) {
-  const [visible, setVisible] = useState(delayMs <= 0);
+  const [delayElapsed, setDelayElapsed] = useState(false);
 
   useEffect(() => {
-    if (delayMs <= 0) {
-      setVisible(true);
-      return;
-    }
-    const timer = window.setTimeout(() => setVisible(true), delayMs);
+    if (delayMs <= 0) return;
+    const timer = window.setTimeout(() => setDelayElapsed(true), delayMs);
     return () => window.clearTimeout(timer);
   }, [delayMs]);
+
+  const visible = delayMs <= 0 || delayElapsed;
 
   const wrapperClass =
     size === 'screen'

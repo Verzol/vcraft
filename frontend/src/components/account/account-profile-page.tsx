@@ -66,28 +66,25 @@ function errorField(err: unknown): string | undefined {
  */
 export function AccountProfilePage({ context = 'storefront' }: { context?: AccountContext }) {
   const { user, refresh } = useAuth();
-  const [activeTab, setActiveTab] = useState<'profile' | 'security'>('profile');
+  // The page renders nothing until the user loads on the client, so reading the URL here cannot mismatch SSR.
+  const [activeTab, setActiveTab] = useState<'profile' | 'security'>(() =>
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('tab') === 'security'
+      ? 'security'
+      : 'profile',
+  );
 
   // Lifted profile draft so switching tabs never loses unsaved edits.
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [seededUserKey, setSeededUserKey] = useState('');
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('tab') === 'security') setActiveTab('security');
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    const key = `${user.id}:${user.fullName}:${user.phone ?? ''}`;
-    if (key !== seededUserKey) {
-      setFullName(user.fullName);
-      setPhone(user.phone ?? '');
-      setSeededUserKey(key);
-    }
-  }, [user, seededUserKey]);
+  // Re-seed the draft whenever the saved profile changes; done during render, not in an effect.
+  const userKey = user ? `${user.id}:${user.fullName}:${user.phone ?? ''}` : '';
+  if (user && userKey !== seededUserKey) {
+    setSeededUserKey(userKey);
+    setFullName(user.fullName);
+    setPhone(user.phone ?? '');
+  }
 
   const initialPhone = user?.phone ?? '';
   const isDirty = Boolean(

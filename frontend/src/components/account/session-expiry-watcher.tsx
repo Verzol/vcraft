@@ -16,8 +16,11 @@ export function SessionExpiryWatcher() {
   const { toast } = useToastStack();
   const router = useRouter();
   const pathname = usePathname();
-  const signedIn = useRef(false);
-  signedIn.current = user !== null;
+  const signedIn = useRef(user !== null);
+
+  useEffect(() => {
+    signedIn.current = user !== null;
+  }, [user]);
 
   useEffect(() => {
     function onExpired() {

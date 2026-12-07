@@ -1,8 +1,9 @@
 import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { homeStyles, tx } from '@/components/storefront/home/typography';
 import { cn } from '@/lib/cn';
 
-/** Primary or secondary call-to-action link used on the /become-seller pages. */
+/** Call-to-action link on the /become-seller pages, same buttons as the home page. */
 export function CtaLink({
   href,
   label,
@@ -18,14 +19,19 @@ export function CtaLink({
     <Link
       href={href}
       className={cn(
-        'inline-flex h-11 w-fit cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-5 text-[15px] font-semibold transition-colors',
-        variant === 'primary'
-          ? 'bg-[var(--cta-bg)] text-[var(--cta-fg)] hover:bg-[var(--cta-hover)]'
-          : 'border border-[var(--border)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]',
+        homeStyles[variant === 'primary' ? 'btn-primary' : 'btn-secondary'],
+        tx('button-md'),
+        'group w-fit cursor-pointer px-5 py-3',
       )}
     >
       {label}
-      {arrow && <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden />}
+      {arrow && (
+        <ArrowRight
+          className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+          strokeWidth={2}
+          aria-hidden
+        />
+      )}
     </Link>
   );
 }

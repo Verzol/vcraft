@@ -1,6 +1,6 @@
 'use client';
 
-import { Heart, QrCode, Truck } from 'lucide-react';
+import { Heart, QrCode, Store, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandLockup } from '@/components/brand/brand-mark';
@@ -40,10 +40,24 @@ export function StorefrontHeader() {
             <Truck className="h-3.5 w-3.5 shrink-0 opacity-90" strokeWidth={1.75} />
             <span>Nhận tại xưởng hoặc xưởng giao tận nơi · Thanh toán COD, ZaloPay</span>
           </p>
-          <p className="hidden items-center gap-1.5 opacity-90 sm:flex">
+          <p className="hidden items-center gap-1.5 opacity-90 sm:flex xl:hidden">
             <QrCode className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
             <span>Quét mã QR trên sản phẩm để xem nhật ký lô đan</span>
           </p>
+          {/* UC-01 BR-7: selling entry sits in the top strip so it never squeezes the search row. */}
+          {seller && (
+            <Link
+              href={seller.href}
+              aria-current={sellerActive ? 'page' : undefined}
+              className={cn(
+                'hidden cursor-pointer items-center gap-1.5 font-semibold underline-offset-4 hover:underline xl:flex',
+                sellerActive && 'underline',
+              )}
+            >
+              <Store className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+              {seller.label}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -76,18 +90,6 @@ export function StorefrontHeader() {
           </nav>
 
           <div className="ml-auto flex min-w-0 items-center gap-2">
-            {seller && (
-              <Link
-                href={seller.href}
-                aria-current={sellerActive ? 'page' : undefined}
-                className={cn(
-                  'hidden shrink-0 cursor-pointer whitespace-nowrap px-2 text-base font-semibold underline-offset-4 transition-colors hover:underline xl:block',
-                  sellerActive ? 'text-[var(--brand-bamboo)]' : 'text-[var(--brand-rattan)]',
-                )}
-              >
-                {seller.label}
-              </Link>
-            )}
             <HeaderSearch />
             {/* Opens the wishlist panel (same shell as the cart); the full list is /wishlist. */}
             <button

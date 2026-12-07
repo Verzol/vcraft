@@ -12,6 +12,7 @@ import { NotificationBell } from '@/components/layout/notification-bell';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useStorefront } from '@/components/providers/storefront-provider';
 import { cn } from '@/lib/cn';
+import { sellerEntry } from '@/lib/seller-application';
 
 const NAV = [
   { label: 'Sản phẩm', href: '/products' },
@@ -24,7 +25,10 @@ const NAV = [
 /** Storefront header with soft announcement strip, warm frosted surface, inline search, wishlist & cart. */
 export function StorefrontHeader() {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  // UC-01 BR-7: hidden while the session loads so a signed-in seller never sees the guest label flash.
+  const seller = loading ? null : sellerEntry(user);
+  const sellerActive = pathname === '/become-seller' || pathname.startsWith('/become-seller/');
   const { wishlistCount, setWishlistOpen } = useStorefront();
 
   return (
@@ -47,7 +51,10 @@ export function StorefrontHeader() {
         <div className="mx-auto flex h-[68px] max-w-[var(--page-max)] items-center gap-4 px-4 sm:gap-6 sm:px-6">
           <BrandLockup className="shrink-0" />
 
-          <nav aria-label="Điều hướng chính" className="hidden shrink-0 items-center gap-0.5 xl:flex">
+          <nav
+            aria-label="Điều hướng chính"
+            className="hidden shrink-0 items-center gap-0.5 xl:flex"
+          >
             {NAV.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -69,6 +76,18 @@ export function StorefrontHeader() {
           </nav>
 
           <div className="ml-auto flex min-w-0 items-center gap-2">
+            {seller && (
+              <Link
+                href={seller.href}
+                aria-current={sellerActive ? 'page' : undefined}
+                className={cn(
+                  'hidden shrink-0 cursor-pointer whitespace-nowrap px-2 text-base font-semibold underline-offset-4 transition-colors hover:underline xl:block',
+                  sellerActive ? 'text-[var(--brand-bamboo)]' : 'text-[var(--brand-rattan)]',
+                )}
+              >
+                {seller.label}
+              </Link>
+            )}
             <HeaderSearch />
             {/* Opens the wishlist panel (same shell as the cart); the full list is /wishlist. */}
             <button
@@ -80,7 +99,8 @@ export function StorefrontHeader() {
               <Heart
                 className={cn(
                   'h-[18px] w-[18px]',
-                  wishlistCount > 0 && 'fill-[var(--accent-terracotta)] text-[var(--accent-terracotta)]',
+                  wishlistCount > 0 &&
+                    'fill-[var(--accent-terracotta)] text-[var(--accent-terracotta)]',
                 )}
                 strokeWidth={1.6}
               />
@@ -115,6 +135,15 @@ export function StorefrontHeader() {
               </Link>
             );
           })}
+          {seller && (
+            <Link
+              href={seller.href}
+              aria-current={sellerActive ? 'page' : undefined}
+              className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-[var(--brand-rattan)] xl:hidden"
+            >
+              {seller.label}
+            </Link>
+          )}
         </nav>
 
         <div className="nan-rim" aria-hidden="true" />

@@ -1,7 +1,7 @@
 import { AccountType, AdminStatus, Asset, PermissionGroup } from '@prisma/client';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { AssetAccessPolicy } from './asset-access.policy';
-import { normalizeFilename } from './assets.service';
+import { AssetsService, normalizeFilename } from './assets.service';
 import { contentMatchesMime, detectFamily } from './file-signature';
 
 const user = (overrides: Partial<AuthenticatedUser> = {}): AuthenticatedUser => ({
@@ -159,5 +159,23 @@ describe('AssetAccessPolicy', () => {
         }),
       ),
     ).resolves.toBe(false);
+  });
+});
+
+describe('AssetsService.uploadAsset (UC-01 Alt-04)', () => {
+  const storage = { putObject: jest.fn() };
+  const service = new AssetsService({} as never, storage as never, {} as never);
+  const file = (mimetype: string, buffer: Buffer) =>
+    ({ mimetype, buffer, size: buffer.length, originalname: 'x' }) as Express.Multer.File;
+
+  it('accepts only JPG, PNG or WebP for seller applications (ERR-UC01-03)', async () => {
+    await expect(
+      service.uploadAsset(
+        file('application/pdf', Buffer.from('%PDF-1.4')),
+        { ownerKind: 'APPLICATION', purpose: 'PROOF' },
+        user(),
+      ),
+    ).rejects.toMatchObject({ code: 'ERR-UC01-03' });
+    expect(storage.putObject).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,8 @@
 
 import { Heart, QrCode, Store, Truck } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { BrandLockup } from '@/components/brand/brand-mark';
 import { AccountMenu } from '@/components/layout/account-menu';
 import { HeaderCartBadge } from '@/components/layout/header-cart-badge';
@@ -11,6 +12,10 @@ import { CountBubble, iconButtonClass } from '@/components/layout/icon-button';
 import { NotificationBell } from '@/components/layout/notification-bell';
 import { useAuth } from '@/components/providers/auth-provider';
 import { useStorefront } from '@/components/providers/storefront-provider';
+import {
+  SELLER_APPLY_PATH,
+  SellerSignInDialog,
+} from '@/components/storefront/seller/seller-sign-in-dialog';
 import { cn } from '@/lib/cn';
 import { sellerEntry } from '@/lib/seller-application';
 
@@ -29,10 +34,22 @@ export function StorefrontHeader() {
   // UC-01 BR-7: hidden while the session loads so a signed-in seller never sees the guest label flash.
   const seller = loading ? null : sellerEntry(user);
   const sellerActive = pathname === '/become-seller' || pathname.startsWith('/become-seller/');
+  const router = useRouter();
+  const [signInOpen, setSignInOpen] = useState(false);
+  // On the intro page itself the entry starts the application instead of linking to the same page.
+  const onSellerEntry = (event: React.MouseEvent) => {
+    if (pathname !== '/become-seller') return;
+    event.preventDefault();
+    if (!user) setSignInOpen(true);
+    else if (user.accountType === 'BUYER' && !user.sellerApplicationStatus)
+      router.push(SELLER_APPLY_PATH);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
   const { wishlistCount, setWishlistOpen } = useStorefront();
 
   return (
     <div className="sticky top-0 z-40">
+      <SellerSignInDialog open={signInOpen} onOpenChange={setSignInOpen} />
       {/* Soft top announcement bar */}
       <div className="bg-[var(--brand-bamboo)] text-[var(--cta-fg)]">
         <div className="mx-auto flex max-w-[var(--page-max)] items-center justify-center gap-4 px-4 py-1 text-[13px] leading-5 sm:justify-between sm:px-6">
@@ -49,6 +66,7 @@ export function StorefrontHeader() {
             <Link
               href={seller.href}
               aria-current={sellerActive ? 'page' : undefined}
+              onClick={onSellerEntry}
               className={cn(
                 'hidden cursor-pointer items-center gap-1.5 font-semibold underline-offset-4 hover:underline xl:flex',
                 sellerActive && 'underline',
@@ -141,6 +159,7 @@ export function StorefrontHeader() {
             <Link
               href={seller.href}
               aria-current={sellerActive ? 'page' : undefined}
+              onClick={onSellerEntry}
               className="shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-semibold text-[var(--brand-rattan)] xl:hidden"
             >
               {seller.label}

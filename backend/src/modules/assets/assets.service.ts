@@ -52,6 +52,21 @@ export class AssetsService {
     dto: UploadAssetDto,
     uploader: AuthenticatedUser,
   ): Promise<AssetView> {
+    // UC-01 Alt-04: seller application proofs and workshop photos accept JPG/PNG/WebP only.
+    if (
+      dto.ownerKind === 'APPLICATION' &&
+      (!file ||
+        file.size <= 0 ||
+        file.size > MAX_ASSET_BYTES ||
+        !IMAGE_MIMES.has(file.mimetype) ||
+        !contentMatchesMime(file.buffer, file.mimetype))
+    ) {
+      throw new BusinessException(
+        'ERR-UC01-03',
+        'Ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WebP, tối đa 10 MB.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
     if (!file || file.size <= 0 || file.size > MAX_ASSET_BYTES) {
       throw new BusinessException(
         SysError.INVALID_FILE,

@@ -54,8 +54,8 @@ export class ProfileService {
         adminStatus: true,
         adminGrants: { select: { permissionGroup: true } },
         shop: { select: { id: true } },
+        // One application row per account (UC-01); a DRAFT has not been sent yet.
         applications: {
-          where: { status: { not: ApplicationStatus.DRAFT } },
           orderBy: { revision: 'desc' },
           take: 1,
           select: { status: true },
@@ -69,6 +69,8 @@ export class ProfileService {
         HttpStatus.UNAUTHORIZED,
       );
     }
+    const latestStatus = account.applications[0]?.status ?? null;
+    const sentStatus = latestStatus === ApplicationStatus.DRAFT ? null : latestStatus;
     return {
       id: account.id,
       email: account.email,
@@ -78,7 +80,8 @@ export class ProfileService {
       adminStatus: account.adminStatus,
       adminGrants: account.adminGrants.map((g) => g.permissionGroup),
       shopId: account.shop?.id ?? null,
-      sellerApplicationStatus: account.applications[0]?.status ?? null,
+      sellerApplicationStatus: sentStatus,
+      hasSellerDraft: latestStatus === ApplicationStatus.DRAFT,
     };
   }
 

@@ -1,15 +1,19 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '../assets/assets.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { MeController } from './me.controller';
 import { ProfileService } from './profile.service';
+import { SellerApplicationController } from './seller-application.controller';
+import { SellerApplicationService } from './seller-application.service';
 
 /**
  * Owner: Giang Tuấn Minh — docs/brd/01-account
  * UC-01..05: seller application & moderation, register, login, profile. Routes: /auth/*, /me/*, /admin/applications|shop-changes|certificates/*.
  */
 @Module({
-  controllers: [AuthController, MeController],
-  providers: [AuthService, ProfileService],
+  imports: [AssetsModule],
+  controllers: [AuthController, MeController, SellerApplicationController],
+  providers: [AuthService, ProfileService, SellerApplicationService],
 })
 export class AccountModule {}

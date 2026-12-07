@@ -35,7 +35,7 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend | Dùng chung |
+| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03` | Dùng chung |
 | `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 27, 28 |
 
 ### 2.2 Nhóm `01-account` (UC-01 → UC-05)
@@ -46,12 +46,12 @@
 | `POST` | `/auth/login` | Guest | Đăng nhập (kiểm tra khóa 5 lần sai/15p), tạo phiên, gộp giỏ Guest; trả hồ sơ giống `GET /me` | UC-04 |
 | `POST` | `/auth/google` | Guest | Đăng nhập bằng Google OAuth (mức Should) | UC-04 |
 | `POST` | `/auth/logout` | Đã đăng nhập | Đăng xuất, thu hồi phiên hiện tại | UC-04 |
-| `GET` | `/me` | Đã đăng nhập | Lấy hồ sơ hiện tại, vai trò, trạng thái hồ sơ bán hàng (`sellerApplicationStatus`: lần gửi gần nhất, bỏ qua `DRAFT`, `null` nếu chưa gửi) và nhóm quyền Admin | UC-04, 05 |
+| `GET` | `/me` | Đã đăng nhập | Lấy hồ sơ hiện tại, vai trò, trạng thái hồ sơ bán hàng (`sellerApplicationStatus`: lần gửi gần nhất, bỏ qua `DRAFT`, `null` nếu chưa gửi), `hasSellerDraft` (có bản nháp chưa gửi, dùng cho tên mục ở đầu trang UC-01 BR-7) và nhóm quyền Admin | UC-01, 04, 05 |
 | `PATCH` | `/me` | Đã đăng nhập | Cập nhật họ tên, số điện thoại | UC-05 |
 | `POST` | `/me/password` | Đã đăng nhập | Đổi mật khẩu và thu hồi mọi phiên khác | UC-05 |
-| `GET` | `/me/seller-applications` | Buyer, Artisan | Xem hồ sơ bán hàng hiện tại và lịch sử các lần nộp | UC-01 |
-| `PUT` | `/me/seller-applications/draft` | Buyer | Lưu bản nháp hồ sơ bán hàng | UC-01 |
-| `POST` | `/me/seller-applications` | Buyer | Nộp mới hoặc nộp lại hồ sơ bán hàng, phát `NT-UC01-01`/`02` | UC-01 |
+| `GET` | `/me/seller-applications` | Buyer, Artisan | Trả `{ account: { fullName, email, phone }, application }`. `application` là hồ sơ duy nhất của tài khoản (kể cả `DRAFT`) kèm `proofs[]`, `photos[]`; `null` nếu chưa có. `decisionReason` chỉ trả khi `NEEDS_REVISION` hoặc `REJECTED` | UC-01 |
+| `PUT` | `/me/seller-applications/draft` | Buyer | Lưu bản nháp (Alt-06): body như `POST`, mọi trường tùy chọn, không kiểm tra bắt buộc, không đổi trạng thái, không thông báo. Chỉ khi hồ sơ `DRAFT` hoặc `NEEDS_REVISION`; còn lại `ERR-UC01-01` | UC-01 |
+| `POST` | `/me/seller-applications` | Buyer | Nộp mới hoặc nộp lại. Body: `shopName`, `proposedAddress`, `privatePhone`, `startedYear?`, `intro?`, `proofAssetIds[]` (1–5), `photoAssetIds[]` (0–10). Ảnh tải trước bằng `POST /assets/upload` với `ownerKind=APPLICATION` (`purpose` `PROOF` hoặc `GALLERY`). Chuyển sang `PENDING`; nộp lại sau `NEEDS_REVISION` tăng `revision`, phát `NT-UC01-01`/`02`. Lỗi: `ERR-UC01-01`..`04` (`ERR-UC01-04` trả `details.fields`) | UC-01 |
 | `GET` | `/admin/applications` | Admin (`MODERATION_CATALOG`) | Danh sách hồ sơ bán hàng (sắp xếp `submitted_at` sớm nhất trước) | UC-02 |
 | `GET` | `/admin/applications/{id}` | Admin (`MODERATION_CATALOG`) | Chi tiết hồ sơ kèm ảnh minh chứng riêng tư | UC-02 |
 | `POST` | `/admin/applications/{id}/decisions` | Admin (`MODERATION_CATALOG`) | Duyệt (cấp quyền bán + tạo `shops` trong 1 tx), Yêu cầu bổ sung hoặc Từ chối | UC-02 |

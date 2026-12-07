@@ -21,6 +21,8 @@ export interface CurrentUserProfile {
   shopId: string | null;
   /** Latest submitted seller application; null when none was sent (UC-04 Alt-04, Alt-05). */
   sellerApplicationStatus: ApplicationStatus | null;
+  /** A seller application draft exists but was never sent (UC-01 BR-7: "Tiếp tục hồ sơ"). */
+  hasSellerDraft: boolean;
 }
 
 interface AuthContextValue {

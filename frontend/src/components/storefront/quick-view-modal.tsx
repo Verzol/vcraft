@@ -223,7 +223,7 @@ export function QuickViewModal() {
                       type="button"
                       onClick={() => {
                         // The header popover confirms; the drawer opens only when the buyer asks for it.
-                        if (addToCart(quickViewProduct, { quantity })) setQuickViewProduct(null);
+                        void addToCart(quickViewProduct.id, { quantity }).then((ok) => ok && setQuickViewProduct(null));
                       }}
                       disabled={quickViewProduct.stock <= 0}
                       className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[var(--cta-bg)] px-6 text-sm font-semibold text-[var(--cta-fg)] shadow-[var(--shadow-cta)] transition-colors hover:bg-[var(--cta-hover)] disabled:bg-[var(--bg-hover)] disabled:text-[var(--text-muted)] disabled:shadow-none"

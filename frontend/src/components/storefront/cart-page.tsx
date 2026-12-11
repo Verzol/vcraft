@@ -1,12 +1,11 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, Banknote, PackageCheck, ShoppingBag, Store, Truck } from 'lucide-react';
-import Image from 'next/image';
+import { ArrowLeft, ArrowRight, Banknote, PackageCheck, RotateCw, ShoppingBag, Store, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { useStorefront, type CartGroup, type CartRow } from '@/components/providers/storefront-provider';
 import { formatVnd } from '@/lib/catalog-data';
-import { CartLine, UndoRow, WorkshopLabel } from './cart-line';
+import { CartLine, CartThumb, UndoRow, WorkshopLabel } from './cart-line';
 
 /**
  * Cart page (UC-30): one block per workshop with tick boxes, its own subtotal and "Mua hàng"
@@ -15,8 +14,19 @@ import { CartLine, UndoRow, WorkshopLabel } from './cart-line';
  * shop header with a "select all" box, unit price / quantity / total columns on desktop.
  */
 export function CartPage() {
-  const { cartReady, cartLines, groups, cartSections, unavailableRows, removedLines, removeFromCart, undoRemove, canUseCart } =
-    useStorefront();
+  const {
+    cartReady,
+    cartError,
+    reloadCart,
+    cartLines,
+    groups,
+    cartSections,
+    unavailableRows,
+    removedLines,
+    removeFromCart,
+    undoRemove,
+    canUseCart,
+  } = useStorefront();
   const unavailableCount = unavailableRows.filter((row) => !row.removed).length;
 
   if (!cartReady) {
@@ -38,9 +48,28 @@ export function CartPage() {
     );
   }
 
+  // Alt-08 (ERR-UC30-04): the cart on screen stays; the error and retry sit above it.
+  const errorBar = cartError ? (
+    <div
+      role="alert"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--status-danger-bg)] px-5 py-3.5 text-[14px] text-[var(--status-danger-fg)]"
+    >
+      <span>{cartError}</span>
+      <button
+        type="button"
+        onClick={reloadCart}
+        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--bg-surface)] px-4 text-[13.5px] font-medium text-[var(--text-primary)] ring-1 ring-[var(--border)] hover:bg-[var(--bg-subtle)]"
+      >
+        <RotateCw className="h-4 w-4" strokeWidth={1.75} />
+        Thử lại
+      </button>
+    </div>
+  ) : null;
+
   if (cartLines === 0) {
     return (
       <Shell>
+        {errorBar}
         {removedLines.length > 0 && (
           <ul className="mb-4 divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] bg-[var(--bg-surface)] ring-1 ring-[var(--border-subtle)]">
             {removedLines.map((item) => (
@@ -48,13 +77,16 @@ export function CartPage() {
             ))}
           </ul>
         )}
-        <EmptyCard title="Giỏ hàng của bạn đang trống" body="Đèn mây, khay trà, giỏ đan tay có sẵn từ các xưởng làng Phú Vinh." action />
+        {!cartError && (
+          <EmptyCard title="Giỏ hàng của bạn đang trống" body="Đèn mây, khay trà, giỏ đan tay có sẵn từ các xưởng làng Phú Vinh." action />
+        )}
       </Shell>
     );
   }
 
   return (
     <Shell count={cartLines}>
+      {errorBar}
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-5">
           {/* Column labels (desktop), aligned with CartLine's grid. */}
@@ -100,9 +132,7 @@ export function CartPage() {
                     <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} className="px-5" />
                   ) : (
                     <li key={item.key} className="flex items-center gap-3 px-5 py-3.5">
-                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)] opacity-60">
-                        <Image src={item.product.image} alt="" fill sizes="56px" className="object-cover grayscale" />
-                      </div>
+                      <CartThumb src={item.product.image} className="h-14 w-14" muted />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[14.5px] text-[var(--text-secondary)]">{item.product.name}</p>
                         <p className="text-[12.5px] text-[var(--text-muted)]">{item.product.workshopName}</p>

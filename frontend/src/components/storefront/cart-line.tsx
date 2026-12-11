@@ -1,7 +1,6 @@
 'use client';
 
-import { BadgeCheck, Check, Minus, Plus, Store, Trash2 } from 'lucide-react';
-import Image from 'next/image';
+import { BadgeCheck, Check, ImageOff, Minus, Plus, Store, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useStorefront, type CartItem } from '@/components/providers/storefront-provider';
 import { formatVnd } from '@/lib/catalog-data';
@@ -87,6 +86,34 @@ export function QuantityStepper({
   );
 }
 
+/** Product photo from the API, or a quiet placeholder when the product has none yet. */
+export function CartThumb({
+  src,
+  className,
+  muted = false,
+}: {
+  src: string | null;
+  className: string;
+  muted?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)]',
+        muted && 'opacity-60',
+        className,
+      )}
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- asset URLs come from the API (MinIO or the content route)
+        <img src={src} alt="" className={cn('h-full w-full object-cover', muted && 'grayscale')} />
+      ) : (
+        <ImageOff className="h-5 w-5 text-[var(--text-muted)]" strokeWidth={1.5} aria-hidden="true" />
+      )}
+    </div>
+  );
+}
+
 /** Group heading: the workshop that will fulfil these items (one order per workshop). */
 export function WorkshopLabel({ name, verified, className }: { name: string; verified: boolean; className?: string }) {
   return (
@@ -130,16 +157,12 @@ export function CartLine({ item, variant }: { item: CartItem; variant: 'compact'
     </button>
   );
 
-  const thumb = (sizeClass: string, sizes: string) => (
-    <div className={cn('relative shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)]', sizeClass)}>
-      <Image src={product.image} alt="" fill sizes={sizes} className="object-cover" />
-    </div>
-  );
+  const thumb = (sizeClass: string) => <CartThumb src={product.image} className={sizeClass} />;
 
   if (variant === 'compact') {
     return (
       <li className="flex gap-3 py-3">
-        {thumb('h-16 w-16', '64px')}
+        {thumb('h-16 w-16')}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -172,10 +195,9 @@ export function CartLine({ item, variant }: { item: CartItem; variant: 'compact'
         aria-label={`Chọn ${product.name}`}
         className="mt-6 h-[18px] w-[18px] accent-[var(--brand-bamboo)] md:mt-0"
       />
-      {thumb('h-[72px] w-[72px]', '72px')}
+      {thumb('h-[72px] w-[72px]')}
       <div className="min-w-0">
         <p className="line-clamp-2 text-[15px] font-medium leading-snug">{product.name}</p>
-        <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">{product.dimensions}</p>
         {notice ? (
           <p role="status" className="mt-1 text-[12.5px] text-[var(--status-warning-fg)]">{notice}</p>
         ) : (
@@ -189,9 +211,6 @@ export function CartLine({ item, variant }: { item: CartItem; variant: 'compact'
       </div>
       <span className="price-tabular hidden text-right text-[14.5px] text-[var(--text-secondary)] md:block">
         {formatVnd(product.price)}
-        {product.originalPrice && (
-          <span className="block text-[12px] text-[var(--text-muted)] line-through">{formatVnd(product.originalPrice)}</span>
-        )}
       </span>
       <span className="hidden justify-center md:flex">
         <QuantityStepper value={quantity} max={product.stock} onChange={(n) => updateQuantity(item.key, n)} label={product.name} />

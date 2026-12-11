@@ -2,11 +2,10 @@
 
 import { CircleCheck, ShoppingBag, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useStorefront } from '@/components/providers/storefront-provider';
-import { WorkshopLabel } from '@/components/storefront/cart-line';
+import { CartThumb, WorkshopLabel } from '@/components/storefront/cart-line';
 import { formatVnd } from '@/lib/catalog-data';
 import { CountBubble, iconButtonClass } from './icon-button';
 
@@ -115,9 +114,7 @@ export function HeaderCartBadge() {
             </div>
 
             <div className="flex gap-3 px-4 pb-3">
-              <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)]">
-                <Image src={product.image} alt="" fill sizes="56px" className="object-cover" />
-              </div>
+              <CartThumb src={product.image} className="h-14 w-14" />
               <div className="min-w-0">
                 <p className="line-clamp-2 text-[14px] font-medium leading-snug">{product.name}</p>
                 <p className="price-tabular mt-0.5 text-[13px] text-[var(--text-secondary)]">

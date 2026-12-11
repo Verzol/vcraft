@@ -169,11 +169,12 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/cart` | Buyer | Lấy giỏ hàng nhóm theo xưởng + nhóm "Không khả dụng" (giá & tồn realtime) | UC-30 |
-| `POST` | `/cart/items` | Buyer | Cộng thêm số lượng sản phẩm vào giỏ | UC-30 |
-| `PUT` | `/cart/items/{productId}` | Buyer | Đặt lại số lượng cụ thể của món trong giỏ | UC-30 |
-| `DELETE` | `/cart/items/{productId}` | Buyer | Xóa món khỏi giỏ | UC-30 |
-| `POST` | `/cart/merge` | Buyer | Gộp giỏ Guest từ trình duyệt vào tài khoản (cap theo tồn kho) | UC-30 |
+| `GET` | `/cart` | Buyer, Artisan | Giỏ hàng: `groups[]` (mỗi xưởng `shop` + `items[]`), `unavailable[]` (kèm `unavailableReason`), `lineCount`. Mỗi dòng: `productId`, `slug`, `name`, `price` và `availableQty` hiện tại, `quantity`, `image`, `shop`, `adjusted` (số lượng vừa hạ về số còn bán và được lưu, hiển thị `ERR-UC30-01`). Admin trả `ERR-UC30-05` | UC-30 |
+| `POST` | `/cart/preview` | Public | Tính giỏ Guest lưu trên trình duyệt. Body `items[]` (`productId`, `quantity`, tối đa 200 dòng). Trả cùng dạng `GET /cart`, giữ thứ tự gửi lên, bỏ sản phẩm không tồn tại hoặc dòng sai số lượng, không lưu gì | UC-30 |
+| `POST` | `/cart/items` | Buyer, Artisan | Body `productId`, `quantity?` (mặc định 1). Cộng thêm vào món, không vượt số còn bán: đã đủ hoặc bị hạ trả `ERR-UC30-01` (409, `details.available`, `details.quantity`). Sản phẩm không thêm được trả `ERR-UC30-03` (`details.reason`). Trả giỏ như `GET /cart` | UC-30 |
+| `PUT` | `/cart/items/{productId}` | Buyer, Artisan | Body `quantity`. Số nguyên từ 1, sai trả `ERR-UC30-02` (giữ số cũ); lớn hơn số còn bán thì lưu bằng số còn bán và trả `ERR-UC30-01`. Món không có trong giỏ trả 404 | UC-30 |
+| `DELETE` | `/cart/items/{productId}` | Buyer, Artisan | Xóa món khỏi giỏ (không có thì bỏ qua). Trả giỏ như `GET /cart` | UC-30 |
+| `POST` | `/cart/merge` | Buyer, Artisan | Gộp giỏ Guest khi đăng nhập hoặc đăng ký. Body như `/cart/preview`. Món trùng cộng số lượng, không vượt số còn bán; món của xưởng mình hoặc không khả dụng vẫn giữ. Trả giỏ kèm `adjusted` (có món bị hạ số lượng) | UC-30 |
 | `POST` | `/checkout/preview` | Buyer | Kiểm tra lại giá, tồn, phương thức giao & tính phí giao (kèm fallback GHN) | UC-31 |
 | `POST` | `/checkout` | Buyer | Khóa `products` theo thứ tự ID, trừ tồn nguyên tử, tạo đơn (`Idempotency-Key`) + link ZaloPay | UC-31 |
 | `POST` | `/orders/{id}/payment-retry` | Buyer | Tạo lại phiên thanh toán online trong hạn 15 phút | UC-31 |

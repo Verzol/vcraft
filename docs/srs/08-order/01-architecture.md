@@ -3,7 +3,7 @@ title: "08 — Mua hàng có sẵn — Kiến trúc và giao diện"
 code: SRS-08
 type: srs
 status: official
-version: 0.4.0
+version: 0.4.1
 date: 2026-11-18
 ---
 
@@ -15,9 +15,9 @@ API dùng tiền tố `/api`. Backend lấy danh tính từ phiên và kiểm qu
 
 ## UC-30 — Quản lý giỏ hàng
 
-`GET /me/cart` · `PUT, DELETE /me/cart/items/{productId}`
+`GET /cart` · `POST /cart/preview` · `POST /cart/items` · `PUT, DELETE /cart/items/{productId}` · `POST /cart/merge`
 
-Giỏ Guest ở trình duyệt. Gộp theo sản phẩm, giới hạn bằng số còn bán. Nhóm theo xưởng và tách món không khả dụng.
+Giỏ Guest lưu ở trình duyệt; giá và tình trạng tính lại bằng `/cart/preview`, không lưu ở backend. Giỏ Buyer lưu ở `cart_items`, gộp giỏ Guest khi đăng nhập hoặc đăng ký. Gộp theo sản phẩm, giới hạn bằng số còn bán. Nhóm theo xưởng và tách món không khả dụng kèm lý do. Mỗi thao tác trả lại cả giỏ để giao diện cập nhật không tải lại trang. Chi tiết request: [api.md §2.9](../../design/api.md#29-nhóm-08-order-uc-30--uc-33).
 
 **Dữ liệu liên quan** `cart_items`, `products`, `shops`.
 

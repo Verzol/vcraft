@@ -1,12 +1,11 @@
 'use client';
 
 import { ArrowRight, ShoppingBag } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect } from 'react';
 import { useStorefront } from '@/components/providers/storefront-provider';
 import { formatVnd } from '@/lib/catalog-data';
-import { CartLine, UndoRow, WorkshopLabel } from './cart-line';
+import { CartLine, CartThumb, UndoRow, WorkshopLabel } from './cart-line';
 import { DrawerEmpty, SideDrawer } from './side-drawer';
 
 /**
@@ -120,9 +119,7 @@ export function CartDrawer() {
                     <UndoRow key={item.key} verb="Đã xóa" name={item.product.name} onUndo={() => undoRemove(item.key)} />
                   ) : (
                     <li key={item.key} className="flex items-center gap-3 py-2.5">
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-[var(--radius-xs)] bg-[var(--bg-subtle)] opacity-60">
-                        <Image src={item.product.image} alt="" fill sizes="48px" className="object-cover grayscale" />
-                      </div>
+                      <CartThumb src={item.product.image} className="h-12 w-12" muted />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13.5px] text-[var(--text-secondary)]">{item.product.name}</p>
                         <p className="text-[12px] font-medium text-[var(--status-danger-fg)]">{reason}</p>

@@ -258,23 +258,24 @@ model Account {
 
   adminGrants          AdminGrant[]
   sessions             Session[]
-  applications         Application[]   @relation("ApplicantAccount")
-  reviewedApplications Application[]   @relation("ReviewerAccount")
+  applications         Application[]      @relation("ApplicantAccount")
+  reviewedApplications Application[]      @relation("ReviewerAccount")
+  applicationEvents    ApplicationEvent[] @relation("ApplicationEventActor")
   shop                 Shop?
-  reviewedShopChanges  ShopChange[]    @relation("ShopChangeReviewer")
-  verifiedCertificates Certificate[]   @relation("CertificateVerifier")
+  reviewedShopChanges  ShopChange[]       @relation("ShopChangeReviewer")
+  verifiedCertificates Certificate[]      @relation("CertificateVerifier")
   rfqs                 Rfq[]
   rfqEvents            RfqEvent[]
   cartItems            CartItem[]
   orders               Order[]
-  cancelRequests       CancelRequest[] @relation("CancelRequester")
-  resolvedCancelReqs   CancelRequest[] @relation("CancelResolver")
+  cancelRequests       CancelRequest[]    @relation("CancelRequester")
+  resolvedCancelReqs   CancelRequest[]    @relation("CancelResolver")
   orderEvents          OrderEvent[]
-  authoredArticles     Article[]       @relation("ArticleAuthor")
-  publishedArticles    Article[]       @relation("ArticlePublisher")
+  authoredArticles     Article[]          @relation("ArticleAuthor")
+  publishedArticles    Article[]          @relation("ArticlePublisher")
   actedEvents          Event[]
   notifications        Notification[]
-  uploadedAssets       Asset[]         @relation("AssetUploader")
+  uploadedAssets       Asset[]            @relation("AssetUploader")
 
   @@map("accounts")
 }
@@ -320,13 +321,33 @@ model Application {
   submittedAt     DateTime?         @map("submitted_at") @db.Timestamptz(6)
   decidedAt       DateTime?         @map("decided_at") @db.Timestamptz(6)
 
-  account  Account  @relation("ApplicantAccount", fields: [accountId], references: [id], onDelete: Cascade)
-  reviewer Account? @relation("ReviewerAccount", fields: [reviewerId], references: [id], onDelete: SetNull)
+  account  Account            @relation("ApplicantAccount", fields: [accountId], references: [id], onDelete: Cascade)
+  reviewer Account?           @relation("ReviewerAccount", fields: [reviewerId], references: [id], onDelete: SetNull)
   shops    Shop[]
+  events   ApplicationEvent[]
 
   @@unique([accountId, revision])
   @@index([status, submittedAt])
   @@map("applications")
+}
+
+/// UC-02 BR-7: one row per submit, resubmit and moderation decision, so the history keeps every reason.
+model ApplicationEvent {
+  id            String             @id @default(uuid()) @db.Uuid
+  applicationId String             @map("application_id") @db.Uuid
+  revision      Int
+  actorId       String?            @map("actor_id") @db.Uuid
+  action        String             @db.VarChar(50)
+  fromStatus    ApplicationStatus? @map("from_status")
+  toStatus      ApplicationStatus  @map("to_status")
+  reason        String?            @db.VarChar(500)
+  occurredAt    DateTime           @default(now()) @map("occurred_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor       Account?    @relation("ApplicationEventActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, occurredAt])
+  @@map("application_events")
 }
 
 // ============================================================================

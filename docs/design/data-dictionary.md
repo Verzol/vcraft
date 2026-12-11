@@ -132,6 +132,22 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | `submitted_at` | `submittedAt` | `TIMESTAMPTZ` | NULL | Ghi khi nộp; index sắp hàng chờ duyệt tăng dần | Owner, Admin |
 | `decided_at` | `decidedAt` | `TIMESTAMPTZ` | NULL | Thời điểm Admin ra quyết định | Owner, Admin |
 
+#### Bảng `application_events` (Lịch sử xử lý hồ sơ — UC-01, UC-02 BR-7)
+
+Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Không sửa, không xóa.
+
+| Cột DB | JSON | Kiểu & Độ dài | Null / Default | Validation & Ràng buộc | Hiển thị API |
+|---|---|---|---|---|---|
+| `id` | `id` | `UUID` | NOT NULL (PK) | Khóa chính | Admin |
+| `application_id` | — | `UUID` | NOT NULL (FK → `applications`, xóa theo hồ sơ) | Index `(application_id, occurred_at)` | Admin |
+| `revision` | `revision` | `INT` | NOT NULL | Lần gửi tại thời điểm ghi | Admin |
+| `actor_id` | `actor` | `UUID` | NULL (FK → `accounts`, `SET NULL`) | Người nộp hoặc Admin xử lý; API trả `actor.fullName` | Admin |
+| `action` | `action` | `VARCHAR(50)` | NOT NULL | `SUBMITTED`, `RESUBMITTED`, `APPROVED`, `NEEDS_REVISION`, `REJECTED` | Admin |
+| `from_status` | — | `ApplicationStatus` | NULL | Trạng thái trước | `Internal` |
+| `to_status` | — | `ApplicationStatus` | NOT NULL | Trạng thái sau | `Internal` |
+| `reason` | `reason` | `VARCHAR(500)` | NULL | Lý do của quyết định `NEEDS_REVISION`/`REJECTED` | Admin |
+| `occurred_at` | `occurredAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm thao tác | Admin |
+
 ---
 
 ### 3.2 Nhóm `02-showcase` & `05-village-map` (Gian hàng, Sản phẩm, Phân loại, Bản đồ)

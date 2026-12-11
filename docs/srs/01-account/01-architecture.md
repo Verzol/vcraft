@@ -21,17 +21,17 @@ Khi gửi mới hoặc nộp lại, chỉ chụp Trưởng BQL và Admin đang h
 
 Lấy account_id từ phiên mua. Mỗi tài khoản một bản ghi `applications`: bản nháp, lần gửi và lần gửi lại dùng chung bản ghi. Khóa sửa ở Chờ duyệt. Nộp lại sau Cần chỉnh sửa tăng `revision` trên cùng bản ghi. Ảnh tải lên với `ownerKind=APPLICATION` và gắn vào hồ sơ khi lưu nháp hoặc gửi; chỉ gắn được ảnh do chính tài khoản tải lên. Chi tiết request: [api.md §2.2](../../design/api.md#22-nhóm-01-account-uc-01--uc-05).
 
-**Dữ liệu liên quan** `applications`, `assets`, `events`.
+**Dữ liệu liên quan** `applications`, `application_events`, `assets`, `events`.
 
 ## UC-02 — Kiểm duyệt hồ sơ bán hàng
 
 Mỗi thao tác cần Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục, kể cả duyệt thay đổi địa chỉ và xác minh chứng nhận. Sai quyền trả ERR-UC04-06.
 
-`POST /admin/applications/{id}/decisions`
+`GET /admin/applications` · `GET /admin/applications/{id}` · `POST /admin/applications/{id}/decisions`
 
-Quyết định có điều kiện theo trạng thái hiện tại. Duyệt lần đầu khởi tạo gian hàng Đang chuẩn bị. Xử lý thay đổi tên, địa chỉ và xác minh chứng nhận bằng lệnh riêng.
+Quyết định có điều kiện theo trạng thái hiện tại: chỉ cập nhật khi hồ sơ còn Chờ duyệt, nếu không trả ERR-UC02-02 (BR-5). Duyệt lần đầu chuyển tài khoản thành Artisan và khởi tạo gian hàng Đang chuẩn bị trong cùng giao dịch, rồi sao chép ảnh xưởng sang gian hàng. Mỗi lần gửi, gửi lại và quyết định ghi một dòng `application_events` để hiển thị lịch sử xử lý (BR-7). Xử lý thay đổi tên, địa chỉ và xác minh chứng nhận bằng lệnh riêng. Chi tiết request: [api.md §2.2](../../design/api.md#22-nhóm-01-account-uc-01--uc-05).
 
-**Dữ liệu liên quan** `applications`, `shops`, `shop_changes`, `certificates`, `events`.
+**Dữ liệu liên quan** `applications`, `application_events`, `shops`, `assets`, `shop_changes`, `certificates`, `events`.
 
 ## UC-03 — Đăng ký tài khoản mua hàng
 

@@ -70,6 +70,7 @@ describe('SellerApplicationService (UC-01)', () => {
     application: Record<string, jest.Mock>;
     asset: Record<string, jest.Mock>;
     account: Record<string, jest.Mock>;
+    applicationEvent: Record<string, jest.Mock>;
     $transaction: jest.Mock;
   };
   let outbox: { emit: jest.Mock };
@@ -97,6 +98,7 @@ describe('SellerApplicationService (UC-01)', () => {
         findMany: jest.fn().mockResolvedValue([{ id: 'super-1' }, { id: 'mod-1' }]),
         findUniqueOrThrow: jest.fn(),
       },
+      applicationEvent: { create: jest.fn() },
       $transaction: jest.fn(),
     };
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));
@@ -126,6 +128,9 @@ describe('SellerApplicationService (UC-01)', () => {
         }),
       }),
     );
+    expect(db.applicationEvent.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ action: 'SUBMITTED', revision: 1, toStatus: 'PENDING' }),
+    });
     const event = outbox.emit.mock.calls[0][1];
     expect(event.kind).toBe('APPLICATION_SUBMITTED');
     expect(event.operationKey).toBe('application:app-1:submit:1');

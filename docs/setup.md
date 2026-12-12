@@ -53,6 +53,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | <http://localhost:3000/login> | Đăng nhập (UC-04) |
 | <http://localhost:3000/dev/login> | Đăng nhập nhanh không cần mật khẩu (chỉ dev) |
 | <http://localhost:3000/dev/ui> | Xem bộ component |
+| `/dev/mock-pay` | Cổng thanh toán giả lập khi `PAYMENT_DRIVER=mock`: đặt đơn ZaloPay sẽ mở trang này để chọn thành công, thất bại hoặc đóng trang (UC-31) |
 | <http://localhost:3001/api/docs> | Swagger |
 | <http://localhost:3001/api/v1/health/ready> | Kiểm tra API, DB, Storage |
 | <http://localhost:9001> | MinIO Console (`vcraft_minio` / `vcraft_minio_password`) |

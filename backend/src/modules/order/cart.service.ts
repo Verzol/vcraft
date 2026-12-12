@@ -61,7 +61,7 @@ export interface CartView {
   lineCount: number;
 }
 
-const productSelect = {
+export const productSelect = {
   id: true,
   slug: true,
   name: true,
@@ -304,7 +304,7 @@ export class CartService {
 }
 
 /** BR-9: Admin accounts have no cart (Alt-10). */
-function assertCanBuy(user: AuthenticatedUser) {
+export function assertCanBuy(user: AuthenticatedUser) {
   if (user.accountType === AccountType.ADMIN || user.accountType === AccountType.SUPER_ADMIN) {
     throw new BusinessException(
       CartError.ADMIN,

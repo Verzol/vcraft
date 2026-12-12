@@ -1,9 +1,11 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { useAuth } from '@/components/providers/auth-provider';
 import { ApiError } from '@/lib/api-client';
+import { loginHref } from '@/lib/auth-redirect';
 import {
   ADD_BLOCK_REASON,
   addCartItem,
@@ -28,6 +30,7 @@ import {
   type StoredCartLine,
 } from '@/lib/cart';
 import { STORE_PRODUCTS, type StoreProduct } from '@/lib/catalog-data';
+import { checkoutHref } from '@/lib/checkout';
 
 /**
  * Storefront state: cart (UC-30), wishlist, quick view.
@@ -188,6 +191,7 @@ const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
 export function StorefrontProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToastStack();
+  const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const canUseCart = !(user?.accountType === 'ADMIN' || user?.accountType === 'SUPER_ADMIN');
   const mode: 'pending' | 'none' | 'guest' | 'account' = authLoading
@@ -728,14 +732,12 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     (workshopId: string) => {
       const group = groups.find((g) => g.workshopId === workshopId);
       if (!group || group.selected.length === 0) return;
-      // TODO(UC-31): go to checkout with these items. Until then, say what would be bought.
-      toast({
-        type: 'info',
-        title: `Mua ${group.selected.length} món của ${group.workshopName}`,
-        description: 'Bước thanh toán (UC-31) chưa làm.',
-      });
+      const href = checkoutHref(group.selected.map((item) => item.key));
+      setCartOpen(false);
+      // UC-31 Alt-01: a guest signs in first; the browser cart is merged, then checkout opens.
+      router.push(user ? href : loginHref(href));
     },
-    [groups, toast],
+    [groups, router, user],
   );
 
   const value = useMemo<StorefrontContextValue>(

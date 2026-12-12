@@ -175,13 +175,14 @@
 | `PUT` | `/cart/items/{productId}` | Buyer, Artisan | Body `quantity`. Số nguyên từ 1, sai trả `ERR-UC30-02` (giữ số cũ); lớn hơn số còn bán thì lưu bằng số còn bán và trả `ERR-UC30-01`. Món không có trong giỏ trả 404 | UC-30 |
 | `DELETE` | `/cart/items/{productId}` | Buyer, Artisan | Xóa món khỏi giỏ (không có thì bỏ qua). Trả giỏ như `GET /cart` | UC-30 |
 | `POST` | `/cart/merge` | Buyer, Artisan | Gộp giỏ Guest khi đăng nhập hoặc đăng ký. Body như `/cart/preview`. Món trùng cộng số lượng, không vượt số còn bán; món của xưởng mình hoặc không khả dụng vẫn giữ. Trả giỏ kèm `adjusted` (có món bị hạ số lượng) | UC-30 |
-| `POST` | `/checkout/preview` | Buyer | Kiểm tra lại giá, tồn, phương thức giao & tính phí giao (kèm fallback GHN) | UC-31 |
-| `POST` | `/checkout` | Buyer | Khóa `products` theo thứ tự ID, trừ tồn nguyên tử, tạo đơn (`Idempotency-Key`) + link ZaloPay | UC-31 |
-| `POST` | `/orders/{id}/payment-retry` | Buyer | Tạo lại phiên thanh toán online trong hạn 15 phút | UC-31 |
-| `GET` | `/orders/{id}/payment-status` | Buyer | Tra cứu trạng thái thanh toán thủ công từ cổng | UC-31 |
+| `GET` | `/address-units` | Public | Danh mục hành chính 2 cấp từ 01/07/2025: `provinces[]` (`code`, `name`, `wards[[code, name]]`) | UC-31 |
+| `POST` | `/checkout/preview` | Buyer, Artisan | Body `productIds[]` (món đã chọn của một xưởng trong giỏ). Trả `shop` (kèm địa chỉ), `items[]` (giá và số lượng hiện tại), `subtotal`, `deliveryOptions[]` (`method`, `fee` của phương thức xưởng đang bật; GHN chưa có), `buyer` (họ tên, SĐT điền sẵn). Món vướng trả `ERR-UC31-01` (`details.items`) | UC-31 |
+| `POST` | `/checkout` | Buyer, Artisan | Header `Idempotency-Key`. Body `productIds[]`, `deliveryMethod` (`PICKUP` \| `SHOP_DELIVERY`), `shippingFee` và `prices[]` Buyer đang thấy, `paymentMethod` (`COD` \| `ZALOPAY`), `recipient` (`fullName`, `phone`; thêm `provinceCode`, `wardCode`, `addressDetail` khi giao tận nơi), `note?`. Khóa `products` theo thứ tự id, trừ tồn nguyên tử, tạo đơn `MH-năm-số`, bỏ món khỏi giỏ. Lỗi: `ERR-UC31-01`..`04` (`03` trả `details.options`, `04` trả `details.items` giá mới). 201 trả `order`, `payUrl` (ZaloPay) và `paymentError` (`ERR-UC31-06` khi cổng không mở được giao dịch, đơn vẫn Chờ thanh toán). Gửi trùng key trả lại đơn cũ | UC-31 |
+| `POST` | `/orders/{id}/payment-retry` | Buyer | Tra giao dịch cũ với cổng trước; đã thành công thì trả `payUrl: null`, chưa thì tạo giao dịch mới trong hạn 15 phút (hạn không đổi). Đơn không còn Chờ thanh toán hoặc quá hạn trả `ERR-UC31-09`; cổng lỗi trả `ERR-UC31-06` | UC-31 |
+| `GET` | `/orders/{id}/payment-status` | Buyer | Tra trạng thái giao dịch đang mở với cổng, áp dụng kết quả và trả đơn (`payment.status`, `minutesLeft`) | UC-31 |
 | `POST` | `/payments/webhooks/{provider}` | Payment Gateway | Webhook callback ZaloPay/VNPay (xác minh chữ ký & số tiền, idempotent, tự hoàn nếu đến muộn) | UC-31, 20, 33 |
 | `GET` | `/orders` | Buyer, Artisan | Danh sách đơn mua hàng lọc theo 8 trạng thái, mã đơn (`?role=buyer\|seller`) | UC-32 |
-| `GET` | `/orders/{id}` | Buyer, Artisan | Chi tiết đơn mua hàng, thanh toán và lịch sử `order_events` | UC-32 |
+| `GET` | `/orders/{id}` | Buyer, Artisan | Chi tiết đơn mua hàng, thanh toán và lịch sử `order_events`. Hiện trả cho Buyer chủ đơn (trang kết quả UC-31); phía xưởng và lịch sử làm ở UC-32 | UC-31, 32 |
 | `POST` | `/orders/{id}/transitions` | Artisan, Buyer | Xác nhận, từ chối, chuẩn bị, giao hàng, xác nhận nhận hàng / thu COD | UC-32 |
 | `POST` | `/orders/{id}/cancel` | Buyer, Artisan | Hủy trực tiếp đơn MH hoặc đơn DR (xưởng hủy `Đang chuẩn bị` truyền `restocked_qty` từng dòng) | UC-33 |
 | `POST` | `/orders/{id}/cancel-requests` | Buyer | Gửi yêu cầu hủy đơn DR đang sản xuất kèm lý do | UC-33 |

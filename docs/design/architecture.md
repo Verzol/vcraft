@@ -67,6 +67,30 @@ flowchart LR
 5. **Adapter / Strategy cho dịch vụ ngoài (`IPaymentGateway`, `IGeocodingService`, `IStorageService`):** Tách lớp giao tiếp ZaloPay/VNPay, Nominatim/Goong và GCS/MinIO qua NestJS DI để dễ mock và thay thế.
 6. **Explicit State Machine:** Kiểm soát chuyển trạng thái hợp lệ cho Đơn mua (8 trạng thái), Đơn đặt riêng (6 trạng thái), RFQ (6 trạng thái), Lô sản xuất (3 trạng thái) và Gian hàng (3 trạng thái).
 
+### 3.1. Transactional Outbox (UC-29)
+
+Worker gửi bù từ `events` mà không chạy lại nghiệp vụ nguồn. Xem [UC-29 BR-2, BR-6, BR-9, BR-12 và BR-13](../brd/07-notification/usecase.md#business-rules) và [hợp đồng liên nhóm](../srs/README.md).
+
+| Step | Action |
+|---|---|
+| Ghi sự kiện | UC nguồn xác định người nhận và quyền tại thời điểm sự kiện. `OutboxService.emit()` loại người thao tác trước khi lưu bản chụp gồm `userId`, `area`, `template`, `title`, `body`. |
+| Chọn sự kiện | Mỗi lần chạy `outbox.dispatch` lấy tối đa 10 lô, mỗi lô 50 sự kiện `PENDING`, theo `occurred_at ASC, id ASC`. Chỉ lấy sự kiện chưa hẹn giờ hoặc đã đến hạn khi bắt đầu lần chạy. |
+| Kiểm tra bản chụp | Nếu bản chụp không phải mảng hoặc có người nhận thiếu `template`, `title` hay `body` (kể cả chuỗi trắng), đánh dấu cả sự kiện `FAILED` và ghi log ngay. Mảng rỗng sau khi lọc là hợp lệ. |
+| Tạo thông báo | Dùng nội dung đã chụp, cắt theo giới hạn cột. Không kiểm tra lại tài khoản. Admin bị khóa sau khi ghi sự kiện vẫn có thể nhận thông báo từ sự kiện đó khi gửi bù. |
+| Thời điểm gửi | `notifications.created_at` lấy thời điểm worker tạo thông báo, kể cả khi gửi bù. Khóa duy nhất `(event_id, user_id)` ngăn gửi trùng. |
+| Thử lại | Sau lần gửi đầu tiên, tối đa 5 lần thử lại với thời gian chờ lần lượt 10 giây, 1 phút, 5 phút, 15 phút và 1 giờ. Worker xử lý vào nhịp đầu tiên đủ điều kiện. Nếu lần thử lại cuối thất bại, ghi log và chuyển sang `FAILED`. |
+
+#### Troubleshooting
+
+Ở MVP1, kiểm tra `last_error` và log của worker, khắc phục nguyên nhân rồi phát lại **một** sự kiện bằng SQL. Thay `$1` bằng tham số UUID của sự kiện đã kiểm tra.
+
+```sql
+UPDATE events
+SET dispatch_status = 'PENDING', retry_count = 0, next_retry_at = NULL, last_error = NULL
+WHERE id = $1::uuid AND dispatch_status = 'FAILED'
+RETURNING id, dispatch_status;
+```
+
 ## 4. Triển khai & CI/CD
 
 - **Môi trường cục bộ:** `docker-compose.yml` dựng PostgreSQL 16 và MinIO (bucket do `minio-init` tạo); extension `unaccent`, `pg_trgm`, `pgcrypto` và các ràng buộc viết tay nằm trong migration Prisma để chạy được cả trên Cloud SQL. Cài đặt: [setup.md](../setup.md).

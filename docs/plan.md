@@ -99,5 +99,5 @@
 | `schema.prisma`, `app.module.ts`, `package.json`, layout shell | Ai cũng sửa được. Báo cả nhóm trước, ghi rõ thay đổi trong mô tả PR. |
 | Migration | Rebase `main` trước khi tạo. Không sửa migration đã merge. |
 | Code chèn vào trang người khác | Slot component riêng thư mục (`components/order/*Slot.tsx`); chủ trang chỉ import. |
-| Cron | Mỗi người một file: `order.scheduler.ts` (Minh) · `quotation.scheduler.ts`, `outbox.worker.ts` (Hưng). |
+| Cron | Mỗi người một file: `order.scheduler.ts` (Minh) · `quotation.scheduler.ts`, `outbox.dispatcher.ts` (Hưng). |
 | API, mã lỗi, UI | Theo [api.md](design/api.md) · [error-codes.md](design/error-codes.md) · [design-system.md](design/design-system.md). |

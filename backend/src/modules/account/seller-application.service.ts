@@ -147,6 +147,17 @@ export class SellerApplicationService {
       if (count === 0) {
         throw sellerAppError(SellerAppError.ALREADY_SUBMITTED);
       }
+      // UC-02 BR-7: the submission is part of the moderation history.
+      await tx.applicationEvent.create({
+        data: {
+          applicationId: target.id,
+          revision,
+          actorId: user.id,
+          action: isResubmit ? 'RESUBMITTED' : 'SUBMITTED',
+          fromStatus: current?.status ?? ApplicationStatus.DRAFT,
+          toStatus: ApplicationStatus.PENDING,
+        },
+      });
 
       const template = isResubmit ? 'NT-UC01-02' : 'NT-UC01-01';
       await this.outbox.emit(tx, {

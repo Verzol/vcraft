@@ -6,6 +6,7 @@ Mô hình dữ liệu logic chính thức theo chín BRD tại `7e4e64b` (đã �
 erDiagram
     accounts ||--o{ admin_grants : authorizes
     accounts ||--o{ applications : submits
+    applications ||--o{ application_events : logs
     accounts ||--o| shops : owns
     shops ||--o{ products : lists
     categories ||--o{ products : classifies
@@ -40,6 +41,7 @@ Mỗi thực thể có khóa chính `id`. Mũi tên chỉ khóa ngoại, dấu h
 | `admin_grants` | account_id → accounts, permission_group (`MODERATION_CATALOG` \| `NEWS` \| `TRANSACTION_MONITORING`) | Duy nhất theo `(account_id, permission_group)`. Admin thường có ít nhất một trong ba nhóm cố định của UC-34. Chỉ Trưởng BQL cấp quyền. |
 | `sessions` | account_id → accounts, token_hash unique, last_active_at, expires_at, revoked_at? | Kiểm tra idle timeout (đề xuất 7 ngày Buyer/Artisan, 2 giờ Admin). Đổi mật khẩu thu hồi phiên khác; khóa/reset mật khẩu Admin thu hồi toàn bộ phiên. |
 | `applications` | account_id → accounts, revision, status (`DRAFT` \| `PENDING` \| `NEEDS_REVISION` \| `APPROVED` \| `REJECTED`), shop_name, proposed_address, private_phone, started_year, intro, decision_reason?, reviewer_id → accounts?, created_at, submitted_at?, decided_at? | Duy nhất theo `(account_id, revision)`. Tối đa một hồ sơ đang hoạt động (`DRAFT`/`PENDING`/`NEEDS_REVISION`) mỗi tài khoản. Sắp xếp hàng chờ duyệt theo `submitted_at` tăng dần. |
+| `application_events` | application_id → applications, revision, actor_id → accounts?, action, from_status?, to_status, reason?, occurred_at | Lịch sử xử lý hồ sơ (UC-02 BR-7). Một dòng cho mỗi lần gửi, gửi lại và quyết định; chỉ thêm, không sửa. |
 | `shops` | owner_id → accounts unique, application_id → applications, name, slug unique, address, started_year, story, public_phones, status (`PREPARING` \| `ACTIVE` \| `PAUSED`), accepts_requests, visit_mode, visit_note, latitude?, longitude?, first_opened_at?, created_at | Chỉ tạo gian hàng khi duyệt hồ sơ. `first_opened_at` ghi đúng một lần khi chuyển `PREPARING` → `ACTIVE` (không đổi khi mở lại sau `PAUSED`). Số điện thoại công khai do xưởng nhập riêng. |
 | `shop_changes` | shop_id → shops, proposed_name?, proposed_address?, proposed_latitude?, proposed_longitude?, status (`PENDING` \| `APPROVED` \| `REJECTED`), reviewer_id → accounts?, reason?, created_at, decided_at? | Tối đa một yêu cầu `PENDING` mỗi xưởng. Yêu cầu đổi địa chỉ bắt buộc kèm `(proposed_latitude, proposed_longitude)`. Duyệt cập nhật tên/địa chỉ/tọa độ trong cùng giao dịch. |
 | `certificates` | shop_id → shops, title, verification (`SELF_PROVIDED` \| `VERIFIED`), verified_by → accounts?, verified_at?, version, updated_at | Đổi nội dung hoặc ảnh thu hồi nhãn xác minh cũ và tăng `version`. Admin xác minh kiểm tra `version` chống race condition (`ERR-UC02-02`). |

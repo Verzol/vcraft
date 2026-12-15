@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
+import { AdminApplicationsController } from './admin-applications.controller';
+import { AdminApplicationsService } from './admin-applications.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { MeController } from './me.controller';
@@ -13,7 +15,12 @@ import { SellerApplicationService } from './seller-application.service';
  */
 @Module({
   imports: [AssetsModule],
-  controllers: [AuthController, MeController, SellerApplicationController],
-  providers: [AuthService, ProfileService, SellerApplicationService],
+  controllers: [
+    AuthController,
+    MeController,
+    SellerApplicationController,
+    AdminApplicationsController,
+  ],
+  providers: [AuthService, ProfileService, SellerApplicationService, AdminApplicationsService],
 })
 export class AccountModule {}

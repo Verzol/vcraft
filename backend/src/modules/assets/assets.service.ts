@@ -149,6 +149,50 @@ export class AssetsService {
     }
   }
 
+  /**
+   * Copies an asset's object (and thumbnail) to a new owner, moving it between the private and public
+   * buckets when needed, e.g. workshop photos from a seller application to the new shop (UC-02 BR-4).
+   */
+  async copyToOwner(
+    asset: Asset,
+    target: { ownerKind: string; ownerId: string; purpose: string; position: number },
+  ): Promise<Asset> {
+    const from = visibilityOf(asset.ownerKind);
+    const to = visibilityOf(target.ownerKind);
+    const baseKey = `${target.ownerKind.toLowerCase()}/${randomUUID()}`;
+    const objectKey = `${baseKey}.${asset.objectKey.split('.').pop()}`;
+    await this.storage.putObject({
+      key: objectKey,
+      body: await readAll(await this.storage.getObjectStream(asset.objectKey, from)),
+      contentType: asset.mime,
+      visibility: to,
+    });
+    let thumbnailKey: string | null = null;
+    if (asset.thumbnailKey) {
+      thumbnailKey = `${baseKey}_thumb.webp`;
+      await this.storage.putObject({
+        key: thumbnailKey,
+        body: await readAll(await this.storage.getObjectStream(asset.thumbnailKey, from)),
+        contentType: 'image/webp',
+        visibility: to,
+      });
+    }
+    return this.prisma.asset.create({
+      data: {
+        objectKey,
+        thumbnailKey,
+        originalFilename: asset.originalFilename,
+        mime: asset.mime,
+        size: asset.size,
+        ownerKind: target.ownerKind,
+        ownerId: target.ownerId,
+        purpose: target.purpose,
+        position: target.position,
+        uploadedById: asset.uploadedById,
+      },
+    });
+  }
+
   toView(asset: Asset): AssetView {
     const isPublic = visibilityOf(asset.ownerKind) === 'public';
     const contentUrl = `/api/v1/assets/${asset.id}/content`;
@@ -214,6 +258,13 @@ export function normalizeFilename(name: string): string {
     .replace(UNSAFE_FILENAME_CHARS, '_')
     .trim();
   return cleaned || 'file';
+}
+
+async function readAll(stream: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream)
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  return Buffer.concat(chunks);
 }
 
 function visibilityOf(ownerKind: string): StorageVisibility {

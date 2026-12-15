@@ -12,7 +12,7 @@ import {
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { SysError } from '../../common/exceptions/error-codes';
-import { OutboxRecipient, OutboxService } from '../../infrastructure/outbox/outbox.service';
+import { OutboxRecipient, OutboxService, OutboxTemplate } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { IMAGE_MIMES } from '../assets/asset.constants';
 import { AssetsService } from '../assets/assets.service';
@@ -258,7 +258,7 @@ export class SellerApplicationService {
   /** Trưởng BQL and active admins holding Kiểm duyệt & Danh mục (UC-01 step 7, UC-34 BR-4). */
   private async moderators(
     tx: Prisma.TransactionClient,
-    template: string,
+    template: OutboxTemplate,
     shopName: string,
   ): Promise<OutboxRecipient[]> {
     const admins = await tx.account.findMany({

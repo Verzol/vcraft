@@ -69,6 +69,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | Kiểm tra trước khi mở PR | `npm run check` |
 | Chẩn đoán lỗi | `npm run doctor` |
 | Xóa sạch dữ liệu Docker | `npm run infra:destroy` rồi `npm run setup` |
+| Dùng ZaloPay sandbox thay cổng giả lập | Trong `backend/.env`: `PAYMENT_DRIVER=zalopay`, điền `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (lấy theo [vendor/README.md](design/vendor/README.md#not-covered-by-the-spec)), rồi chạy lại API. Thanh toán bằng thẻ ATM test của ZaloPay. Ở máy local ZaloPay không gọi được webhook vào `localhost`; kết quả được tra với cổng khi quay lại trang đơn, khi bấm Kiểm tra lại kết quả và mỗi phút |
 
 ## 5. Troubleshooting
 

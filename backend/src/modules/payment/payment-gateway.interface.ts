@@ -48,6 +48,8 @@ export interface RefundResult {
 
 export interface IPaymentGateway {
   readonly provider: string;
+  /** Body to answer an unsigned or tampered webhook with (HTTP 200), when the provider expects one. */
+  readonly webhookRejection?: unknown;
   createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult>;
   /** Verifies the signature and parses the body; returns null when the signature is invalid. */
   parseWebhook(

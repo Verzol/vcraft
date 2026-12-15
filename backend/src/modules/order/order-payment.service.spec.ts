@@ -1,6 +1,7 @@
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { IPaymentGateway, ProviderPaymentStatus } from '../payment/payment-gateway.interface';
+import { vnDatePrefix } from '../payment/zalopay-payment.gateway';
 import { OrderPaymentService } from './order-payment.service';
 
 interface Attempt {
@@ -176,7 +177,7 @@ describe('OrderPaymentService (UC-31 online payment)', () => {
     expect(res.payUrl).toBe('http://pay');
     expect(attempts.map((a) => [a.reference, a.status])).toEqual([
       ['MH-2026-0001-1', 'FAILED'],
-      ['MH-2026-0001-2', 'PENDING'],
+      [`${vnDatePrefix()}2026000102`, 'PENDING'],
     ]);
     expect(order.paymentDueAt).toBe(due);
   });

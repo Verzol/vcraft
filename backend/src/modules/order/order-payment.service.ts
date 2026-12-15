@@ -10,6 +10,7 @@ import {
   PaymentWebhookEvent,
   ProviderPaymentStatus,
 } from '../payment/payment-gateway.interface';
+import { vnDatePrefix } from '../payment/zalopay-payment.gateway';
 import { CONFIRM_WINDOW_MS, orderInclude, OrderView, ReadyState, toOrderView } from './order-view';
 
 export const PaymentError = {
@@ -42,7 +43,10 @@ export class OrderPaymentService {
       where: { id: orderId },
       include: { _count: { select: { paymentAttempts: true } } },
     });
-    const reference = `${order.code}-${order._count.paymentAttempts + 1}`;
+    // yyMMdd + order code digits + 2-digit attempt, e.g. 2612122026001001: unique, digits only and
+    // short, as ZaloPay's app_trans_id requires (format yyMMddxxxxxxxxx, max 40).
+    const attemptNo = String(order._count.paymentAttempts + 1).padStart(2, '0');
+    const reference = `${vnDatePrefix()}${order.code.replace(/\D/g, '')}${attemptNo}`;
     const attempt = await this.prisma.paymentAttempt.create({
       data: {
         orderId,
@@ -143,6 +147,7 @@ export class OrderPaymentService {
     }
     const event: PaymentWebhookEvent | null = await this.gateway.parseWebhook(body, headers);
     if (!event) {
+      if (this.gateway.webhookRejection) return this.gateway.webhookRejection;
       throw new BusinessException(
         SysError.BAD_REQUEST,
         'Chữ ký không hợp lệ.',

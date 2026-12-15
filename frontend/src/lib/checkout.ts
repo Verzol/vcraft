@@ -122,7 +122,6 @@ export const paymentFailedMessage = (minutes: number) =>
   `Thanh toán chưa thành công. Bạn có thể thanh toán lại trong ${minutes} phút.`;
 export const paymentPendingMessage = (minutes: number) =>
   `Chưa nhận được kết quả thanh toán. Hệ thống đang kiểm tra; bạn có thể thanh toán lại trong ${minutes} phút.`;
-
 export const VN_PHONE = /^0\d{9}$/;
 
 export const previewCheckout = (productIds: string[]) =>

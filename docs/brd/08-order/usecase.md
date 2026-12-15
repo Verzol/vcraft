@@ -3,8 +3,8 @@ title: "08 — Mua hàng có sẵn"
 group: 08-order
 type: brd
 status: draft
-version: 0.3.0
-date: 2026-11-25
+version: 0.3.2
+date: 2026-12-11
 author: Khánh Chi
 ---
 
@@ -323,10 +323,10 @@ Resume: Quay lại giỏ với các món đã chọn rồi tiếp tục bước 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Backend | Backend tạo giao dịch thanh toán với cổng cho đúng tổng thanh toán của đơn và trả về đường dẫn thanh toán. | Đơn Chờ thanh toán đã có giao dịch. |
-| 2 | Frontend | Frontend chuyển Buyer sang trang thanh toán của cổng, đồng thời hiển thị thời gian còn lại của hạn thanh toán. | Buyer thanh toán tại cổng. |
+| 2 | Frontend | Frontend chuyển Buyer sang trang thanh toán của cổng ngay trong tab đang dùng, không mở tab mới. Trang Thanh toán trong lịch sử trình duyệt được thay bằng trang kết quả của đơn, nên bấm Quay lại từ cổng sẽ về trang kết quả (hiển thị thời gian còn lại của hạn thanh toán). | Buyer thanh toán tại cổng. |
 | 3 | Hệ thống | Cổng báo kết quả thanh toán thành công và Backend xác thực kết quả. Đơn chuyển Chờ xác nhận; trạng thái thanh toán Đã thanh toán; bắt đầu tính hạn xác nhận 3 ngày. | Đơn vào hàng chờ xác nhận của xưởng. |
 | 4 | Hệ thống | Hệ thống gửi NT-UC31-02 cho Buyer và NT-UC31-01 cho xưởng. | Hai bên biết kết quả. |
-| 5 | Frontend | Frontend đưa Buyer về trang kết quả, hiển thị "Đặt hàng thành công" kèm mã đơn và trạng thái thanh toán "Đã thanh toán". | Buyer thấy đơn đã thanh toán. |
+| 5 | Frontend | Cổng đưa Buyer về trang kết quả trong cùng tab. Trang kết quả tra trạng thái với cổng rồi hiển thị "Đặt hàng thành công" kèm mã đơn và trạng thái thanh toán "Đã thanh toán". | Buyer thấy đơn đã thanh toán. |
 
 Resume: Kết thúc.
 
@@ -462,7 +462,7 @@ Resume: Theo kết quả ở bước 3; Buyer chọn Thanh toán lại thì như
 | Món thanh toán | Chỉ xem | Các món đã chọn của một xưởng, không vượt số còn bán | — | Ảnh, tên, đơn giá, số lượng, thành tiền |
 | Họ tên người nhận | Text | 1-100 ký tự | Có | Điền sẵn từ hồ sơ, sửa được; chỉ áp cho đơn này. Ví dụ: "Nguyễn Văn A" |
 | Số điện thoại | Text | Số điện thoại Việt Nam hợp lệ, cùng quy tắc UC-05 | Có | Điền sẵn từ hồ sơ, sửa được; chỉ áp cho đơn này |
-| Địa chỉ nhận | Chọn theo danh mục cộng Text | Tỉnh hoặc thành phố, quận hoặc huyện, phường hoặc xã chọn theo danh mục (cấp dưới phụ thuộc cấp trên); số nhà, đường 5-255 ký tự | Có khi Xưởng tự giao hoặc GHN; không có khi Nhận tại xưởng | Nhập tại thanh toán; không có sổ địa chỉ (ngoài phạm vi) |
+| Địa chỉ nhận | Chọn theo danh mục cộng Text | Tỉnh hoặc thành phố, rồi phường hoặc xã chọn theo danh mục hành chính 2 cấp áp dụng từ 01/07/2025 (cấp dưới phụ thuộc cấp trên); số nhà, đường 5-255 ký tự | Có khi Xưởng tự giao hoặc GHN; không có khi Nhận tại xưởng | Nhập tại thanh toán; không có sổ địa chỉ (ngoài phạm vi) |
 | Phương thức giao | Chọn một | Chỉ phương thức xưởng đang bật | Có | Nhận tại xưởng (0 ₫), Xưởng tự giao (phí cố định của xưởng), GHN (Should) |
 | Phương thức thanh toán | Chọn một | COD hoặc ZaloPay | Có | Mặc định COD |
 | Ghi chú cho xưởng | Text | Tối đa 500 ký tự | Không | |
@@ -521,7 +521,7 @@ Resume: Theo kết quả ở bước 3; Buyer chọn Thanh toán lại thì như
 | UC-31-AC-02 | Trang Thanh toán mở | Đổi phương thức giao từ Xưởng tự giao sang Nhận tại xưởng | Phí giao về 0 ₫, tổng cập nhật không tải lại trang, ô địa chỉ nhận ẩn, hiện địa chỉ xưởng và nút Chỉ đường | Main Flow, BR-5 |
 | UC-31-AC-03 | Xưởng chỉ bật Nhận tại xưởng | Buyer mở trang Thanh toán | Chỉ hiển thị phương thức Nhận tại xưởng | BR-5 |
 | UC-31-AC-04 | Hồ sơ Buyer đã có họ tên và số điện thoại | Mở trang Thanh toán | Hai trường được điền sẵn, sửa được; sửa không đổi hồ sơ | Main Flow, BR-12 |
-| UC-31-AC-05 | Buyer chọn ZaloPay | Chọn Đặt hàng | Tạo đơn Chờ thanh toán với hạn 15 phút; hiển thị "Đơn hàng đã được tạo. Vui lòng hoàn tất thanh toán trong 15 phút" (không hiện "Đặt hàng thành công") rồi chuyển sang cổng; số còn bán đã giảm | Main Flow, Alt-02, BR-3, BR-7 |
+| UC-31-AC-05 | Buyer chọn ZaloPay | Chọn Đặt hàng | Tạo đơn Chờ thanh toán với hạn 15 phút; chuyển sang cổng ngay trong tab đang dùng, không mở tab mới; Buyer quay lại khi chưa trả thì trang kết quả hiển thị "Đơn hàng đã được tạo. Vui lòng hoàn tất thanh toán trong 15 phút" (không hiện "Đặt hàng thành công"); số còn bán đã giảm | Main Flow, Alt-02, BR-3, BR-7 |
 | UC-31-AC-06 | Đơn Chờ thanh toán | Thanh toán thành công tại cổng trong hạn | Đơn Chờ xác nhận, thanh toán Đã thanh toán; Buyer nhận NT-UC31-02, xưởng nhận NT-UC31-01 ghi "đã thanh toán online"; Buyer về trang kết quả và lúc này mới thấy "Đặt hàng thành công" | Alt-02, BR-7 |
 | UC-31-AC-07 | Đơn Chờ thanh toán | Buyer chọn hủy tại cổng hoặc cổng báo thanh toán thất bại | Hiển thị ERR-UC31-05; đơn vẫn Chờ thanh toán với hạn cũ; có Thanh toán lại và Hủy đơn | Alt-03, BR-8 |
 | UC-31-AC-08 | Đơn Chờ thanh toán, đã 15 phút chưa thanh toán | Hết hạn | Đơn Đã hủy, số còn bán được hoàn lại, Buyer nhận NT-UC31-03; có nút Mua lại | Alt-04, BR-8 |

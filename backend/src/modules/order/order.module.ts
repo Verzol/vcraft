@@ -1,4 +1,12 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '../assets/assets.module';
+import { CartController } from './cart.controller';
+import { CartService } from './cart.service';
+import { CheckoutController } from './checkout.controller';
+import { CheckoutService } from './checkout.service';
+import { OrderPaymentService } from './order-payment.service';
+import { OrderScheduler } from './order.scheduler';
+import { PaymentWebhookController } from './payment-webhook.controller';
 
 /**
  * Owner: Giang Tuấn Minh — docs/brd/08-order
@@ -7,7 +15,8 @@ import { Module } from '@nestjs/common';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  controllers: [],
-  providers: [],
+  imports: [AssetsModule],
+  controllers: [CartController, CheckoutController, PaymentWebhookController],
+  providers: [CartService, CheckoutService, OrderPaymentService, OrderScheduler],
 })
 export class OrderModule {}

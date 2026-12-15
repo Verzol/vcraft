@@ -53,6 +53,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | <http://localhost:3000/login> | Đăng nhập (UC-04) |
 | <http://localhost:3000/dev/login> | Đăng nhập nhanh không cần mật khẩu (chỉ dev) |
 | <http://localhost:3000/dev/ui> | Xem bộ component |
+| `/dev/mock-pay` | Cổng thanh toán giả lập khi `PAYMENT_DRIVER=mock`: đặt đơn ZaloPay sẽ mở trang này để chọn thành công, thất bại hoặc đóng trang (UC-31) |
 | <http://localhost:3001/api/docs> | Swagger |
 | <http://localhost:3001/api/v1/health/ready> | Kiểm tra API, DB, Storage |
 | <http://localhost:9001> | MinIO Console (`vcraft_minio` / `vcraft_minio_password`) |
@@ -68,6 +69,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | Kiểm tra trước khi mở PR | `npm run check` |
 | Chẩn đoán lỗi | `npm run doctor` |
 | Xóa sạch dữ liệu Docker | `npm run infra:destroy` rồi `npm run setup` |
+| Dùng ZaloPay sandbox thay cổng giả lập | Trong `backend/.env`: `PAYMENT_DRIVER=zalopay`, điền `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (lấy theo [vendor/README.md](design/vendor/README.md#not-covered-by-the-spec)), rồi chạy lại API. Thanh toán bằng thẻ ATM test của ZaloPay. Ở máy local ZaloPay không gọi được webhook vào `localhost`; kết quả được tra với cổng khi quay lại trang đơn, khi bấm Kiểm tra lại kết quả và mỗi phút |
 
 ## 5. Troubleshooting
 

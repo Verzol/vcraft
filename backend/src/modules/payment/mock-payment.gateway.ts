@@ -22,25 +22,29 @@ export const MOCK_SIGNATURE_VALUE = 'vcraft-dev';
  *   x-mock-signature: vcraft-dev
  *   { "reference": "<payment_attempts.reference>", "status": "SUCCEEDED", "amount": "450000" }
  *
- * (the webhook route belongs to the order module, UC-31). Refunds always succeed, except when the
- * reason contains "FAIL", which lets you exercise the refund retry path (UC-33).
+ * (the webhook route belongs to the order module, UC-31). The pay URL opens the dev page
+ * `/dev/mock-pay` on the web app, which sends that webhook for you. Results it received are
+ * remembered in memory so `queryStatus` answers like a real gateway would (lost on restart).
+ * Refunds always succeed, except when the reason contains "FAIL", which lets you exercise the
+ * refund retry path (UC-33).
  */
 @Injectable()
 export class MockPaymentGateway implements IPaymentGateway {
   readonly provider = 'mock';
   private readonly logger = new Logger(MockPaymentGateway.name);
+  private readonly results = new Map<string, ProviderPaymentStatus>();
 
   constructor(private readonly config: ConfigService) {}
 
   async createPayment(input: CreatePaymentInput): Promise<CreatePaymentResult> {
-    const returnUrl = new URL(
-      input.returnUrl,
-      this.config.get('PUBLIC_WEB_URL', 'http://localhost:3000'),
-    );
-    returnUrl.searchParams.set('mockPayment', input.reference);
+    const web = this.config.get<string>('PUBLIC_WEB_URL', 'http://localhost:3000');
+    const payUrl = new URL('/dev/mock-pay', web);
+    payUrl.searchParams.set('reference', input.reference);
+    payUrl.searchParams.set('amount', input.amount.toString());
+    payUrl.searchParams.set('return', input.returnUrl);
     this.logger.log(`Mock payment ${input.reference} for ${input.amount} VND`);
     return {
-      payUrl: returnUrl.toString(),
+      payUrl: payUrl.toString(),
       providerRef: `MOCK-${input.reference}`,
     };
   }
@@ -57,6 +61,7 @@ export class MockPaymentGateway implements IPaymentGateway {
     };
     if (!payload?.reference || !payload.status || payload.amount === undefined) return null;
     if (!['SUCCEEDED', 'FAILED', 'EXPIRED'].includes(payload.status)) return null;
+    this.results.set(payload.reference, payload.status as ProviderPaymentStatus);
     return {
       reference: payload.reference,
       status: payload.status as PaymentWebhookEvent['status'],
@@ -66,8 +71,8 @@ export class MockPaymentGateway implements IPaymentGateway {
     };
   }
 
-  async queryStatus(): Promise<ProviderPaymentStatus> {
-    return 'PENDING';
+  async queryStatus(reference: string): Promise<ProviderPaymentStatus> {
+    return this.results.get(reference) ?? 'PENDING';
   }
 
   async refund(input: RefundInput): Promise<RefundResult> {

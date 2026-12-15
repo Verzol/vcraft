@@ -415,8 +415,8 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `payment_method` | `paymentMethod` | `PaymentMethod` | NULL | Bắt buộc (`COD`/`ZALOPAY`/`VNPAY`) khi `READY`; NULL khi `CUSTOM` | Buyer, Seller, Admin |
 | `payment_state` | `paymentState` | `PaymentState` | NOT NULL, `'UNPAID'` | Độc lập với `state` | Buyer, Seller, Admin |
 | `delivery_method` | `deliveryMethod` | `DeliveryMethod` | NOT NULL | Quyết định bỏ qua `SHIPPING` khi `PICKUP` | Buyer, Seller, Admin |
-| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NOT NULL | `{ fullName, phone, province, district, ward, addressDetail }` | Buyer, Seller, Admin |
-| `delivery_snapshot` | `deliverySnapshot` | `JSONB` | NOT NULL | `{ method, fee, itemsTotal }` | Buyer, Seller, Admin |
+| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NOT NULL | `{ fullName, phone }`; thêm `provinceCode, provinceName, wardCode, wardName, addressDetail` khi Xưởng tự giao (danh mục 2 cấp từ 01/07/2025, không có quận/huyện) | Buyer, Seller, Admin |
+| `delivery_snapshot` | `deliverySnapshot` | `JSONB` | NOT NULL | `{ method, fee, shopAddress }`; tiền hàng = `amount - fee` | Buyer, Seller, Admin |
 | `note` | `note` | `VARCHAR(500)` | NULL | Ghi chú Buyer cho xưởng (UC-31) | Buyer, Seller, Admin |
 | `shipping_note` | `shippingNote` | `VARCHAR(200)` | NULL | Đơn vị vận chuyển / ghi chú giao (UC-22) | Buyer, Seller, Admin |
 | `amount` | `amount` | `BIGINT` | NOT NULL | Tổng thanh toán (VND nguyên `>= 0`) | Buyer, Seller, Admin |
@@ -431,7 +431,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 
 #### Bảng `order_lines`, `payment_attempts`, `refunds`, `cancel_requests`, `order_events`
 
-- **`order_lines`**: `id (PK)`, `order_id (FK)`, `product_id (FK?)`, `product_snapshot (JSONB: { name, thumbnailUrl, kind })`, `specification (VARCHAR 2000?)`, `quantity (INT >= 1)`, `unit_price (BIGINT >= 0)`, `restocked_qty (INT DEFAULT 0, 0..quantity)`.
+- **`order_lines`**: `id (PK)`, `order_id (FK)`, `product_id (FK?)`, `product_snapshot (JSONB: { name, slug, image })`, `specification (VARCHAR 2000?)`, `quantity (INT >= 1)`, `unit_price (BIGINT >= 0)`, `restocked_qty (INT DEFAULT 0, 0..quantity)`.
 - **`payment_attempts`**: `id (PK)`, `order_id (FK)`, `provider (VARCHAR 20: ZALOPAY|VNPAY)`, `reference (VARCHAR 100 UNIQUE)`, `purpose (PaymentPurpose)`, `amount (BIGINT > 0)`, `status (PaymentAttemptStatus)`, `expires_at (TIMESTAMPTZ?)`, `created_at (TIMESTAMPTZ)`.
 - **`refunds`**: `id (PK)`, `payment_id (FK → payment_attempts)`, `reason (VARCHAR 50)`, `idempotency_key (VARCHAR 120 UNIQUE theo payment_id+reason)`, `amount (BIGINT > 0)`, `provider_ref (VARCHAR 100?)`, `state (RefundState: PENDING|SUCCEEDED|FAILED)`, `retry_count (SMALLINT DEFAULT 0, max 5)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`, `created_at`, `updated_at`.
 - **`cancel_requests`**: `id (PK)`, `order_id (FK)`, `requester_id (FK → accounts)`, `reason (VARCHAR 500, 10–500 ký tự)`, `state (CancelRequestState)`, `deposit_handling (DepositHandling?)`, `decision_reason (VARCHAR 500?, 10–500 ký tự khi từ chối)`, `resolved_by (FK → accounts?)`, `created_at`, `resolved_at (TIMESTAMPTZ?)`. Partial `UNIQUE(order_id) WHERE state = 'PENDING_SHOP'`.

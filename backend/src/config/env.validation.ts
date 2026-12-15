@@ -145,6 +145,13 @@ export class EnvVars {
   // --- Payments ---
   @IsIn(PAYMENT_DRIVERS)
   PAYMENT_DRIVER: PaymentDriver = 'mock';
+
+  @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_APP_ID?: string;
+  @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_KEY1?: string;
+  @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_KEY2?: string;
+  ZALOPAY_ENDPOINT = 'https://sb-openapi.zalopay.vn/v2';
+  /** Public URL ZaloPay calls after a payment (`…/api/v1/payments/webhooks/zalopay`); empty = the app's registered one. */
+  @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_CALLBACK_URL?: string;
 }
 
 /** Used by ConfigModule: fails fast at boot with every problem listed, instead of at first use. */
@@ -158,6 +165,11 @@ export function validateEnv(raw: Record<string, unknown>): EnvVars {
     Object.values(e.constraints ?? {}).map((msg) => `${e.property}: ${msg}`),
   );
 
+  if (env.PAYMENT_DRIVER === 'zalopay') {
+    for (const key of ['ZALOPAY_APP_ID', 'ZALOPAY_KEY1', 'ZALOPAY_KEY2'] as const) {
+      if (!env[key]) problems.push(`${key}: required when PAYMENT_DRIVER=zalopay`);
+    }
+  }
   if (env.STORAGE_DRIVER === 'minio') {
     for (const key of ['MINIO_ENDPOINT', 'MINIO_ACCESS_KEY', 'MINIO_SECRET_KEY'] as const) {
       if (!env[key]) problems.push(`${key}: required when STORAGE_DRIVER=minio`);

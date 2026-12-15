@@ -105,7 +105,7 @@ export function ProductCard({ product, plain = false }: { product: StoreProduct;
           ) : (
             <button
               type="button"
-              onClick={() => addToCart(product)}
+              onClick={() => void addToCart(product.id)}
               disabled={soldOut}
               className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3 text-xs font-semibold text-[var(--cta-fg)] shadow-sm transition-colors hover:bg-[var(--cta-hover)] disabled:bg-[var(--bg-hover)] disabled:text-[var(--text-muted)]"
             >
@@ -188,7 +188,7 @@ export function ProductCard({ product, plain = false }: { product: StoreProduct;
           ) : (
             <button
               type="button"
-              onClick={() => addToCart(product)}
+              onClick={() => void addToCart(product.id)}
               disabled={soldOut}
               aria-label={soldOut ? `${product.name} đã hết hàng` : `Thêm ${product.name} vào giỏ`}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--brand-bamboo-soft)] text-[var(--brand-bamboo)] transition-colors hover:bg-[var(--brand-bamboo)] hover:text-white disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-muted)]"

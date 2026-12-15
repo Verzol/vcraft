@@ -64,7 +64,7 @@ flowchart LR
 2. **Repository & Unit of Work (Prisma):** Quản lý giao dịch (`$transaction`) và khóa bi quan theo thứ tự ID (`SELECT ... FOR UPDATE`) cho giữ tồn kho (UC-31), chấp nhận báo giá (UC-20), duyệt hồ sơ/địa chỉ (UC-02) và cập nhật lô (UC-14/15).
 3. **Auth & Realtime RBAC Guards:** Kiểm tra phiên server-side, idle timeout, quyền bán của xưởng và nhóm quyền hiện hành của Admin trên từng request.
 4. **Transactional Outbox (`events` → `notifications`):** Ghi sự kiện trong cùng giao dịch nghiệp vụ với `operation_key` duy nhất; worker đọc và tạo thông báo độc lập, không ảnh hưởng giao dịch nguồn.
-5. **Adapter / Strategy cho dịch vụ ngoài (`IPaymentGateway`, `IGeocodingService`, `IStorageService`):** Tách lớp giao tiếp ZaloPay/VNPay, Nominatim/Goong và GCS/MinIO qua NestJS DI để dễ mock và thay thế.
+5. **Adapter / Strategy cho dịch vụ ngoài (`IPaymentGateway`, `IGeocodingService`, `IStorageService`):** Tách lớp giao tiếp ZaloPay/VNPay, Nominatim/Goong và GCS/MinIO qua NestJS DI để dễ mock và thay thế. Spec API của nhà cung cấp lưu ở [vendor/](vendor/README.md).
 6. **Explicit State Machine:** Kiểm soát chuyển trạng thái hợp lệ cho Đơn mua (8 trạng thái), Đơn đặt riêng (6 trạng thái), RFQ (6 trạng thái), Lô sản xuất (3 trạng thái) và Gian hàng (3 trạng thái).
 
 ### 3.1. Transactional Outbox (UC-29)

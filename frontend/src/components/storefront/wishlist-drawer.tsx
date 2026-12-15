@@ -127,7 +127,7 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
         type="button"
         onClick={() => {
           // Silent: the button itself turns into "Trong giỏ (n)", so no header popover behind the overlay.
-          addToCart(product, { silent: true });
+          void addToCart(product.id, { silent: true });
         }}
         className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-3.5 text-[13px] font-medium text-[var(--cta-fg)] hover:bg-[var(--cta-hover)]"
       >

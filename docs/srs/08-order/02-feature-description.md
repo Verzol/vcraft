@@ -53,7 +53,7 @@ Giữ hàng nguyên tử cho đúng một xưởng. COD vào Chờ xác nhận, 
 | Món thanh toán | Chỉ xem | Các món đã chọn của một xưởng, không vượt số còn bán | — | Ảnh, tên, đơn giá, số lượng, thành tiền |
 | Họ tên người nhận | Text | 1-100 ký tự | Có | Điền sẵn từ hồ sơ, sửa được; chỉ áp cho đơn này. Ví dụ: "Nguyễn Văn A" |
 | Số điện thoại | Text | Số điện thoại Việt Nam hợp lệ, cùng quy tắc UC-05 | Có | Điền sẵn từ hồ sơ, sửa được; chỉ áp cho đơn này |
-| Địa chỉ nhận | Chọn theo danh mục cộng Text | Tỉnh hoặc thành phố, quận hoặc huyện, phường hoặc xã chọn theo danh mục (cấp dưới phụ thuộc cấp trên); số nhà, đường 5-255 ký tự | Có khi Xưởng tự giao hoặc GHN; không có khi Nhận tại xưởng | Nhập tại thanh toán; không có sổ địa chỉ (ngoài phạm vi) |
+| Địa chỉ nhận | Chọn theo danh mục cộng Text | Tỉnh hoặc thành phố, rồi phường hoặc xã chọn theo danh mục hành chính 2 cấp áp dụng từ 01/07/2025 (cấp dưới phụ thuộc cấp trên); số nhà, đường 5-255 ký tự | Có khi Xưởng tự giao hoặc GHN; không có khi Nhận tại xưởng | Nhập tại thanh toán; không có sổ địa chỉ (ngoài phạm vi) |
 | Phương thức giao | Chọn một | Chỉ phương thức xưởng đang bật | Có | Nhận tại xưởng (0 ₫), Xưởng tự giao (phí cố định của xưởng), GHN (Should) |
 | Phương thức thanh toán | Chọn một | COD hoặc ZaloPay | Có | Mặc định COD |
 | Ghi chú cho xưởng | Text | Tối đa 500 ký tự | Không | |

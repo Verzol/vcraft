@@ -1,26 +1,66 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { useAuth } from '@/components/providers/auth-provider';
+import { ApiError } from '@/lib/api-client';
+import { loginHref } from '@/lib/auth-redirect';
+import {
+  ADD_BLOCK_REASON,
+  addCartItem,
+  ERR_ADMIN,
+  ERR_CANNOT_ADD,
+  ERR_INVALID_QUANTITY,
+  ERR_OVER_STOCK,
+  getCart,
+  invalidQuantityMessage,
+  LOAD_FAILED_MESSAGE,
+  MERGE_ADJUSTED_MESSAGE,
+  mergeCart,
+  overStockMessage,
+  previewCart,
+  readGuestCart,
+  removeCartItem,
+  setCartQuantity,
+  viewLines,
+  writeGuestCart,
+  type CartApiLine,
+  type CartView,
+  type StoredCartLine,
+} from '@/lib/cart';
 import { STORE_PRODUCTS, type StoreProduct } from '@/lib/catalog-data';
+import { checkoutHref } from '@/lib/checkout';
 
 /**
  * Storefront state: cart (UC-30), wishlist, quick view.
  *
  * Cart rules (BRD 08-order, UC-30):
- * - One line per product (no colour/size variants, BRD 02), quantity 1..stock (BR-7).
- * - Adding does not reserve stock (BR-1). Price and availability are always the current ones (BR-6).
+ * - One line per product, quantity 1..stock (BR-7). Adding does not reserve stock (BR-1).
+ * - Price and availability always come from the API (BR-6): `/cart` for a signed-in buyer, `/cart/preview`
+ *   for the guest cart kept in localStorage (BR-3). Signing in merges the guest cart (`/cart/merge`, Alt-01).
  * - Grouped by workshop; "Mua hàng" checks out the selected items of ONE workshop (BR-4).
  *   Selection is screen-only state, never saved (Data Fields: "Chọn món").
- * - Items that cannot be bought now go to "Không khả dụng" with a reason (BR-5).
+ * - Lines that cannot be bought now come back in "Không khả dụng" with the API's reason (BR-5).
  * - Admin has no cart (BR-9).
- * - Guest cart lives in localStorage (BR-3). TODO(UC-30, Giang Tuấn Minh): account cart via API + merge on login.
  */
+
+/** What a cart line needs to draw a product. */
+export interface CartProduct {
+  id: string;
+  slug: string;
+  name: string;
+  price: number;
+  stock: number;
+  image: string | null;
+  workshopId: string;
+  workshopName: string;
+  workshopSlug: string;
+}
 
 export interface CartItem {
   key: string;
-  product: StoreProduct;
+  product: CartProduct;
   quantity: number;
 }
 
@@ -69,14 +109,17 @@ export const UNDO_MS = 5000;
 
 export interface CartAddedEvent {
   id: number;
-  product: StoreProduct;
+  product: CartProduct;
   quantity: number;
 }
 
 interface StorefrontContextValue {
   cart: CartItem[];
-  /** False until the saved cart has been read (avoid flashing "empty" on first paint). */
+  /** False until the cart has been loaded once (avoid flashing "empty" on first paint). */
   cartReady: boolean;
+  /** ERR-UC30-04 shown at the cart with a retry button; the last cart stays on screen. */
+  cartError: string | null;
+  reloadCart: () => void;
   /** Lines in the cart (BRD: the cart icon counts lines, "99+" from 100). */
   cartLines: number;
   groups: CartGroup[];
@@ -85,13 +128,13 @@ interface StorefrontContextValue {
   setCartOpen: (open: boolean) => void;
   canUseCart: boolean;
   /** `silent`: no header popover (the caller shows its own confirmation, e.g. the wishlist panel). */
-  addToCart: (product: StoreProduct, options?: { quantity?: number; silent?: boolean }) => boolean;
+  addToCart: (productId: string, options?: { quantity?: number; silent?: boolean }) => Promise<boolean>;
   /** Quantity of this product already in the cart (0 if none). */
   quantityInCart: (productId: string) => number;
   lastAdded: CartAddedEvent | null;
   dismissLastAdded: () => void;
   updateQuantity: (key: string, quantity: number) => void;
-  /** Inline message per line (ERR-UC30-01 / -02), cleared on the next valid change. */
+  /** Inline message per line (ERR-UC30-01 / -02), cleared on the next change. */
   lineNotices: Record<string, string>;
   removeFromCart: (key: string) => void;
   /** Workshop blocks in cart order, with just-removed lines left in place for undo. */
@@ -122,39 +165,45 @@ interface StorefrontContextValue {
   setQuickViewProduct: (product: StoreProduct | null) => void;
 }
 
-interface StoredCartEntry {
-  productId: string;
-  quantity: number;
-}
-
-const CART_KEY = 'vcraft_storefront_cart_v2';
-const LEGACY_CART_KEY = 'vcraft_storefront_cart_v1';
 const WISHLIST_KEY = 'vcraft_storefront_wishlist_v1';
+const EMPTY_VIEW: CartView = { groups: [], unavailable: [], lineCount: 0 };
 
-/** Why a cart line cannot be bought now (BR-5). `null` = available. */
-export function unavailableReason(product: StoreProduct): string | null {
-  if (product.kind !== 'READY') return 'Sản phẩm chỉ nhận đặt riêng';
-  if (product.stock <= 0) return 'Hết hàng';
-  return null;
-}
+const toItem = (line: CartApiLine): CartItem => ({
+  key: line.productId,
+  quantity: line.quantity,
+  product: {
+    id: line.productId,
+    slug: line.slug,
+    name: line.name,
+    price: line.price,
+    stock: line.availableQty,
+    image: line.image?.thumbnailUrl ?? line.image?.url ?? null,
+    workshopId: line.shop.id,
+    workshopName: line.shop.name,
+    workshopSlug: line.shop.slug,
+  },
+});
 
-/** Why a product cannot be added (ERR-UC30-03 reasons). `null` = can add. */
-function addBlockReason(product: StoreProduct): string | null {
-  if (product.kind !== 'READY') return 'sản phẩm này chỉ nhận đặt riêng';
-  if (product.stock <= 0) return 'sản phẩm đã hết hàng';
-  return null;
-}
-
-const exceeds = (available: number) => `Chỉ còn ${available} sản phẩm. Số lượng trong giỏ đã được điều chỉnh.`;
+const lineOf = (view: CartView, productId: string) =>
+  viewLines(view).find((l) => l.productId === productId);
 
 const StorefrontContext = createContext<StorefrontContextValue | null>(null);
 
 export function StorefrontProvider({ children }: { children: React.ReactNode }) {
   const { toast } = useToastStack();
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
   const canUseCart = !(user?.accountType === 'ADMIN' || user?.accountType === 'SUPER_ADMIN');
+  const mode: 'pending' | 'none' | 'guest' | 'account' = authLoading
+    ? 'pending'
+    : !canUseCart
+      ? 'none'
+      : user
+        ? 'account'
+        : 'guest';
 
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [view, setView] = useState<CartView | null>(null);
+  const [cartError, setCartError] = useState<string | null>(null);
   const [deselected, setDeselected] = useState<Set<string>>(() => new Set());
   const [lineNotices, setLineNotices] = useState<Record<string, string>>({});
   const [wishlist, setWishlist] = useState<string[]>([]);
@@ -164,68 +213,99 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
   const [quickViewProduct, setQuickViewProduct] = useState<StoreProduct | null>(null);
   const [hydrated, setHydrated] = useState(false);
   // Pending undo rows; each drops out after UNDO_MS.
-  const [removedCart, setRemovedCart] = useState<{ item: CartItem; index: number }[]>([]);
+  const [removedCart, setRemovedCart] = useState<{ item: CartItem; index: number; reason?: string }[]>([]);
   const [removedSaved, setRemovedSaved] = useState<{ product: StoreProduct; index: number }[]>([]);
   const undoTimers = useRef(new Map<string, number>());
   const addedSeq = useRef(0);
-  // Latest cart for event handlers (quantity checks need the value before React re-renders).
-  const cartRef = useRef(cart);
+  // Latest values for event handlers and queued API calls.
+  const viewRef = useRef<CartView>(EMPTY_VIEW);
+  const modeRef = useRef(mode);
+  const guestLines = useRef<StoredCartLine[]>([]);
+  // Cart calls run one after another so a slow response never overwrites a newer one.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   useEffect(() => {
-    cartRef.current = cart;
-  }, [cart]);
+    modeRef.current = mode;
+  }, [mode]);
 
-  // Restore. v1 kept one line per colour; v2 has one line per product, so v1 lines are merged.
-  // Reading localStorage after mount is the intended sync with an external store: rendering it on the server
-  // would mismatch hydration, so the setState calls here are deliberate.
+  const enqueue = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.current.then(task, task);
+    queue.current = run.catch(() => undefined);
+    return run;
+  }, []);
+
+  /** Shows a cart from the API; lines it lowered to the stock get ERR-UC30-01 (BR-7). */
+  const applyView = useCallback((next: CartView, notices: Record<string, string> = {}) => {
+    viewRef.current = next;
+    setView(next);
+    setCartError(null);
+    const all = { ...notices };
+    for (const line of viewLines(next)) {
+      if (line.adjusted && !all[line.productId]) all[line.productId] = overStockMessage(line.availableQty);
+    }
+    setLineNotices(all);
+  }, []);
+
+  /** Prices the guest cart and keeps only products the API still knows, with their capped quantity. */
+  const previewGuest = useCallback(async (lines: StoredCartLine[]) => {
+    const next = lines.length ? await previewCart(lines) : EMPTY_VIEW;
+    const qty = new Map(viewLines(next).map((l) => [l.productId, l.quantity]));
+    guestLines.current = lines
+      .filter((l) => qty.has(l.productId))
+      .map((l) => ({ productId: l.productId, quantity: qty.get(l.productId)! }));
+    writeGuestCart(guestLines.current);
+    return next;
+  }, []);
+
+  const loadCart = useCallback(async () => {
+    const current = modeRef.current;
+    if (current === 'pending') return;
+    try {
+      if (current === 'none') {
+        applyView(EMPTY_VIEW);
+      } else if (current === 'account') {
+        const local = readGuestCart();
+        if (local.length) {
+          // Alt-01: the browser cart joins the account cart, then the browser copy is cleared.
+          const merged = await mergeCart(local);
+          writeGuestCart([]);
+          guestLines.current = [];
+          applyView(merged);
+          if (merged.adjusted) toast({ type: 'info', title: MERGE_ADJUSTED_MESSAGE });
+        } else {
+          applyView(await getCart());
+        }
+      } else {
+        applyView(await previewGuest(readGuestCart()));
+      }
+    } catch (err) {
+      if (err instanceof ApiError && err.code === ERR_ADMIN) applyView(EMPTY_VIEW);
+      else setCartError(LOAD_FAILED_MESSAGE);
+    }
+  }, [applyView, previewGuest, toast]);
+
+  useEffect(() => {
+    if (mode === 'pending') return;
+    void enqueue(loadCart);
+  }, [mode, user?.id, enqueue, loadCart]);
+
+  const reloadCart = useCallback(() => void enqueue(loadCart), [enqueue, loadCart]);
+
+  // Wishlist (browser only). Reading localStorage after mount is the intended sync with an external store.
   /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(CART_KEY) ?? window.localStorage.getItem(LEGACY_CART_KEY);
-      if (raw) {
-        const entries = JSON.parse(raw) as StoredCartEntry[];
-        const merged = new Map<string, number>();
-        for (const entry of entries) {
-          if (entry && typeof entry.productId === 'string' && entry.quantity > 0) {
-            merged.set(entry.productId, (merged.get(entry.productId) ?? 0) + Math.floor(entry.quantity));
-          }
-        }
-        const restored: CartItem[] = [];
-        const notices: Record<string, string> = {};
-        for (const [productId, quantity] of merged) {
-          const product = STORE_PRODUCTS.find((p) => p.id === productId);
-          if (!product) continue;
-          // BR-7: stock fell below the cart quantity since last visit.
-          const capped = product.stock > 0 ? Math.min(quantity, product.stock) : quantity;
-          if (capped < quantity) notices[product.id] = exceeds(product.stock);
-          restored.push({ key: product.id, product, quantity: capped });
-        }
-        setCart(restored);
-        setLineNotices(notices);
-      }
-      window.localStorage.removeItem(LEGACY_CART_KEY);
-
       const rawWishlist = window.localStorage.getItem(WISHLIST_KEY);
       if (rawWishlist) {
         const parsed = JSON.parse(rawWishlist) as string[];
         if (Array.isArray(parsed)) setWishlist(parsed);
       }
     } catch {
-      // Corrupt storage: start with an empty cart.
+      // Corrupt storage: start with an empty list.
     } finally {
       setHydrated(true);
     }
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
-
-  useEffect(() => {
-    if (!hydrated) return;
-    try {
-      const stored: StoredCartEntry[] = cart.map((item) => ({ productId: item.product.id, quantity: item.quantity }));
-      window.localStorage.setItem(CART_KEY, JSON.stringify(stored));
-    } catch {
-      // Storage full or blocked: the cart still works for this visit.
-    }
-  }, [cart, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -248,64 +328,144 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     });
   }, []);
 
-  const addToCart = useCallback(
-    (product: StoreProduct, options?: { quantity?: number; silent?: boolean }) => {
-      if (!canUseCart) {
-        toast({ type: 'error', title: 'Tài khoản quản trị không dùng được chức năng mua hàng.', description: 'ERR-UC30-05' });
-        return false;
+  /** Handles a failed cart write: per-line errors inline, the rest as ERR-UC30-04 at the cart. */
+  const handleWriteError = useCallback(
+    async (err: unknown, productId: string) => {
+      if (err instanceof ApiError && err.code === ERR_OVER_STOCK) {
+        const next = modeRef.current === 'account' ? await getCart() : viewRef.current;
+        applyView(next, { [productId]: err.message });
+        return;
       }
-      const blocked = addBlockReason(product);
-      if (blocked) {
-        toast({ type: 'error', title: `Không thể thêm sản phẩm này vào giỏ: ${blocked}.`, description: 'ERR-UC30-03' });
-        return false;
+      if (err instanceof ApiError && err.code === ERR_INVALID_QUANTITY) {
+        setNotice(productId, err.message);
+        return;
+      }
+      if (err instanceof ApiError && (err.code === ERR_CANNOT_ADD || err.code === ERR_ADMIN)) {
+        toast({ type: 'error', title: err.message, description: err.code });
+        await loadCart();
+        return;
+      }
+      if (err instanceof ApiError && err.status === 401) return; // UC-04 Alt-08 handles re-login.
+      setCartError(LOAD_FAILED_MESSAGE);
+      // Put the last saved cart back on screen after an optimistic change.
+      setView(viewRef.current);
+    },
+    [applyView, loadCart, setNotice, toast],
+  );
+
+  const addToCart = useCallback(
+    (productId: string, options?: { quantity?: number; silent?: boolean }) => {
+      if (!canUseCart) {
+        toast({ type: 'error', title: 'Tài khoản quản trị không dùng được chức năng mua hàng.', description: ERR_ADMIN });
+        return Promise.resolve(false);
       }
       const wanted = Math.max(1, Math.floor(options?.quantity ?? 1));
-      const current = cartRef.current.find((item) => item.key === product.id)?.quantity ?? 0;
-      const next = Math.min(current + wanted, product.stock);
-      const added = next - current;
+      return enqueue(async () => {
+        const before = lineOf(viewRef.current, productId)?.quantity ?? 0;
+        let next: CartView;
+        let notice: string | null = null;
+        try {
+          if (modeRef.current === 'account') {
+            try {
+              next = await addCartItem(productId, wanted === 1 ? undefined : wanted);
+            } catch (err) {
+              if (!(err instanceof ApiError && err.code === ERR_OVER_STOCK)) throw err;
+              notice = err.message;
+              next = await getCart();
+            }
+          } else {
+            // Guest: the API checks the product (BR-2) through the preview; nothing is saved server side.
+            const candidate = guestLines.current.some((l) => l.productId === productId)
+              ? guestLines.current.map((l) => (l.productId === productId ? { ...l, quantity: before + wanted } : l))
+              : [...guestLines.current, { productId, quantity: wanted }];
+            const preview = await previewCart(candidate);
+            const line = lineOf(preview, productId);
+            const blocked = !line ? 'Sản phẩm không còn bán' : line.unavailableReason;
+            if (blocked) {
+              toast({
+                type: 'error',
+                title: `Không thể thêm sản phẩm này vào giỏ: ${ADD_BLOCK_REASON[blocked] ?? blocked.toLowerCase()}.`,
+                description: ERR_CANNOT_ADD,
+              });
+              return false;
+            }
+            if (line!.quantity < before + wanted) notice = overStockMessage(line!.availableQty);
+            next = await previewGuest(candidate);
+          }
+        } catch (err) {
+          if (err instanceof ApiError && err.code === ERR_CANNOT_ADD) {
+            toast({ type: 'error', title: err.message, description: err.code });
+          } else if (err instanceof ApiError && err.code === ERR_ADMIN) {
+            toast({ type: 'error', title: err.message, description: err.code });
+          } else if (!(err instanceof ApiError && err.status === 401)) {
+            toast({ type: 'error', title: 'Chưa thêm được vào giỏ', description: LOAD_FAILED_MESSAGE });
+          }
+          return false;
+        }
 
-      if (added <= 0) {
-        toast({ type: 'info', title: `Giỏ đã có đủ ${product.stock} sản phẩm còn bán`, description: product.name });
-        return false;
-      }
-      setCart((prev) =>
-        prev.some((item) => item.key === product.id)
-          ? prev.map((item) => (item.key === product.id ? { ...item, quantity: next } : item))
-          : [...prev, { key: product.id, product, quantity: next }],
-      );
-      setDeselected((prev) => {
-        if (!prev.has(product.id)) return prev;
-        const copy = new Set(prev);
-        copy.delete(product.id);
-        return copy;
+        const line = lineOf(next, productId);
+        applyView(next, notice ? { [productId]: notice } : {});
+        const added = (line?.quantity ?? 0) - before;
+        if (added <= 0 || !line) {
+          // AC-04: already at the stock, nothing added.
+          toast({ type: 'warning', title: notice ?? overStockMessage(line?.availableQty ?? 0), description: ERR_OVER_STOCK });
+          return false;
+        }
+        setDeselected((prev) => {
+          if (!prev.has(productId)) return prev;
+          const copy = new Set(prev);
+          copy.delete(productId);
+          return copy;
+        });
+        // The header popover is the confirmation (UC-30 step 3); the drawer opens only when asked.
+        if (!options?.silent) {
+          addedSeq.current += 1;
+          setLastAdded({ id: addedSeq.current, product: toItem(line).product, quantity: added });
+        }
+        return true;
       });
-      setNotice(product.id, added < wanted ? exceeds(product.stock) : null);
-      // The header popover is the confirmation (UC-30 step 3); the drawer opens only when asked.
-      if (!options?.silent) {
-        addedSeq.current += 1;
-        setLastAdded({ id: addedSeq.current, product, quantity: added });
-      }
-      return true;
     },
-    [canUseCart, toast, setNotice],
+    [canUseCart, toast, enqueue, applyView, previewGuest],
   );
 
   const dismissLastAdded = useCallback(() => setLastAdded(null), []);
 
   const updateQuantity = useCallback(
     (key: string, quantity: number) => {
-      const item = cartRef.current.find((line) => line.key === key);
-      if (!item) return;
-      const available = Math.max(1, item.product.stock);
+      const line = lineOf(viewRef.current, key);
+      if (!line) return;
       if (!Number.isInteger(quantity) || quantity < 1) {
-        setNotice(key, `Số lượng phải là số nguyên từ 1 đến ${available}.`);
+        // Alt-03: checked here first so the old quantity stays without a round trip.
+        setNotice(key, invalidQuantityMessage(line.availableQty));
         return;
       }
-      const capped = Math.min(quantity, available);
-      setNotice(key, capped < quantity ? exceeds(available) : null);
-      setCart((prev) => prev.map((line) => (line.key === key ? { ...line, quantity: capped } : line)));
+      if (quantity === line.quantity) return;
+      // Optimistic: the stepper moves at once; the API answer replaces it.
+      setView((prev) =>
+        prev && {
+          ...prev,
+          groups: prev.groups.map((g) => ({
+            ...g,
+            items: g.items.map((l) => (l.productId === key ? { ...l, quantity: Math.min(quantity, l.availableQty) } : l)),
+          })),
+        },
+      );
+      void enqueue(async () => {
+        try {
+          if (modeRef.current === 'account') {
+            applyView(await setCartQuantity(key, quantity));
+          } else {
+            const candidate = guestLines.current.map((l) => (l.productId === key ? { ...l, quantity } : l));
+            const next = await previewGuest(candidate);
+            const saved = lineOf(next, key);
+            applyView(next, saved && saved.quantity < quantity ? { [key]: overStockMessage(saved.availableQty) } : {});
+          }
+        } catch (err) {
+          await handleWriteError(err, key);
+        }
+      });
     },
-    [setNotice],
+    [enqueue, applyView, previewGuest, handleWriteError, setNotice],
   );
 
   const stopUndoTimer = useCallback((id: string) => {
@@ -335,18 +495,46 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     };
   }, []);
 
+  const cart = useMemo(() => (view ? viewLines(view).map(toItem) : []), [view]);
+  // Latest cart for event handlers (undo needs the index before React re-renders).
+  const cartRef = useRef(cart);
+  useEffect(() => {
+    cartRef.current = cart;
+  }, [cart]);
+
   const removeFromCart = useCallback(
     (key: string) => {
       const index = cartRef.current.findIndex((line) => line.key === key);
       if (index < 0) return;
       const removed = cartRef.current[index];
-      setCart((prev) => prev.filter((line) => line.key !== key));
+      const reason = viewRef.current.unavailable.find((l) => l.productId === key)?.unavailableReason ?? undefined;
+      const without = (v: CartView): CartView => ({
+        groups: v.groups
+          .map((g) => ({ ...g, items: g.items.filter((l) => l.productId !== key) }))
+          .filter((g) => g.items.length > 0),
+        unavailable: v.unavailable.filter((l) => l.productId !== key),
+        lineCount: Math.max(0, v.lineCount - 1),
+      });
+      setView((prev) => prev && without(prev));
       setNotice(key, null);
       // No toast: the line turns into a "Hoàn tác" row in place (drawer and /cart).
-      setRemovedCart((prev) => [...prev.filter((r) => r.item.key !== key), { item: removed, index }]);
+      setRemovedCart((prev) => [...prev.filter((r) => r.item.key !== key), { item: removed, index, reason }]);
       startUndoTimer(`cart:${key}`, () => setRemovedCart((prev) => prev.filter((r) => r.item.key !== key)));
+      void enqueue(async () => {
+        try {
+          if (modeRef.current === 'account') {
+            applyView(await removeCartItem(key));
+          } else {
+            guestLines.current = guestLines.current.filter((l) => l.productId !== key);
+            writeGuestCart(guestLines.current);
+            applyView(without(viewRef.current));
+          }
+        } catch (err) {
+          await handleWriteError(err, key);
+        }
+      });
     },
-    [setNotice, startUndoTimer],
+    [setNotice, startUndoTimer, enqueue, applyView, handleWriteError],
   );
 
   const undoRemove = useCallback(
@@ -355,14 +543,21 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       stopUndoTimer(`cart:${key}`);
       setRemovedCart((prev) => prev.filter((r) => r.item.key !== key));
       if (!entry) return;
-      setCart((prev) => {
-        if (prev.some((line) => line.key === key)) return prev;
-        const copy = [...prev];
-        copy.splice(Math.min(entry.index, copy.length), 0, entry.item);
-        return copy;
+      void enqueue(async () => {
+        try {
+          if (modeRef.current === 'account') {
+            applyView(await addCartItem(key, entry.item.quantity));
+          } else {
+            const copy = guestLines.current.filter((l) => l.productId !== key);
+            copy.splice(Math.min(entry.index, copy.length), 0, { productId: key, quantity: entry.item.quantity });
+            applyView(await previewGuest(copy));
+          }
+        } catch (err) {
+          await handleWriteError(err, key);
+        }
       });
     },
-    [removedCart, stopUndoTimer],
+    [removedCart, stopUndoTimer, enqueue, applyView, previewGuest, handleWriteError],
   );
 
   const clearRemoved = useCallback(() => {
@@ -468,19 +663,24 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
 
   const isWishlisted = useCallback((productId: string) => wishlist.includes(productId), [wishlist]);
 
+  const reasons = useMemo(
+    () => new Map((view?.unavailable ?? []).map((l) => [l.productId, l.unavailableReason ?? ''])),
+    [view],
+  );
+
   const { groups, unavailable } = useMemo(() => {
     const byWorkshop = new Map<string, CartGroup>();
     const blocked: UnavailableItem[] = [];
     for (const item of cart) {
-      const reason = unavailableReason(item.product);
-      if (reason) {
+      const reason = reasons.get(item.key);
+      if (reason !== undefined) {
         blocked.push({ item, reason });
         continue;
       }
       const p = item.product;
       let group = byWorkshop.get(p.workshopId);
       if (!group) {
-        group = { workshopId: p.workshopId, workshopName: p.workshopName, workshopVerified: p.workshopVerified, items: [], selected: [], subtotal: 0, total: 0 };
+        group = { workshopId: p.workshopId, workshopName: p.workshopName, workshopVerified: false, items: [], selected: [], subtotal: 0, total: 0 };
         byWorkshop.set(p.workshopId, group);
       }
       const lineTotal = p.price * item.quantity;
@@ -492,13 +692,14 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       }
     }
     return { groups: [...byWorkshop.values()], unavailable: blocked };
-  }, [cart, deselected]);
+  }, [cart, reasons, deselected]);
 
   // Same order as the cart, with pending undo lines put back at their old index.
   const { cartSections, unavailableRows, removedLines } = useMemo(() => {
     const inCart = new Set(cart.map((line) => line.key));
     const pending = removedCart.filter((r) => !inCart.has(r.item.key));
     const removedKeys = new Set(pending.map((r) => r.item.key));
+    const removedReasons = new Map(pending.map((r) => [r.item.key, r.reason]));
     const display = [...cart];
     for (const { item, index } of [...pending].sort((a, b) => a.index - b.index)) {
       display.splice(Math.min(index, display.length), 0, item);
@@ -507,8 +708,8 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
     const blockedRows: UnavailableRow[] = [];
     for (const item of display) {
       const removed = removedKeys.has(item.key);
-      const reason = unavailableReason(item.product);
-      if (reason) {
+      const reason = reasons.get(item.key) ?? (removed ? removedReasons.get(item.key) : undefined);
+      if (reason !== undefined) {
         blockedRows.push({ item, reason, removed });
         continue;
       }
@@ -525,27 +726,27 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       unavailableRows: blockedRows,
       removedLines: pending.map((r) => r.item),
     };
-  }, [cart, removedCart, groups]);
+  }, [cart, removedCart, groups, reasons]);
 
   const checkoutGroup = useCallback(
     (workshopId: string) => {
       const group = groups.find((g) => g.workshopId === workshopId);
       if (!group || group.selected.length === 0) return;
-      // TODO(UC-31): go to checkout with these items. Until then, say what would be bought.
-      toast({
-        type: 'info',
-        title: `Mua ${group.selected.length} món của ${group.workshopName}`,
-        description: 'Bước thanh toán (UC-31) chưa làm.',
-      });
+      const href = checkoutHref(group.selected.map((item) => item.key));
+      setCartOpen(false);
+      // UC-31 Alt-01: a guest signs in first; the browser cart is merged, then checkout opens.
+      router.push(user ? href : loginHref(href));
     },
-    [groups, toast],
+    [groups, router, user],
   );
 
   const value = useMemo<StorefrontContextValue>(
     () => ({
       cart,
-      cartReady: hydrated,
-      cartLines: cart.length,
+      cartReady: view !== null || cartError !== null,
+      cartError,
+      reloadCart,
+      cartLines: view?.lineCount ?? 0,
       groups,
       unavailable,
       cartOpen,
@@ -580,7 +781,9 @@ export function StorefrontProvider({ children }: { children: React.ReactNode }) 
       setQuickViewProduct,
     }),
     [
-      hydrated,
+      view,
+      cartError,
+      reloadCart,
       cart,
       groups,
       unavailable,

@@ -3,7 +3,7 @@ title: "08 — Mua hàng có sẵn — Kiến trúc và giao diện"
 code: SRS-08
 type: srs
 status: official
-version: 0.4.0
+version: 0.4.2
 date: 2026-11-18
 ---
 
@@ -15,19 +15,19 @@ API dùng tiền tố `/api`. Backend lấy danh tính từ phiên và kiểm qu
 
 ## UC-30 — Quản lý giỏ hàng
 
-`GET /me/cart` · `PUT, DELETE /me/cart/items/{productId}`
+`GET /cart` · `POST /cart/preview` · `POST /cart/items` · `PUT, DELETE /cart/items/{productId}` · `POST /cart/merge`
 
-Giỏ Guest ở trình duyệt. Gộp theo sản phẩm, giới hạn bằng số còn bán. Nhóm theo xưởng và tách món không khả dụng.
+Giỏ Guest lưu ở trình duyệt; giá và tình trạng tính lại bằng `/cart/preview`, không lưu ở backend. Giỏ Buyer lưu ở `cart_items`, gộp giỏ Guest khi đăng nhập hoặc đăng ký. Gộp theo sản phẩm, giới hạn bằng số còn bán. Nhóm theo xưởng và tách món không khả dụng kèm lý do. Mỗi thao tác trả lại cả giỏ để giao diện cập nhật không tải lại trang. Chi tiết request: [api.md §2.9](../../design/api.md#29-nhóm-08-order-uc-30--uc-33).
 
 **Dữ liệu liên quan** `cart_items`, `products`, `shops`.
 
 ## UC-31 — Checkout: giao hàng, thanh toán, tạo đơn
 
-`POST /checkout` · `POST /payments/{id}/retry`
+`POST /checkout/preview` · `POST /checkout` · `GET /orders/{id}` · `POST /orders/{id}/payment-retry` · `GET /orders/{id}/payment-status` · `POST /payments/webhooks/{provider}` · `GET /address-units`
 
-Giữ hàng nguyên tử cho đúng một xưởng. COD vào Chờ xác nhận, online vào Chờ thanh toán 15 phút. Xác minh kết quả ở Backend.
+Giữ hàng nguyên tử cho đúng một xưởng: khóa `products` theo thứ tự id, trừ số còn bán, chốt giá và tạo đơn trong một giao dịch. Mã đơn `MH-năm-số` cấp tuần tự bằng khóa advisory. Gửi trùng `Idempotency-Key` trả lại đơn đã tạo. COD vào Chờ xác nhận, online vào Chờ thanh toán 15 phút. Chỉ ghi nhận thanh toán khi webhook có chữ ký hợp lệ hoặc tra trạng thái với cổng; job `order.cancel-unpaid-online` chạy mỗi phút, tra cổng rồi hủy đơn quá hạn và hoàn số lượng. Cổng gọi qua `PAYMENT_GATEWAY`: `PAYMENT_DRIVER=zalopay` dùng ZaloPay sandbox (spec và cách ký MAC: [vendor/README.md](../../design/vendor/README.md)); ở dev `PAYMENT_DRIVER=mock` mở trang `/dev/mock-pay`. Địa chỉ nhận dùng danh mục 2 cấp (tỉnh, phường/xã) trả từ `GET /address-units`. GHN (Should) chưa làm. Chi tiết request: [api.md §2.9](../../design/api.md#29-nhóm-08-order-uc-30--uc-33).
 
-**Dữ liệu liên quan** `orders`, `order_lines`, `cart_items`, `products`, `delivery_options`, `payment_attempts`, `events`.
+**Dữ liệu liên quan** `orders`, `order_lines`, `order_events`, `cart_items`, `products`, `delivery_options`, `payment_attempts`, `events`.
 
 ## UC-32 — Quản lý đơn mua hàng
 

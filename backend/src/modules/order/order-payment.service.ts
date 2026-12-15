@@ -2,7 +2,7 @@ import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
 import { NotificationArea, PaymentAttemptStatus, PaymentState, Prisma } from '@prisma/client';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { SysError } from '../../common/exceptions/error-codes';
-import { OutboxService } from '../../infrastructure/outbox/outbox.service';
+import { OutboxRecipient, OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import {
   IPaymentGateway,
@@ -229,6 +229,8 @@ export class OrderPaymentService {
       subjectType: 'READY_ORDER',
       subjectId: orderId,
       operationKey: `order:${orderId}:paid`,
+      // Gateway result (webhook or status lookup): no person acted, so nobody is left out.
+      actorId: null,
       beforeState: ReadyState.PENDING_PAYMENT,
       afterState: ReadyState.PENDING_CONFIRM,
       recipients: [
@@ -304,6 +306,7 @@ export class OrderPaymentService {
         subjectType: 'READY_ORDER',
         subjectId: orderId,
         operationKey: `order:${orderId}:payment-expired`,
+        actorId: null,
         beforeState: ReadyState.PENDING_PAYMENT,
         afterState: ReadyState.CANCELLED,
         recipients: [
@@ -337,7 +340,11 @@ export class OrderPaymentService {
 }
 
 /** NT-UC31-01; no recipient name, phone or address in the text (BR-12). */
-export function newOrderNotice(shopOwnerId: string, code: string, paymentNote: string) {
+export function newOrderNotice(
+  shopOwnerId: string,
+  code: string,
+  paymentNote: string,
+): OutboxRecipient {
   return {
     userId: shopOwnerId,
     area: NotificationArea.SELLER,

@@ -873,6 +873,8 @@ model Event {
   dispatchStatus     EventDispatchStatus @default(PENDING) @map("dispatch_status")
   dispatchedAt       DateTime?           @map("dispatched_at") @db.Timestamptz(6)
   retryCount         Int                 @default(0) @map("retry_count") @db.SmallInt
+  nextRetryAt        DateTime?           @map("next_retry_at") @db.Timestamptz(6)
+  lastError          String?             @map("last_error") @db.VarChar(500)
 
   actor         Account?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
   notifications Notification[]

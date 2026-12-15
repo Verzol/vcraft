@@ -462,7 +462,9 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 
 #### Bảng `events` & `notifications` (Outbox & Trung tâm thông báo — UC-29)
 
-- **`events`**: `id (PK)`, `kind (VARCHAR 60)`, `subject_type (VARCHAR 40)`, `subject_id (UUID)`, `operation_key (VARCHAR 150 UNIQUE)`, `actor_id (FK?)`, `before_state (VARCHAR 40?)`, `after_state (VARCHAR 40?)`, `occurred_at (TIMESTAMPTZ)`, `recipients_snapshot (JSONB: array of { userId, area })`, `dispatch_status (EventDispatchStatus DEFAULT 'PENDING')`, `dispatched_at (TIMESTAMPTZ?)`, `retry_count (SMALLINT DEFAULT 0)`.
+`events.retry_count` đếm số lần thử lại đã lên lịch (0–5), không tính lần gửi đầu tiên. `next_retry_at` và `last_error` được xóa khi gửi thành công. Xem [lịch thử lại và cách phát lại sự kiện](architecture.md#31-transactional-outbox-uc-29).
+
+- **`events`**: `id (PK)`, `kind (VARCHAR 60)`, `subject_type (VARCHAR 40)`, `subject_id (UUID)`, `operation_key (VARCHAR 150 UNIQUE)`, `actor_id (FK?)`, `before_state (VARCHAR 40?)`, `after_state (VARCHAR 40?)`, `occurred_at (TIMESTAMPTZ)`, `recipients_snapshot (JSONB: array of { userId, area, template, title, body })`, `dispatch_status (EventDispatchStatus DEFAULT 'PENDING')`, `dispatched_at (TIMESTAMPTZ?)`, `retry_count (SMALLINT DEFAULT 0)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`.
 - **`notifications`**: `id (PK)`, `event_id (FK → events)`, `user_id (FK → accounts)`, `template (VARCHAR 30: NT-UCxx-yy)`, `area (NotificationArea)`, `target_type (VARCHAR 40: APPLICATION|SHOP|RFQ|READY_ORDER|CUSTOM_ORDER|ARTICLE)`, `target_id (UUID)`, `title (VARCHAR 150)`, `body (VARCHAR 500)`, `read_at (TIMESTAMPTZ?)`, `created_at (TIMESTAMPTZ)`.
   - **Ràng buộc & Index:** `UNIQUE(event_id, user_id)`, Index `(user_id, created_at DESC)` (phân trang cursor), Partial Index `(user_id) WHERE read_at IS NULL` (tối ưu polling `unread-count`).
 

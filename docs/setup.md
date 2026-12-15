@@ -62,7 +62,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | Chạy Backend + Frontend | `npm run dev` |
 | Chạy một bên | `npm run dev:api` · `npm run dev:web` |
 | Bật / tắt Docker | `npm run infra:up` · `npm run infra:down` |
-| Sau `git pull` có migration mới | `npm run db:deploy` |
+| Sau `git pull` có migration mới | `npm run db:deploy` rồi `npm run db:generate` (tạo lại Prisma Client theo `schema.prisma` mới) |
 | Xóa DB, nạp lại dữ liệu mẫu | `npm run db:reset` |
 | Xem dữ liệu | `npm run db:studio` |
 | Kiểm tra trước khi mở PR | `npm run check` |
@@ -81,6 +81,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | `P1001: Can't reach database server` | `npm run infra:up`, rồi `npm run doctor`. |
 | Prisma báo drift hoặc đòi reset | `npm run db:reset` (mất dữ liệu dev). |
 | API báo thiếu cột sau khi pull | `npm run db:deploy`. |
+| Typecheck báo thuộc tính không tồn tại trên model Prisma sau khi pull | `npm run db:generate`. |
 | Sau khi pull, `npm run doctor` báo `node_modules out of date`, hoặc web lỗi lạ sau khi nâng phiên bản | Tắt `npm run dev`, rồi `npm run setup` (cài lại đúng phiên bản trong `package-lock.json`). |
 | `/dev/login` còn email `xuong.*` | DB tạo trước khi đổi email mẫu. `npm run db:seed` chuyển các xưởng mẫu sang tài khoản `artisan*@vcraft.vn`, không cần reset; tài khoản `xuong.*` cũ còn lại nhưng không có xưởng. Muốn sạch hẳn: `npm run db:reset` (mất dữ liệu dev). |
 | `/login` báo sai quá nhiều lần (`ERR-UC04-02`) | Email bị khóa 15 phút sau 5 lần sai. Đợi, hoặc vào `/dev/login`. |

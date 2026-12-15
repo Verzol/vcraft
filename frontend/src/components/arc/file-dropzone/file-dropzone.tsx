@@ -32,6 +32,8 @@ export type FileDropzoneProps = {
   dropLabel?: string;
   /** Once the list holds this many files, the prompt folds to a slim bar so the list has room. A file dragged over brings the icon back. */
   compactAt?: number;
+  /** Called when the visitor removes any row, including rows from `defaultItems`. */
+  onRemove?: (item: FileDropzoneItem) => void;
 };
 
 const MB = 1024 * 1024;
@@ -200,7 +202,7 @@ function FileRow({ item, reduce, delay, fresh, canRetry, onRemove, onRetry, remo
   </motion.li>;
 }
 
-export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesChange, label = "Thêm tệp", description = "Kéo thả tệp vào đây hoặc chọn từ máy", defaultItems, onUpload, maxSize, listPlacement = "below", note, dropLabel, compactAt }: FileDropzoneProps) {
+export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesChange, label = "Thêm tệp", description = "Kéo thả tệp vào đây hoặc chọn từ máy", defaultItems, onUpload, maxSize, listPlacement = "below", note, dropLabel, compactAt, onRemove }: FileDropzoneProps) {
   const [items, setItems] = useState<FileDropzoneItem[]>(() => defaultItems ?? []);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState("");
@@ -346,6 +348,7 @@ export function FileDropzone({ accept, multiple = true, maxFiles = 5, onFilesCha
     setError("");
     setAnnouncement(`Đã bỏ ${target.name}`);
     if (target.file) onFilesChange?.(filesOf(next));
+    onRemove?.(target);
     requestAnimationFrame(() => (neighbor ? removeRefs.current.get(neighbor.id) : dropRef.current)?.focus());
   }
 

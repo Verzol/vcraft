@@ -11,15 +11,15 @@ date: 2026-11-18
 
 [BRD 0.4.0](../../brd/01-account/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Đặc tả chức năng](02-feature-description.md) · [Ca nghiệm thu](03-test-cases.md)
 
-API dùng tiền tố `/api`. Backend lấy danh tính từ phiên và kiểm quyền trên đối tượng ở mỗi thao tác. Các lệnh dưới đây mô tả giao diện chính của từng UC.
+API dùng tiền tố `/api/v1`. Backend lấy danh tính từ phiên và kiểm quyền trên đối tượng ở mỗi thao tác. Các lệnh dưới đây mô tả giao diện chính của từng UC.
 
 ## UC-01 — Đăng ký bán hàng bằng tài khoản hiện có
 
 Khi gửi mới hoặc nộp lại, chỉ chụp Trưởng BQL và Admin đang hoạt động có quyền Kiểm duyệt & Danh mục vào danh sách nhận.
 
-`POST /me/seller-applications`
+`GET /me/seller-applications` · `PUT /me/seller-applications/draft` · `POST /me/seller-applications`
 
-Lấy account_id từ phiên mua. Lưu từng lần gửi, khóa sửa ở Chờ duyệt. Nộp lại nối với hồ sơ Cần chỉnh sửa.
+Lấy account_id từ phiên mua. Mỗi tài khoản một bản ghi `applications`: bản nháp, lần gửi và lần gửi lại dùng chung bản ghi. Khóa sửa ở Chờ duyệt. Nộp lại sau Cần chỉnh sửa tăng `revision` trên cùng bản ghi. Ảnh tải lên với `ownerKind=APPLICATION` và gắn vào hồ sơ khi lưu nháp hoặc gửi; chỉ gắn được ảnh do chính tài khoản tải lên. Chi tiết request: [api.md §2.2](../../design/api.md#22-nhóm-01-account-uc-01--uc-05).
 
 **Dữ liệu liên quan** `applications`, `assets`, `events`.
 

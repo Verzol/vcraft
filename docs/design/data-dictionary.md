@@ -118,8 +118,8 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | Cột DB | JSON | Kiểu & Độ dài | Null / Default | Validation & Ràng buộc | Hiển thị API |
 |---|---|---|---|---|---|
 | `id` | `id` | `UUID` | NOT NULL (PK) | Khóa chính | Owner, Admin (`MODERATION_CATALOG`) |
-| `account_id` | `accountId` | `UUID` | NOT NULL (FK → `accounts`) | `UNIQUE(account_id, revision)`; tối đa 1 hồ sơ active (`DRAFT`/`PENDING`/`NEEDS_REVISION`) | Owner, Admin |
-| `revision` | `revision` | `INT` | NOT NULL, `1` | Tăng 1 mỗi lần nộp lại sau `NEEDS_REVISION` | Owner, Admin |
+| `account_id` | `accountId` | `UUID` | NOT NULL (FK → `accounts`) | `UNIQUE(account_id, revision)`; mỗi tài khoản một bản ghi hồ sơ (UC-01 BR-2). Bản nháp, lần gửi và lần gửi lại dùng chung bản ghi này | Owner, Admin |
+| `revision` | `revision` | `INT` | NOT NULL, `1` | Số lần gửi. Tăng 1 trên cùng bản ghi mỗi lần nộp lại sau `NEEDS_REVISION` | Owner, Admin |
 | `status` | `status` | `ApplicationStatus` | NOT NULL, `'DRAFT'` | Khóa sửa khi `PENDING` | Owner, Admin |
 | `shop_name` | `shopName` | `VARCHAR(150)` | NULL (NOT NULL khi nộp) | 1–150 ký tự khi nộp | Owner, Admin |
 | `proposed_address` | `proposedAddress` | `VARCHAR(200)` | NULL (NOT NULL khi nộp) | 1–200 ký tự khi nộp | Owner, Admin |
@@ -454,7 +454,7 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | `mime` | `mime` | `VARCHAR(100)` | NOT NULL | Ảnh: `image/jpeg`, `image/png`, `image/webp`; Tệp: PDF/DOC/DOCX/XLS/XLSX | Theo chủ thể |
 | `size` | `size` | `INT` | NOT NULL | `1..10_485_760` bytes (≤ 10 MB) | Theo chủ thể |
 | `owner_kind` | `ownerKind` | `VARCHAR(40)` | NOT NULL | `APPLICATION`, `SHOP`, `CERTIFICATE`, `PRODUCT`, `RFQ`, `LOT_STEP`, `ARTICLE` | Theo chủ thể |
-| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload xem trước tin chưa lưu nháp (job dọn orphan) | Theo chủ thể |
+| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể: tin chưa lưu nháp, ảnh hồ sơ bán hàng trước khi lưu nháp hoặc ảnh bị bỏ khỏi hồ sơ (job dọn orphan) | Theo chủ thể |
 | `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE` | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
 | `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |

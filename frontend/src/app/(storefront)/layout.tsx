@@ -61,7 +61,7 @@ export default function StorefrontLayout({ children }: { children: React.ReactNo
                 { label: 'Đặt làm riêng', href: '/rfqs/new' },
                 { label: 'Tra cứu mã QR lô hàng', href: '/trace' },
                 { label: 'Sản phẩm yêu thích', href: '/wishlist' },
-                { label: 'Mở gian hàng của xưởng', href: '/become-seller' },
+                { label: 'Bán hàng cùng vCraft', href: '/become-seller' },
               ]}
             />
             <FooterColumn

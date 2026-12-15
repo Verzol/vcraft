@@ -11,7 +11,7 @@ import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { SysError } from '../../common/exceptions/error-codes';
 import { slugify } from '../../common/utils/slug';
-import { OutboxService } from '../../infrastructure/outbox/outbox.service';
+import { OutboxService, OutboxTemplate } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
 import { ApplicationDecision } from './dto/application-decision.dto';
@@ -42,7 +42,7 @@ const OUTCOME: Record<
   ApplicationDecision,
   {
     status: ApplicationStatus;
-    template: string;
+    template: OutboxTemplate;
     title: string;
     body: (shop: string, reason: string) => string;
   }

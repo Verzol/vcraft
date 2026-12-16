@@ -4,8 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Post,
   Query,
 } from '@nestjs/common';
@@ -16,6 +14,7 @@ import {
   CurrentUser,
   RequireAdminPermissions,
 } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
 import { AdminCertificatesService } from './admin-certificates.service';
 import { AdminShopChangesService } from './admin-shop-changes.service';
 import {
@@ -41,7 +40,7 @@ export class AdminShopChangesController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Thông tin hiện tại và đề nghị đặt cạnh nhau (UC-02 Alt-05)' })
-  detail(@Param('id', ParseUUIDPipe) id: string) {
+  detail(@UuidParam('id') id: string) {
     return this.changes.detail(id);
   }
 
@@ -49,7 +48,7 @@ export class AdminShopChangesController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Duyệt hoặc từ chối yêu cầu đổi thông tin xưởng (UC-02 Alt-05)' })
   decide(
-    @Param('id', ParseUUIDPipe) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ShopChangeDecisionDto,
   ) {
@@ -75,7 +74,7 @@ export class AdminCertificatesController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Xác minh chứng nhận, kiểm tra version chống sửa đồng thời' })
   verify(
-    @Param('id', ParseUUIDPipe) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: VerifyCertificateDto,
   ) {

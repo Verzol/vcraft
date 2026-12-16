@@ -20,6 +20,7 @@
 ```
 
 - **Mã HTTP chuẩn:** `200` (OK), `201` (Created), `204` (No Content), `301` (redirect slug chuẩn hóa, chỉ áp dụng khi tài nguyên thuộc phạm vi xem), `401` (chưa đăng nhập / hết phiên `ERR-UC04-05`), `403` (thiếu quyền), `404` (không tìm thấy hoặc ngoài phạm vi công khai), `409` (xung đột phiên bản / trạng thái đã thay đổi / khóa đồng thời), `422` (dữ liệu không hợp lệ).
+- **UUID trên đường dẫn quản trị (UC-02, UC-12, UC-34)** — Khi `id` sai định dạng UUID, API trả `422 ERR-SYS-07` với tên trường `id` trong `details.errors`. UUID hợp lệ nhưng không tìm thấy bản ghi vẫn theo quy định của từng endpoint.
 - **Chống gửi lặp (Idempotency):** Các thao tác tạo đơn (`POST /checkout`, `POST /rfqs/{id}/accept`) và hoàn tiền bắt buộc truyền header `Idempotency-Key`.
 - **Khóa lạc quan (Optimistic Locking):** Các thao tác sửa/duyệt có cạnh tranh (`certificates`, `articles`, `shops` trạng thái) truyền `version` hiện tại; lệch phiên bản trả `409`.
 - **Phân trang:**

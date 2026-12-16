@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronLeft, ChevronRight, Layers, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
 import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
@@ -11,6 +12,7 @@ import { Input } from '@/components/arc/input/input';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { LoadingState } from '@/components/layout/loading-state';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import { buildAreaUrl } from '@/lib/area-url';
 
 interface Category {
   id: string;
@@ -41,6 +43,11 @@ function message(error: unknown) {
   return error instanceof ApiError ? error.message : 'Không thể kết nối. Vui lòng thử lại.';
 }
 
+function validateName(value: string) {
+  const trimmed = value.trim();
+  return !trimmed || trimmed.includes('\0') || Array.from(trimmed).length > 100 ? invalidName : '';
+}
+
 function CategoryForm({
   category,
   onClose,
@@ -52,6 +59,8 @@ function CategoryForm({
   onSaved: () => void;
   onDenied: () => void;
 }) {
+  const nameRef = useRef<HTMLInputElement>(null);
+  const orderRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(category?.name ?? '');
   const [order, setOrder] = useState(String(category?.sortOrder ?? 0));
   const [nameError, setNameError] = useState('');
@@ -66,12 +75,15 @@ function CategoryForm({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || invalidOrder) return;
-    const trimmed = name.trim();
-    if (!trimmed || Array.from(trimmed).length > 100) {
-      setNameError(invalidName);
+    if (saving) return;
+    const error = validateName(name);
+    setNameError(error);
+    if (error || invalidOrder) {
+      const firstInvalid = error ? nameRef : orderRef;
+      firstInvalid.current?.focus();
       return;
     }
+    const trimmed = name.trim();
     const body: { name?: string; sortOrder?: number } = {};
     if (trimmed !== category?.name) body.name = trimmed;
     if (category && sortOrder !== category.sortOrder) body.sortOrder = sortOrder;
@@ -86,8 +98,11 @@ function CategoryForm({
       onSaved();
     } catch (error) {
       if (error instanceof ApiError && error.status === 403) onDenied();
-      else if (error instanceof ApiError && error.code === 'ERR-UC12-01') setNameError(invalidName);
-      else setFormError(message(error));
+      else if (error instanceof ApiError && error.code === 'ERR-UC12-01') {
+        setNameError(invalidName);
+        // Wait for the disabled input to be re-enabled after saving.
+        requestAnimationFrame(() => nameRef.current?.focus());
+      } else setFormError(message(error));
     } finally {
       setSaving(false);
     }
@@ -110,6 +125,7 @@ function CategoryForm({
       >
         <form className="space-y-5" noValidate onSubmit={save}>
           <Input
+            ref={nameRef}
             label="Tên phân loại"
             required
             autoFocus
@@ -118,13 +134,18 @@ function CategoryForm({
             value={name}
             description="Tối đa 100 ký tự, không trùng tên kể cả khi viết hoa khác nhau."
             onChange={(event) => {
-              setName(event.target.value);
-              setNameError('');
+              const value = event.target.value;
+              setName(value);
+              if (nameError) setNameError(validateName(value));
+            }}
+            onBlur={() => {
+              if (name.trim() && !nameError) setNameError(validateName(name));
             }}
             error={nameError || undefined}
           />
           {category && (
             <Input
+              ref={orderRef}
               label="Thứ tự hiển thị"
               type="number"
               required
@@ -141,7 +162,7 @@ function CategoryForm({
             <Button variant="secondary" type="button" disabled={saving} onClick={onClose}>
               Hủy
             </Button>
-            <Button type="submit" loading={saving} disabled={invalidOrder}>
+            <Button type="submit" loading={saving}>
               Lưu
             </Button>
           </div>
@@ -340,6 +361,14 @@ export function CategoriesManager() {
       <EmptyState
         title={denied}
         description="Tài khoản của bạn chưa được giao quyền quản lý phân loại."
+        action={
+          <Link
+            href={buildAreaUrl('ADMIN')}
+            className="inline-flex h-10 items-center rounded-[var(--radius-sm)] bg-[var(--cta-bg)] px-4 text-sm font-medium text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-hover)]"
+          >
+            Về Trang quản trị
+          </Link>
+        }
       />
     );
   }

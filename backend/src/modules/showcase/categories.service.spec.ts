@@ -1,5 +1,6 @@
 import { HttpStatus, UnprocessableEntityException } from '@nestjs/common';
 import { CategoryStatus, Prisma, ProductVisibility } from '@prisma/client';
+import { GlobalHttpExceptionFilter } from '../../common/filters/http-exception.filter';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CategoriesService } from './categories.service';
 
@@ -163,5 +164,20 @@ describe('UC-12 categories', () => {
     const { service, categories } = setup();
     await expect(service.update(id, {})).rejects.toBeInstanceOf(UnprocessableEntityException);
     expect(categories.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns validation details for an empty PATCH through the global filter', async () => {
+    const { service } = setup();
+    const filter = new GlobalHttpExceptionFilter();
+    const response = await service
+      .update(id, {})
+      .catch((error: unknown) => filter.toErrorResponse(error));
+    expect(response).toMatchObject({
+      status: 422,
+      body: {
+        code: 'ERR-SYS-07',
+        details: { errors: ['Cần cung cấp ít nhất một trường: name, sortOrder hoặc status.'] },
+      },
+    });
   });
 });

@@ -74,7 +74,11 @@ export class CategoriesService {
     if (dto.name !== undefined) data.name = categoryName(dto.name);
     if (dto.sortOrder !== undefined) data.sortOrder = dto.sortOrder;
     if (dto.status !== undefined) data.status = dto.status;
-    if (!Object.keys(data).length) throw new UnprocessableEntityException();
+    if (!Object.keys(data).length) {
+      throw new UnprocessableEntityException([
+        'Cần cung cấp ít nhất một trường: name, sortOrder hoặc status.',
+      ]);
+    }
 
     return this.prisma
       .$transaction(async (tx) => {

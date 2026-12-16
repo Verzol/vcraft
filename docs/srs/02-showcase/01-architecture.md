@@ -11,7 +11,7 @@ date: 2026-11-18
 
 [BRD 0.2.0](../../brd/02-showcase/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Đặc tả chức năng](02-feature-description.md) · [Ca nghiệm thu](03-test-cases.md)
 
-API dùng tiền tố `/api`. Backend lấy danh tính từ phiên và kiểm quyền trên đối tượng ở mỗi thao tác. Các lệnh dưới đây mô tả giao diện chính của từng UC.
+API dùng tiền tố `/api/v1`. Backend lấy danh tính từ phiên và kiểm quyền trên đối tượng ở mỗi thao tác. Các lệnh dưới đây mô tả giao diện chính của từng UC.
 
 ## UC-06 — Xem trang chủ, giới thiệu làng nghề
 
@@ -65,11 +65,13 @@ Trả giá, ảnh và lô được liệt kê. Hành động mua dùng giỏ UC-
 
 ## UC-12 — Quản lý phân loại
 
-Backend yêu cầu Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục. Sai quyền trả ERR-UC12-03.
+`GET /categories` công khai trả tất cả phân loại đang hiển thị cho bộ lọc UC-08, UC-10 và ô chọn phân loại ở UC-09.
 
-`POST /admin/categories` · `PATCH /admin/categories/{id}`
+`GET /admin/categories` · `POST /admin/categories` · `PATCH /admin/categories/{id}`
 
-Admin quản lý thứ tự và khả năng chọn. Giữ liên kết lịch sử cho nội dung đã dùng phân loại.
+Ba thao tác quản trị yêu cầu Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục. Sai quyền trả ERR-UC12-03. Danh sách quản trị phân trang, gồm cả phân loại đã ẩn và số sản phẩm đang hiển thị (`productCount`).
+
+Phân loại mới mặc định hiển thị. Khi thêm hoặc đổi tên, chỉ mục duy nhất trên `LOWER(name)` bảo đảm không trùng tên kể cả khi có hai yêu cầu đồng thời (ERR-UC12-01). Admin có thể đổi thứ tự, ẩn và hiện lại, không xóa. Khi ẩn, backend kiểm tra không còn sản phẩm `PUBLISHED` trong chính câu lệnh cập nhật, không dựa vào số đếm trên giao diện (ERR-UC12-02). Các liên kết lịch sử được giữ nguyên. Xem [hợp đồng API](../../design/api.md) mục 2.3.
 
 **Dữ liệu liên quan** `categories`, `products`, `lots`, `rfqs`.
 

@@ -27,9 +27,11 @@ Lấy account_id từ phiên mua. Mỗi tài khoản một bản ghi `applicatio
 
 Mỗi thao tác cần Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục, kể cả duyệt thay đổi địa chỉ và xác minh chứng nhận. Sai quyền trả ERR-UC04-06.
 
-`GET /admin/applications` · `GET /admin/applications/{id}` · `POST /admin/applications/{id}/decisions`
+`GET /admin/applications` · `GET /admin/applications/{id}` · `POST /admin/applications/{id}/decisions` · `GET /admin/shop-changes` · `GET /admin/shop-changes/{id}` · `POST /admin/shop-changes/{id}/decisions` · `GET /admin/certificates` · `POST /admin/certificates/{id}/verify`
 
 Quyết định có điều kiện theo trạng thái hiện tại: chỉ cập nhật khi hồ sơ còn Chờ duyệt, nếu không trả ERR-UC02-02 (BR-5). Duyệt lần đầu chuyển tài khoản thành Artisan và khởi tạo gian hàng Đang chuẩn bị trong cùng giao dịch, rồi sao chép ảnh xưởng sang gian hàng. Mỗi lần gửi, gửi lại và quyết định ghi một dòng `application_events` để hiển thị lịch sử xử lý (BR-7). Xử lý thay đổi tên, địa chỉ và xác minh chứng nhận bằng lệnh riêng. Chi tiết request: [api.md §2.2](../../design/api.md#22-nhóm-01-account-uc-01--uc-05).
+
+Đổi thông tin xưởng (Alt-05) dùng cùng cách khóa: chỉ cập nhật khi yêu cầu còn `PENDING`; duyệt ghi tên, địa chỉ và tọa độ ghim vào `shops` trong một transaction, `slug` giữ nguyên để link cũ vẫn dùng được. Xác minh chứng nhận (Alt-06) dùng khóa lạc quan theo `certificates.version`: UC-07 tăng `version` và đặt lại `SELF_PROVIDED` khi xưởng sửa tên hoặc ảnh.
 
 **Dữ liệu liên quan** `applications`, `application_events`, `shops`, `assets`, `shop_changes`, `certificates`, `events`.
 

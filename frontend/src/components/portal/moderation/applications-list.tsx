@@ -68,15 +68,6 @@ export function ApplicationsList() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-[28px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Duyệt hồ sơ xưởng
-        </h1>
-        <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
-          Đối chiếu minh chứng hộ làng nghề rồi duyệt hoặc từ chối hồ sơ bán hàng.
-        </p>
-      </div>
-
       <SegmentedControl
         label="Trạng thái hồ sơ"
         value={status}

@@ -66,6 +66,17 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 
 Chạy job ngay không cần chờ: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`.
 
+### Seed moderation (UC-02 Alt-05, Alt-06)
+
+Mỗi lần `npm run db:seed` đặt lại tên, địa chỉ, ghim của 2 xưởng mẫu và tạo lại dữ liệu dưới. Mở bằng `moderator@vcraft.vn` ở `/admin/moderation`.
+
+| Data | State | Use for |
+|---|---|---|
+| Xưởng Mây Tre Đan Phú Vinh Gia Truyền: đổi địa chỉ sang Xóm Đình kèm ghim mới | Chờ duyệt | Duyệt (địa chỉ và ghim đổi cùng lúc) hoặc Từ chối |
+| Xưởng Đan Lục Bình Hùng Phát: đổi tên | Chờ duyệt | Duyệt hoặc Từ chối, lý do 10–500 ký tự |
+| Xưởng Mây Tre Đan Phú Vinh Gia Truyền: đổi tên có năm 1990 | Bị từ chối | Lịch sử "Yêu cầu trước của xưởng" |
+| 3 chứng nhận của Xưởng Mây Tre Đan Phú Vinh Gia Truyền, mỗi cái 1 ảnh trong MinIO | 2 Do xưởng cung cấp, 1 BQL đã xác minh | Xác minh (Alt-06) |
+
 ## 4. URLs & commands
 
 | URL | Use for |

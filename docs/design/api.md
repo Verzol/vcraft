@@ -159,11 +159,11 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/me/notifications/unread-count` | Đã đăng nhập | Trả số thông báo chưa đọc (dùng cho polling 60 giây) | UC-29 |
-| `GET` | `/me/notifications` | Đã đăng nhập | Danh sách thông báo phân trang cursor (20 dòng/lần, mới nhất trước) | UC-29 |
-| `GET` | `/me/notifications/{id}` | Đã đăng nhập | Mở trực tiếp thông báo (trả cùng `ERR-UC29-03` nếu không tồn tại hoặc của người khác) | UC-29 |
-| `POST` | `/me/notifications/{id}/read` | Đã đăng nhập | Đánh dấu đã đọc (idempotent) | UC-29 |
-| `POST` | `/me/notifications/read-all` | Đã đăng nhập | Đánh dấu tất cả là đã đọc | UC-29 |
+| `GET` | `/me/notifications/unread-count` | Đã đăng nhập | Trả `{ count }` (số dòng `readAt IS NULL` của tài khoản đang đăng nhập; dùng cho polling 60 giây). Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `GET` | `/me/notifications` | Đã đăng nhập | Query `cursor?` (UUID của bản ghi cuối trang trước `nextCursor`; bỏ trống hoặc chỉ gồm khoảng trắng thì lấy trang đầu; giá trị khác sai định dạng UUID trả `ERR-SYS-07` 422; UUID không tồn tại hoặc của tài khoản khác trả trang rỗng `{ items: [], nextCursor: null, hasMore: false }`), `limit?` (`1..20`, mặc định `20`), `filter?` (`all` mặc định \| `unread`). Xếp `createdAt DESC, id DESC`, phạm vi `userId` hiện tại. Trả `{ items, nextCursor, hasMore }`; mỗi phần tử chỉ gồm `id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`. Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `GET` | `/me/notifications/{id}` | Đã đăng nhập | Mở trực tiếp một thông báo, trả đúng 1 phần tử (`id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`). Không tồn tại, thuộc tài khoản khác hoặc `id` không phải UUID đều trả cùng `ERR-UC29-03` (404), không đổi trạng thái. Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `POST` | `/me/notifications/{id}/read` | Đã đăng nhập | Đánh dấu đã đọc (`200`, idempotent: chỉ ghi `readAt = now()` khi đang `null`), trả phần tử sau cập nhật (`id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`). Không tồn tại, thuộc tài khoản khác hoặc `id` không phải UUID đều trả cùng `ERR-UC29-03` (404), không tác động dòng khác | UC-29 |
+| `POST` | `/me/notifications/read-all` | Đã đăng nhập | Đánh dấu tất cả thông báo chưa đọc của tài khoản (`readAt IS NULL`, kể cả dòng chưa tải) là đã đọc trong một lệnh cập nhật (`200`), trả `{ updated }`. Lỗi DB trả `ERR-UC29-02` (500), không đổi trạng thái | UC-29 |
 
 ### 2.9 Nhóm `08-order` (UC-30 → UC-33)
 

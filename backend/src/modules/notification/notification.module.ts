@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { NotificationController } from './notification.controller';
+import { NotificationService } from './notification.service';
 import { OutboxDispatcher } from './outbox.dispatcher';
 
 /**
@@ -6,6 +8,7 @@ import { OutboxDispatcher } from './outbox.dispatcher';
  * UC-29: notification centre. Routes: /me/notifications/*. OutboxDispatcher turns events into notifications.
  */
 @Module({
-  providers: [OutboxDispatcher],
+  controllers: [NotificationController],
+  providers: [NotificationService, OutboxDispatcher],
 })
 export class NotificationModule {}

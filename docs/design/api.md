@@ -88,6 +88,13 @@
 | `GET` | `/products/suggest` | Public | Gợi ý tự động tên sản phẩm (tối đa 8 gợi ý) | UC-10 |
 | `GET` | `/products/{slugOrId}` | Public / Owner | Chi tiết sản phẩm kèm gallery và danh sách lô công khai | UC-11 |
 
+**Phân loại (UC-12).** Cả hai danh sách xếp tăng dần theo `sortOrder`, rồi `name` và `id` khi trùng thứ tự.
+
+- `GET /categories`: mảng phân loại `PUBLISHED` gồm `id`, `name`, `status`, `sortOrder`. Dùng cho bộ lọc và ô chọn phân loại; không trả số sản phẩm.
+- `GET /admin/categories`: phân trang theo mục 1 (`page` từ 1, `limit` từ 1 đến 50, mặc định 20), gồm cả `HIDDEN`. Mỗi phần tử có thêm `productCount`, chỉ đếm sản phẩm `PUBLISHED` thuộc phân loại đó.
+- `POST /admin/categories` nhận `{ name }`, tạo ở trạng thái `PUBLISHED` với `sortOrder` bằng 0. `PATCH /admin/categories/{id}` nhận ít nhất một trong `name`, `sortOrder` (số nguyên 32 bit), `status` (`PUBLISHED` hoặc `HIDDEN`). Hai thao tác trả phân loại đã lưu, không kèm `productCount`.
+- Tên sau khi bỏ khoảng trắng hai đầu phải dài 1–100 ký tự và không trùng, không phân biệt hoa thường, kể cả với phân loại ẩn (`422 ERR-UC12-01`). Không thể ẩn nếu còn sản phẩm hiển thị (`409 ERR-UC12-02`). Người đã đăng nhập nhưng không có quyền quản lý phân loại nhận `403 ERR-UC12-03`.
+
 ### 2.4 Nhóm `03-traceability` (UC-14 → UC-17)
 
 | Method | Path | Vai trò | Mô tả | UC |

@@ -207,7 +207,9 @@ export function AdminGate({ children }: { children: ReactNode }) {
               ? 'Bạn không có quyền thực hiện chức năng quản trị này.' // ERR-UC34-04
               : section.path === '/monitor'
                 ? 'Bạn không có quyền truy cập mục Giám sát giao dịch.' // ERR-UC35-04
-                : NO_ACCESS;
+                : section.path === '/categories'
+                  ? 'Bạn không có quyền thực hiện thao tác này.' // ERR-UC12-03
+                  : NO_ACCESS;
           return {
             title,
             description: 'Tài khoản của bạn chưa được giao nhóm quyền cho mục này.',

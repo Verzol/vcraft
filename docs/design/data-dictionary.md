@@ -222,6 +222,8 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `status` | `status` | `CategoryStatus` | NOT NULL, `'PUBLISHED'` | Không chuyển `HIDDEN` khi còn SP `PUBLISHED` (`ERR-UC12-02`) | Public (chỉ `PUBLISHED`), Admin (tất cả) |
 | `sort_order` | `sortOrder` | `INT` | NOT NULL, `0` | Thứ tự hiển thị | Public, Admin |
 
+`productCount` (số nguyên, chỉ đọc) trong danh sách quản trị UC-12 là số sản phẩm có `category_id` tương ứng và `visibility = PUBLISHED`. API tính khi truy vấn, không lưu thêm cột.
+
 #### Bảng `products` (Sản phẩm — UC-09, UC-10, UC-11)
 
 | Cột DB | JSON | Kiểu & Độ dài | Null / Default | Validation & Ràng buộc | Hiển thị API |

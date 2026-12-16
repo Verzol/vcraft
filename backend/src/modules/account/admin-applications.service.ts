@@ -16,11 +16,11 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
 import { ApplicationDecision } from './dto/application-decision.dto';
 
-const REASON_MIN = 10;
-const REASON_MAX = 500;
+export const REASON_MIN = 10;
+export const REASON_MAX = 500;
 
 /** UC-02 Error Messages; texts match docs/design/error-codes.md §3.1. */
-const ModerationError = {
+export const ModerationError = {
   INVALID_REASON: [
     'ERR-UC02-01',
     'Vui lòng nhập lý do (ít nhất 10 ký tự) để người nộp biết cần xử lý gì.',
@@ -33,7 +33,7 @@ const ModerationError = {
   ],
 } as const;
 
-const moderationError = (
+export const moderationError = (
   [code, message, status]: (typeof ModerationError)[keyof typeof ModerationError],
   details?: Record<string, unknown>,
 ) => new BusinessException(code, message, status, details);

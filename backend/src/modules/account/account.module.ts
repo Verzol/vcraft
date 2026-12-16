@@ -2,6 +2,12 @@ import { Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
 import { AdminApplicationsController } from './admin-applications.controller';
 import { AdminApplicationsService } from './admin-applications.service';
+import { AdminCertificatesService } from './admin-certificates.service';
+import {
+  AdminCertificatesController,
+  AdminShopChangesController,
+} from './admin-moderation.controller';
+import { AdminShopChangesService } from './admin-shop-changes.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { MeController } from './me.controller';
@@ -20,7 +26,16 @@ import { SellerApplicationService } from './seller-application.service';
     MeController,
     SellerApplicationController,
     AdminApplicationsController,
+    AdminShopChangesController,
+    AdminCertificatesController,
   ],
-  providers: [AuthService, ProfileService, SellerApplicationService, AdminApplicationsService],
+  providers: [
+    AuthService,
+    ProfileService,
+    SellerApplicationService,
+    AdminApplicationsService,
+    AdminShopChangesService,
+    AdminCertificatesService,
+  ],
 })
 export class AccountModule {}

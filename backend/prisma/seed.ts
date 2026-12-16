@@ -2,8 +2,9 @@
  * Seed data. Idempotent: safe to run again at any time (`npm run db:seed`).
  *
  * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED),
- *   categories, products and ready orders MH-2025-01xx in every state (UC-32). Every demo account
- *   uses the password DEV_PASSWORD below.
+ *   categories, products, ready orders MH-2025-01xx in every state (UC-32), workshop change
+ *   requests and certificates (UC-02 Alt-05, Alt-06). Every demo account uses the password
+ *   DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
  *   SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD (never a hard-coded password).
  */
@@ -24,6 +25,8 @@ import {
   VisitMode,
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { Client as MinioClient } from 'minio';
+import sharp from 'sharp';
 
 const prisma = new PrismaClient();
 const DEV_PASSWORD = 'Vcraft@2026';
@@ -673,6 +676,140 @@ async function seedOrders() {
   });
 }
 
+/** A certificate-like PNG drawn from SVG, so the seed needs no binary files. */
+function certificateImage(title: string, color: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
+    <rect width="1000" height="700" fill="#fbf8ef"/>
+    <rect x="30" y="30" width="940" height="640" fill="none" stroke="${color}" stroke-width="10"/>
+    <rect x="55" y="55" width="890" height="590" fill="none" stroke="${color}" stroke-width="2"/>
+    <text x="500" y="190" font-family="Arial" font-size="40" text-anchor="middle" fill="${color}">GIẤY CHỨNG NHẬN</text>
+    <text x="500" y="320" font-family="Arial" font-size="34" font-weight="bold" text-anchor="middle" fill="#1d2b22">${title}</text>
+    <text x="500" y="420" font-family="Arial" font-size="26" text-anchor="middle" fill="#4a5a50">Cấp cho: Xưởng Mây Tre Đan Phú Vinh Gia Truyền</text>
+    <circle cx="790" cy="560" r="60" fill="none" stroke="#b3261e" stroke-width="6"/>
+    <text x="790" y="568" font-family="Arial" font-size="20" text-anchor="middle" fill="#b3261e">ĐÃ KÝ</text>
+  </svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+/**
+ * UC-02 Alt-05, Alt-06 test data. UC-07 (where workshops send these) is not built yet, so the seed
+ * puts back the sample shops' name, address and pin, then recreates two pending change requests, one
+ * rejected request and three certificates with an image each. Images go to MinIO only when
+ * STORAGE_DRIVER=minio; otherwise the certificates have no image.
+ */
+async function seedModeration(reviewerId: string) {
+  const [main, paused] = await Promise.all([
+    prisma.shop.findUnique({ where: { slug: SHOPS[0].slug } }),
+    prisma.shop.findUnique({ where: { slug: SHOPS[2].slug } }),
+  ]);
+  if (!main || !paused) return;
+  for (const [shop, seed] of [
+    [main, SHOPS[0]],
+    [paused, SHOPS[2]],
+  ] as const) {
+    await prisma.shop.update({
+      where: { id: shop.id },
+      data: {
+        name: seed.name,
+        address: seed.address,
+        latitude: new Prisma.Decimal(seed.latitude),
+        longitude: new Prisma.Decimal(seed.longitude),
+      },
+    });
+  }
+
+  await prisma.shopChange.deleteMany({ where: { shopId: { in: [main.id, paused.id] } } });
+  const now = Date.now();
+  await prisma.shopChange.createMany({
+    data: [
+      {
+        shopId: main.id,
+        proposedName: 'Xưởng Mây Tre Phú Vinh Gia Truyền 1990',
+        status: 'REJECTED',
+        reviewerId,
+        reason: 'Tên mới chứa năm thành lập, chưa có giấy tờ chứng minh năm 1990.',
+        createdAt: new Date(now - 240 * HOUR),
+        decidedAt: new Date(now - 216 * HOUR),
+      },
+      {
+        shopId: main.id,
+        proposedAddress: 'Xóm Đình, Thôn Phú Vinh, Xã Phú Nghĩa, Huyện Chương Mỹ, Hà Nội',
+        proposedLatitude: new Prisma.Decimal(20.9181),
+        proposedLongitude: new Prisma.Decimal(105.6915),
+        createdAt: new Date(now - 26 * HOUR),
+      },
+      {
+        shopId: paused.id,
+        proposedName: 'Xưởng Lục Bình Hùng Phát Phú Vinh',
+        createdAt: new Date(now - 5 * HOUR),
+      },
+    ],
+  });
+
+  const old = await prisma.certificate.findMany({
+    where: { shopId: main.id },
+    select: { id: true },
+  });
+  const oldAssets = await prisma.asset.findMany({
+    where: { ownerKind: 'CERTIFICATE', ownerId: { in: old.map((c) => c.id) } },
+  });
+  const minio =
+    process.env.STORAGE_DRIVER === 'minio' && process.env.MINIO_ENDPOINT
+      ? new MinioClient({
+          endPoint: process.env.MINIO_ENDPOINT,
+          port: Number(process.env.MINIO_PORT ?? 9000),
+          useSSL: process.env.MINIO_USE_SSL === 'true',
+          accessKey: process.env.MINIO_ACCESS_KEY ?? '',
+          secretKey: process.env.MINIO_SECRET_KEY ?? '',
+        })
+      : null;
+  const bucket = process.env.MINIO_PUBLIC_BUCKET ?? 'vcraft-public';
+  for (const asset of oldAssets) {
+    await minio?.removeObject(bucket, asset.objectKey).catch(() => undefined);
+  }
+  await prisma.asset.deleteMany({ where: { id: { in: oldAssets.map((a) => a.id) } } });
+  await prisma.certificate.deleteMany({ where: { shopId: main.id } });
+
+  const certificates = [
+    { title: 'Chứng nhận Làng nghề truyền thống Phú Vinh', color: '#1f6442', verified: false },
+    { title: 'Nghệ nhân Ưu tú ngành mây tre đan', color: '#9a580c', verified: false },
+    { title: 'Sản phẩm OCOP 3 sao: Đèn mây đan', color: '#1d4e89', verified: true },
+  ];
+  for (const [i, c] of certificates.entries()) {
+    const certificate = await prisma.certificate.create({
+      data: {
+        shopId: main.id,
+        title: c.title,
+        verification: c.verified ? 'VERIFIED' : 'SELF_PROVIDED',
+        verifiedBy: c.verified ? reviewerId : null,
+        verifiedAt: c.verified ? new Date(now - 72 * HOUR) : null,
+      },
+    });
+    if (!minio) continue;
+    const body = await certificateImage(c.title, c.color);
+    const objectKey = `certificates/seed/${certificate.id}.png`;
+    try {
+      await minio.putObject(bucket, objectKey, body, body.length, { 'Content-Type': 'image/png' });
+    } catch (err) {
+      console.warn(
+        `Certificate image not uploaded (${(err as Error).message}); seeding without it.`,
+      );
+      continue;
+    }
+    await prisma.asset.create({
+      data: {
+        objectKey,
+        originalFilename: `chung-nhan-${i + 1}.png`,
+        mime: 'image/png',
+        size: body.length,
+        ownerKind: 'CERTIFICATE',
+        ownerId: certificate.id,
+        purpose: 'GALLERY',
+      },
+    });
+  }
+}
+
 async function main() {
   const categories = await seedCategories();
 
@@ -703,6 +840,7 @@ async function main() {
     );
   }
   await seedOrders();
+  await seedModeration(superAdmin.id);
 
   console.log(`Development seed completed. All demo accounts use the password ${DEV_PASSWORD}.`);
 }

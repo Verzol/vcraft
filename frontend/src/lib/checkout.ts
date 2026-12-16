@@ -52,7 +52,8 @@ export interface OrderView {
   lines: {
     productId: string | null;
     name: string;
-    slug: string;
+    /** Null when the product is no longer public: show the snapshot without a link (UC-32 BR-13). */
+    slug: string | null;
     image: string | null;
     unitPrice: number;
     quantity: number;
@@ -67,6 +68,24 @@ export interface OrderView {
   } | null;
   minutesLeft: number | null;
   cancelReason: string | null;
+  deliveredAt: string | null;
+  autoCompleteAt: string | null;
+  refund: { state: 'PENDING' | 'SUCCEEDED' | 'FAILED'; amount: number } | null;
+  history: OrderHistoryItem[];
+  role: 'buyer' | 'seller';
+  allowedActions: OrderAction[];
+}
+
+export type OrderAction =
+  'CONFIRM' | 'REJECT' | 'START_DELIVERY' | 'MARK_DELIVERED' | 'CONFIRM_RECEIVED';
+
+export interface OrderHistoryItem {
+  action: string;
+  fromState: string | null;
+  toState: string;
+  actor: 'BUYER' | 'SHOP' | 'SYSTEM';
+  reason: string | null;
+  occurredAt: string;
 }
 
 export interface CheckoutResult {
@@ -125,7 +144,10 @@ export const paymentPendingMessage = (minutes: number) =>
 export const VN_PHONE = /^0\d{9}$/;
 
 export const previewCheckout = (productIds: string[]) =>
-  apiFetch<CheckoutPreview>('/checkout/preview', { method: 'POST', body: { productIds } });
+  apiFetch<CheckoutPreview>('/checkout/preview', {
+    method: 'POST',
+    body: { productIds },
+  });
 
 export const placeOrder = (
   body: {
@@ -138,7 +160,12 @@ export const placeOrder = (
     note?: string;
   },
   idempotencyKey: string,
-) => apiFetch<CheckoutResult>('/checkout', { method: 'POST', body, idempotencyKey });
+) =>
+  apiFetch<CheckoutResult>('/checkout', {
+    method: 'POST',
+    body,
+    idempotencyKey,
+  });
 
 export const getOrder = (id: string) => apiFetch<OrderView>(`/orders/${id}`);
 

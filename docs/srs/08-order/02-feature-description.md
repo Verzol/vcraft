@@ -101,7 +101,7 @@ Kiểm quyền Buyer/xưởng từng bước. Xử lý nhận tại xưởng và
 | Thông tin người nhận | Chỉ xem | Họ tên, số điện thoại, địa chỉ nhận | — | Chỉ Buyer và xưởng của đơn xem |
 | Lịch sử trạng thái | Chỉ xem | Mỗi dòng gồm trạng thái, thời điểm, người thực hiện (Buyer, xưởng, hệ thống), lý do nếu có | — | Mới nhất trước |
 | Lọc trạng thái | Chọn một | Tất cả hoặc một trong tám trạng thái | Không | Lọc không tải lại trang |
-| Tìm theo mã đơn | Text | Tối đa 20 ký tự | Không | Khớp một phần |
+| Tìm đơn | Text | Tối đa 50 ký tự | Không | Khớp một phần, không phân biệt hoa thường và dấu. Tìm trong mã đơn, tên sản phẩm trong đơn; xưởng tìm thêm tên và số điện thoại người nhận, Buyer tìm thêm tên xưởng |
 
 | Mã lỗi | Điều kiện trả lỗi |
 |---|---|

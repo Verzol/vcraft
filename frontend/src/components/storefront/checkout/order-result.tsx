@@ -1,23 +1,17 @@
-"use client";
+'use client';
 
-import {
-  CircleCheck,
-  Clock,
-  RefreshCw,
-  ShoppingBag,
-  XCircle,
-} from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import Alert from "@/components/arc/alert/alert";
-import { Button } from "@/components/arc/button/button";
-import { LoadingState } from "@/components/layout/loading-state";
-import { useAuth } from "@/components/providers/auth-provider";
-import { useStorefront } from "@/components/providers/storefront-provider";
-import { ApiError } from "@/lib/api-client";
-import { loginHref } from "@/lib/auth-redirect";
-import { formatVnd } from "@/lib/catalog-data";
+import { CircleCheck, Clock, RefreshCw, ShoppingBag, XCircle } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Alert from '@/components/arc/alert/alert';
+import { Button } from '@/components/arc/button/button';
+import { LoadingState } from '@/components/layout/loading-state';
+import { useAuth } from '@/components/providers/auth-provider';
+import { useStorefront } from '@/components/providers/storefront-provider';
+import { ApiError } from '@/lib/api-client';
+import { loginHref } from '@/lib/auth-redirect';
+import { formatVnd } from '@/lib/catalog-data';
 import {
   checkPaymentStatus,
   DELIVERY_LABEL,
@@ -30,9 +24,9 @@ import {
   resultHref,
   retryPayment,
   type OrderView,
-} from "@/lib/checkout";
-import { CartThumb } from "../cart-line";
-import { PAY_ERROR_KEY } from "./checkout-page";
+} from '@/lib/checkout';
+import { CartThumb } from '../cart-line';
+import { PAY_ERROR_KEY } from './checkout-page';
 
 function takeSession(key: string) {
   try {
@@ -52,7 +46,7 @@ export function OrderResult({ orderId }: { orderId: string }) {
   const [order, setOrder] = useState<OrderView | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [gatewayError, setGatewayError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"retry" | "check" | "rebuy" | null>(null);
+  const [busy, setBusy] = useState<'retry' | 'check' | 'rebuy' | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const started = useRef(false);
 
@@ -65,9 +59,7 @@ export function OrderResult({ orderId }: { orderId: string }) {
           return o;
         })
         .catch((err: unknown) => {
-          setError(
-            err instanceof ApiError ? err.message : "Không tải được đơn hàng.",
-          );
+          setError(err instanceof ApiError ? err.message : 'Không tải được đơn hàng.');
           return null;
         }),
     [orderId],
@@ -96,11 +88,11 @@ export function OrderResult({ orderId }: { orderId: string }) {
         void load(true);
       }
     };
-    window.addEventListener("pageshow", onShow);
-    return () => window.removeEventListener("pageshow", onShow);
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
   }, [load]);
 
-  const waiting = order?.state === "PENDING_PAYMENT";
+  const waiting = order?.state === 'PENDING_PAYMENT';
   useEffect(() => {
     if (!waiting) return;
     const tick = window.setInterval(() => setNow(Date.now()), 1000);
@@ -121,7 +113,7 @@ export function OrderResult({ orderId }: { orderId: string }) {
 
   const retry = async () => {
     setGatewayError(null);
-    setBusy("retry");
+    setBusy('retry');
     try {
       const res = await retryPayment(orderId);
       if (res.payUrl) {
@@ -132,9 +124,7 @@ export function OrderResult({ orderId }: { orderId: string }) {
       setOrder(res.order);
     } catch (err) {
       setGatewayError(
-        err instanceof ApiError
-          ? err.message
-          : "Hệ thống đang gặp sự cố. Vui lòng thử lại sau.",
+        err instanceof ApiError ? err.message : 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
       );
       void load(false);
     }
@@ -142,14 +132,14 @@ export function OrderResult({ orderId }: { orderId: string }) {
   };
 
   const check = async () => {
-    setBusy("check");
+    setBusy('check');
     await load(true);
     setBusy(null);
   };
 
   const rebuy = async () => {
     if (!order) return;
-    setBusy("rebuy");
+    setBusy('rebuy');
     // "Mua lại" puts what can still be bought back into the cart (Alt-04 step 2).
     for (const line of order.lines) {
       if (line.productId)
@@ -159,7 +149,7 @@ export function OrderResult({ orderId }: { orderId: string }) {
         });
     }
     setBusy(null);
-    router.push("/cart");
+    router.push('/cart');
   };
 
   if (error && !order) {
@@ -177,15 +167,11 @@ export function OrderResult({ orderId }: { orderId: string }) {
     );
   }
 
-  const placed =
-    order.state !== "PENDING_PAYMENT" && order.state !== "CANCELLED";
+  const placed = order.state !== 'PENDING_PAYMENT' && order.state !== 'CANCELLED';
   const attempt = order.payment?.status;
-  const failed = waiting && attempt === "FAILED";
+  const failed = waiting && attempt === 'FAILED';
   const pendingResult =
-    waiting &&
-    !failed &&
-    !gatewayError &&
-    (attempt === "PENDING" || attempt === "INITIATED");
+    waiting && !failed && !gatewayError && (attempt === 'PENDING' || attempt === 'INITIATED');
 
   return (
     <Shell>
@@ -197,15 +183,10 @@ export function OrderResult({ orderId }: { orderId: string }) {
                 className="mx-auto h-12 w-12 text-[var(--brand-bamboo)]"
                 strokeWidth={1.5}
               />
-              <h2 className="mt-3 font-display text-[24px] font-bold">
-                Đặt hàng thành công
-              </h2>
+              <h2 className="mt-3 font-display text-[24px] font-bold">Đặt hàng thành công</h2>
               <p className="mt-1.5 text-[15px] text-[var(--text-secondary)]">
-                Mã đơn{" "}
-                <strong className="text-[var(--text-primary)]">
-                  {order.code}
-                </strong>
-                . Xưởng sẽ xác nhận đơn trong 3 ngày.
+                Mã đơn <strong className="text-[var(--text-primary)]">{order.code}</strong>. Xưởng
+                sẽ xác nhận đơn trong 3 ngày.
               </p>
             </>
           ) : waiting ? (
@@ -218,17 +199,11 @@ export function OrderResult({ orderId }: { orderId: string }) {
                 Đơn hàng đã được tạo. Vui lòng hoàn tất thanh toán trong 15 phút
               </h2>
               <p className="mt-1.5 text-[15px] text-[var(--text-secondary)]">
-                Mã đơn{" "}
-                <strong className="text-[var(--text-primary)]">
-                  {order.code}
-                </strong>{" "}
-                · Còn lại{" "}
-                <strong
-                  className="price-tabular text-[var(--text-primary)]"
-                  aria-live="polite"
-                >
-                  {String(Math.floor(msLeft / 60000)).padStart(2, "0")}:
-                  {String(Math.floor((msLeft % 60000) / 1000)).padStart(2, "0")}
+                Mã đơn <strong className="text-[var(--text-primary)]">{order.code}</strong> · Còn
+                lại{' '}
+                <strong className="price-tabular text-[var(--text-primary)]" aria-live="polite">
+                  {String(Math.floor(msLeft / 60000)).padStart(2, '0')}:
+                  {String(Math.floor((msLeft % 60000) / 1000)).padStart(2, '0')}
                 </strong>
               </p>
             </>
@@ -251,25 +226,21 @@ export function OrderResult({ orderId }: { orderId: string }) {
         </div>
 
         {gatewayError && <Alert tone="danger" title={gatewayError} />}
-        {failed && !gatewayError && (
-          <Alert tone="danger" title={paymentFailedMessage(minutes)} />
-        )}
-        {pendingResult && (
-          <Alert tone="warning" title={paymentPendingMessage(minutes)} />
-        )}
+        {failed && !gatewayError && <Alert tone="danger" title={paymentFailedMessage(minutes)} />}
+        {pendingResult && <Alert tone="warning" title={paymentPendingMessage(minutes)} />}
 
         {waiting && (
           <div className="flex flex-wrap justify-center gap-2.5">
             <Button
-              loading={busy === "retry"}
+              loading={busy === 'retry'}
               disabled={busy !== null || expiredOnScreen}
               onClick={() => void retry()}
             >
-              {attempt ? "Thanh toán lại" : "Thanh toán"}
+              {attempt ? 'Thanh toán lại' : 'Thanh toán'}
             </Button>
             <Button
               variant="secondary"
-              loading={busy === "check"}
+              loading={busy === 'check'}
               disabled={busy !== null}
               onClick={() => void check()}
             >
@@ -281,32 +252,20 @@ export function OrderResult({ orderId }: { orderId: string }) {
 
         <section className="rounded-[var(--radius-md)] bg-[var(--bg-surface)] p-5 ring-1 ring-[var(--border-subtle)]">
           <dl className="grid gap-x-6 gap-y-2.5 text-[14.5px] sm:grid-cols-2">
-            <Info
-              label="Trạng thái đơn"
-              value={ORDER_STATE_LABEL[order.state] ?? order.state}
-            />
+            <Info label="Trạng thái đơn" value={ORDER_STATE_LABEL[order.state] ?? order.state} />
             <Info
               label="Thanh toán"
-              value={`${order.paymentMethod ? PAYMENT_LABEL[order.paymentMethod] : ""} · ${PAYMENT_STATE_LABEL[order.paymentState]}`}
+              value={`${order.paymentMethod ? PAYMENT_LABEL[order.paymentMethod] : ''} · ${PAYMENT_STATE_LABEL[order.paymentState]}`}
             />
-            <Info
-              label="Phương thức giao"
-              value={DELIVERY_LABEL[order.deliveryMethod]}
-            />
+            <Info label="Phương thức giao" value={DELIVERY_LABEL[order.deliveryMethod]} />
             <Info label="Xưởng" value={order.shop.name} />
           </dl>
           <ul className="mt-4 divide-y divide-[var(--border-subtle)] border-t border-[var(--border-subtle)]">
             {order.lines.map((line, i) => (
-              <li
-                key={`${line.productId}-${i}`}
-                className="flex items-center gap-3 py-3"
-              >
+              <li key={`${line.productId}-${i}`} className="flex items-center gap-3 py-3">
                 <CartThumb src={line.image} className="h-12 w-12" />
                 <p className="min-w-0 flex-1 truncate text-[14.5px]">
-                  {line.name}{" "}
-                  <span className="text-[var(--text-muted)]">
-                    × {line.quantity}
-                  </span>
+                  {line.name} <span className="text-[var(--text-muted)]">× {line.quantity}</span>
                 </p>
                 <span className="price-tabular text-[14.5px] font-medium">
                   {formatVnd(line.lineTotal)}
@@ -316,24 +275,15 @@ export function OrderResult({ orderId }: { orderId: string }) {
           </ul>
           <dl className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3 text-[14.5px]">
             <Info label="Tiền hàng" value={formatVnd(order.subtotal)} inline />
-            <Info
-              label="Phí giao"
-              value={formatVnd(order.shippingFee)}
-              inline
-            />
-            <Info
-              label="Tổng thanh toán"
-              value={formatVnd(order.amount)}
-              inline
-              strong
-            />
+            <Info label="Phí giao" value={formatVnd(order.shippingFee)} inline />
+            <Info label="Tổng thanh toán" value={formatVnd(order.amount)} inline strong />
           </dl>
         </section>
 
         <div className="flex flex-wrap justify-center gap-2.5">
-          {order.state === "CANCELLED" && (
+          {order.state === 'CANCELLED' && (
             <Button
-              loading={busy === "rebuy"}
+              loading={busy === 'rebuy'}
               disabled={busy !== null}
               onClick={() => void rebuy()}
             >
@@ -365,10 +315,10 @@ function Info({
   strong?: boolean;
 }) {
   return (
-    <div className={inline ? "flex items-baseline justify-between gap-3" : ""}>
+    <div className={inline ? 'flex items-baseline justify-between gap-3' : ''}>
       <dt className="text-[var(--text-muted)]">{label}</dt>
       <dd
-        className={`${inline ? "price-tabular" : "font-medium"} ${strong ? "text-[18px] font-bold" : ""}`}
+        className={`${inline ? 'price-tabular' : 'font-medium'} ${strong ? 'text-[18px] font-bold' : ''}`}
       >
         {value}
       </dd>
@@ -377,9 +327,5 @@ function Info({
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mx-auto max-w-[var(--page-max)] px-4 pb-10 pt-8 sm:px-6">
-      {children}
-    </div>
-  );
+  return <div className="mx-auto max-w-[var(--page-max)] px-4 pb-10 pt-8 sm:px-6">{children}</div>;
 }

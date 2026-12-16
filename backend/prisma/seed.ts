@@ -2,7 +2,8 @@
  * Seed data. Idempotent: safe to run again at any time (`npm run db:seed`).
  *
  * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED),
- *   categories and products. Every demo account uses the password DEV_PASSWORD below.
+ *   categories, products and ready orders MH-2025-01xx in every state (UC-32). Every demo account
+ *   uses the password DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
  *   SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD (never a hard-coded password).
  */
@@ -12,6 +13,8 @@ import {
   ApplicationStatus,
   CategoryStatus,
   DeliveryMethod,
+  PaymentMethod,
+  PaymentState,
   PermissionGroup,
   Prisma,
   PrismaClient,
@@ -384,6 +387,292 @@ async function seedPendingApplication(seed: AccountSeed, passwordHash: string) {
   });
 }
 
+/** One sample ready order; `ago` and the other times are offsets from now in hours. */
+interface OrderSeed {
+  code: string;
+  buyer: 'buyer' | 'buyer2';
+  state: string;
+  delivery: 'PICKUP' | 'SHOP_DELIVERY';
+  lines: { slug: string; qty: number }[];
+  ago: number;
+  /** Steps after CREATED, oldest first: [action, toState, actor, reason?]. */
+  steps?: [string, string, 'buyer' | 'shop' | 'system', string?][];
+  confirmDueIn?: number;
+  deliveredAgo?: number;
+  note?: string;
+}
+
+const HOUR = 60 * 60 * 1000;
+const SEED_ORDER_PREFIX = 'MH-2025-01';
+
+/**
+ * UC-32 test data: COD orders of buyer@vcraft.vn (and one of buyer2) at the ACTIVE sample shop, one
+ * per state and per manual test case. Codes use 2025 so they never collide with real 2026 codes.
+ */
+const ORDERS: OrderSeed[] = [
+  {
+    code: 'MH-2025-0101',
+    note: 'Gói kỹ giúp tôi, giao giờ hành chính.',
+    buyer: 'buyer',
+    state: 'PENDING_CONFIRM',
+    delivery: 'SHOP_DELIVERY',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 2,
+    confirmDueIn: 70,
+  },
+  {
+    code: 'MH-2025-0102',
+    buyer: 'buyer',
+    state: 'PENDING_CONFIRM',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 }],
+    ago: 1,
+    confirmDueIn: 71,
+  },
+  {
+    code: 'MH-2025-0103',
+    buyer: 'buyer',
+    state: 'PENDING_CONFIRM',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 2 }],
+    ago: 73,
+    confirmDueIn: -1,
+  },
+  {
+    code: 'MH-2025-0104',
+    buyer: 'buyer',
+    state: 'PREPARING',
+    delivery: 'SHOP_DELIVERY',
+    lines: [{ slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 }],
+    ago: 26,
+    steps: [['CONFIRM', 'PREPARING', 'shop']],
+  },
+  {
+    code: 'MH-2025-0105',
+    buyer: 'buyer',
+    state: 'PREPARING',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 25,
+    steps: [['CONFIRM', 'PREPARING', 'shop']],
+  },
+  {
+    code: 'MH-2025-0106',
+    buyer: 'buyer',
+    state: 'SHIPPING',
+    delivery: 'SHOP_DELIVERY',
+    lines: [
+      { slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 },
+      { slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 },
+    ],
+    ago: 50,
+    steps: [
+      ['CONFIRM', 'PREPARING', 'shop'],
+      ['START_DELIVERY', 'SHIPPING', 'shop'],
+    ],
+  },
+  {
+    code: 'MH-2025-0107',
+    buyer: 'buyer',
+    state: 'DELIVERED',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 }],
+    ago: 48,
+    deliveredAgo: 24,
+    steps: [
+      ['CONFIRM', 'PREPARING', 'shop'],
+      ['MARK_DELIVERED', 'DELIVERED', 'shop'],
+    ],
+  },
+  {
+    code: 'MH-2025-0108',
+    buyer: 'buyer',
+    state: 'DELIVERED',
+    delivery: 'SHOP_DELIVERY',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 220,
+    deliveredAgo: 192,
+    steps: [
+      ['CONFIRM', 'PREPARING', 'shop'],
+      ['START_DELIVERY', 'SHIPPING', 'shop'],
+      ['MARK_DELIVERED', 'DELIVERED', 'shop'],
+    ],
+  },
+  {
+    code: 'MH-2025-0109',
+    buyer: 'buyer',
+    state: 'COMPLETED',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 120,
+    deliveredAgo: 96,
+    steps: [
+      ['CONFIRM', 'PREPARING', 'shop'],
+      ['MARK_DELIVERED', 'DELIVERED', 'shop'],
+      ['CONFIRM_RECEIVED', 'COMPLETED', 'buyer'],
+    ],
+  },
+  {
+    code: 'MH-2025-0110',
+    buyer: 'buyer',
+    state: 'REJECTED',
+    delivery: 'SHOP_DELIVERY',
+    lines: [{ slug: 'den-tha-may-dan-mat-cao-d40', qty: 2 }],
+    ago: 30,
+    steps: [['REJECT', 'REJECTED', 'shop', 'Hết nguyên liệu mây đợt này, xưởng xin lỗi.']],
+  },
+  {
+    code: 'MH-2025-0111',
+    buyer: 'buyer',
+    state: 'CANCELLED',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 80,
+    steps: [['CONFIRM_EXPIRED', 'CANCELLED', 'system', 'Xưởng không xác nhận trong 3 ngày']],
+  },
+  {
+    code: 'MH-2025-0112',
+    buyer: 'buyer2',
+    state: 'PENDING_CONFIRM',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 1 }],
+    ago: 3,
+    confirmDueIn: 69,
+  },
+];
+
+/** History time of step `i`: an hour apart after creation, then after delivery; expiry at 72 h. */
+function stepTime(
+  action: string,
+  i: number,
+  createdAt: Date,
+  deliveredAt: Date | null,
+  all: readonly (readonly unknown[])[],
+) {
+  if (action === 'CONFIRM_EXPIRED') return new Date(createdAt.getTime() + 72 * HOUR);
+  const delivered = all.findIndex((step) => step[0] === 'MARK_DELIVERED');
+  if (deliveredAt && delivered >= 0 && i >= delivered) {
+    return new Date(deliveredAt.getTime() + (i - delivered) * HOUR);
+  }
+  return new Date(createdAt.getTime() + i * HOUR);
+}
+
+/** Removes the sample orders (giving their held stock back) and creates them again from now. */
+async function seedOrders() {
+  const shop = await prisma.shop.findUnique({
+    where: { slug: 'xuong-may-tre-dan-phu-vinh-gia-truyen' },
+    select: { id: true, ownerId: true, address: true },
+  });
+  if (!shop) return;
+  const buyers = {
+    buyer: await prisma.account.findUniqueOrThrow({ where: { email: 'buyer@vcraft.vn' } }),
+    buyer2: await prisma.account.findUniqueOrThrow({ where: { email: 'buyer2@vcraft.vn' } }),
+  };
+  const products = new Map(
+    (await prisma.product.findMany({ where: { shopId: shop.id } })).map((p) => [p.slug, p]),
+  );
+  const now = Date.now();
+
+  await prisma.$transaction(async (tx) => {
+    const old = await tx.order.findMany({
+      where: { code: { startsWith: SEED_ORDER_PREFIX } },
+      include: { lines: true },
+    });
+    for (const line of old.flatMap((o) => o.lines)) {
+      const held = line.quantity - line.restockedQty;
+      if (line.productId && held > 0) {
+        await tx.product.update({
+          where: { id: line.productId },
+          data: { availableQty: { increment: held } },
+        });
+      }
+    }
+    await tx.order.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
+
+    for (const seed of ORDERS) {
+      const buyer = buyers[seed.buyer];
+      const fee = seed.delivery === 'SHOP_DELIVERY' ? 35000 : 0;
+      const lines = seed.lines.map((l) => {
+        const p = products.get(l.slug)!;
+        return { product: p, qty: l.qty, price: Number(p.price) };
+      });
+      const amount = lines.reduce((sum, l) => sum + l.price * l.qty, 0) + fee;
+      const released = seed.state === 'REJECTED' || seed.state === 'CANCELLED';
+      const createdAt = new Date(now - seed.ago * HOUR);
+      const deliveredAt =
+        seed.deliveredAgo !== undefined ? new Date(now - seed.deliveredAgo * HOUR) : null;
+      const paid = deliveredAt !== null;
+      const actor = { buyer: buyer.id, shop: shop.ownerId, system: null };
+      const steps = seed.steps ?? [];
+
+      await tx.order.create({
+        data: {
+          kind: 'READY',
+          buyerId: buyer.id,
+          shopId: shop.id,
+          code: seed.code,
+          state: seed.state,
+          paymentMethod: PaymentMethod.COD,
+          paymentState: paid ? PaymentState.PAID : PaymentState.UNPAID,
+          deliveryMethod: seed.delivery,
+          recipientSnapshot: {
+            fullName: buyer.fullName,
+            phone: buyer.phone ?? '0987654321',
+            ...(seed.delivery === 'SHOP_DELIVERY'
+              ? {
+                  provinceCode: '01',
+                  provinceName: 'Thành phố Hà Nội',
+                  wardCode: '00004',
+                  wardName: 'Phường Ba Đình',
+                  addressDetail: 'Số 12, ngõ 5, phố Đội Cấn',
+                }
+              : {}),
+          },
+          deliverySnapshot: { method: seed.delivery, fee, shopAddress: shop.address },
+          note: seed.note ?? null,
+          amount: BigInt(amount),
+          confirmDueAt:
+            seed.confirmDueIn !== undefined
+              ? new Date(now + seed.confirmDueIn * HOUR)
+              : new Date(createdAt.getTime() + 72 * HOUR),
+          deliveredAt,
+          balanceCollectedAt: deliveredAt,
+          createdAt,
+          lines: {
+            create: lines.map((l) => ({
+              productId: l.product.id,
+              productSnapshot: { name: l.product.name, slug: l.product.slug, image: null },
+              quantity: l.qty,
+              unitPrice: BigInt(l.price),
+              restockedQty: released ? l.qty : 0,
+            })),
+          },
+          events: {
+            create: [['CREATED', 'PENDING_CONFIRM', 'buyer'] as const, ...steps].map(
+              ([action, toState, who, reason], i, all) => ({
+                actorId: actor[who],
+                action,
+                fromState: i === 0 ? null : all[i - 1][1],
+                toState,
+                reason: reason ?? null,
+                occurredAt: stepTime(action, i, createdAt, deliveredAt, all),
+              }),
+            ),
+          },
+        },
+      });
+      if (!released) {
+        for (const l of lines) {
+          await tx.product.update({
+            where: { id: l.product.id },
+            data: { availableQty: { decrement: l.qty } },
+          });
+        }
+      }
+    }
+  });
+}
+
 async function main() {
   const categories = await seedCategories();
 
@@ -413,6 +702,7 @@ async function main() {
       categories.map((c) => c.id),
     );
   }
+  await seedOrders();
 
   console.log(`Development seed completed. All demo accounts use the password ${DEV_PASSWORD}.`);
 }

@@ -92,7 +92,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-32.15 | UC-32-AC-15 · Alt-07 | Buyer vừa hủy đơn Chờ xác nhận ở một tab; xưởng mở trang cũ ở tab khác | Artisan chọn Xác nhận đơn | Hiển thị ERR-UC32-01; trang tải lại với trạng thái Đã hủy |
 | TC-32.16 | UC-32-AC-16 · Alt-09, BR-1 | Đơn Chờ xác nhận | Gọi thao tác Đã nhận hàng | Hiển thị ERR-UC32-03; đơn giữ nguyên |
 | TC-32.17 | UC-32-AC-17 · Alt-11, BR-10 | Đơn của xưởng A | Artisan xưởng B mở đơn; hoặc Buyer khác mở đơn; hoặc Admin mở danh sách đơn | Hiển thị ERR-UC32-05; không lộ đơn có tồn tại |
-| TC-32.18 | UC-32-AC-18 · Main Flow, BR-14 | Xưởng có 30 đơn ở nhiều trạng thái | Lọc Đang chuẩn bị rồi tìm "MH-2026-0007" | Danh sách thu hẹp không tải lại trang; đơn Chờ xác nhận hiển thị hạn còn lại |
+| TC-32.18 | UC-32-AC-18 · Main Flow, BR-14 | Xưởng có 30 đơn ở nhiều trạng thái | Lọc Đang chuẩn bị rồi tìm "0007"; sau đó xóa lọc và tìm "den tha" | Danh sách thu hẹp không tải lại trang, ra MH-2026-0007; tìm "den tha" ra các đơn có "Đèn thả…"; đơn Chờ xác nhận hiển thị hạn còn lại |
 | TC-32.19 | UC-32-AC-19 · Alt-12 | Xưởng chưa có đơn; Buyer chưa có đơn | Mở danh sách đơn | Hiện "Chưa có đơn hàng nào"; Buyer có nút Xem sản phẩm |
 | TC-32.20 | UC-32-AC-20 · Alt-13 | API đơn lỗi | Mở danh sách hoặc chi tiết đơn | Hiển thị ERR-UC32-06 kèm nút Thử lại |
 | TC-32.21 | UC-32-AC-21 · Alt-14 | Phiên hết hạn khi xưởng đang xác nhận đơn | Chọn Xác nhận đơn | Hiển thị ERR-UC04-05; đăng nhập xong quay lại đơn đó, trạng thái chưa đổi |

@@ -3,8 +3,8 @@ title: "07 — Trung tâm thông báo"
 group: 07-notification
 type: brd
 status: draft
-version: 0.2.1
-date: 2026-11-25
+version: 0.2.2
+date: 2026-12-16
 author: Khánh Chi
 ---
 
@@ -166,7 +166,7 @@ Resume: Chọn lại Đánh dấu tất cả đã đọc thì lặp Alt-02.
 
 ##### Alt-08 — Số chưa đọc tự làm mới
 
-- At step: Sau bước 1 (hệ thống tự chạy) · Trigger: Trang đang mở và đến chu kỳ làm mới (chu kỳ: G-02).
+- At step: Sau bước 1 (hệ thống tự chạy) · Trigger: Cứ 60 giây khi trang đang mở (G-02).
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
@@ -236,15 +236,15 @@ Resume: Tiếp tục bước 1.
 | BR-4 | Thông báo chỉ chuyển Đã đọc khi người dùng bấm vào thông báo hoặc chọn Đánh dấu tất cả đã đọc; mở bảng hay xem danh sách không tự đánh dấu. Không có thao tác đánh dấu chưa đọc lại. | Nhóm đề xuất |
 | BR-5 | Số chưa đọc là số thông báo Chưa đọc của tài khoản; bằng 0 thì chuông không hiện số; từ 100 trở lên hiện "99+". | Nhóm đề xuất |
 | BR-6 | Danh sách xếp mới nhất trước theo thời điểm gửi; bảng 10 thông báo, trang Thông báo 20 thông báo mỗi lần tải. Mở bảng, đổi tab, xem thêm, đánh dấu đã đọc cập nhật bằng API, không tải lại trang. | Đề bài §1 (tiêu chí 4); Overview mục 8 |
-| BR-7 | Số chưa đọc làm mới khi tải trang, khi bấm chuông và định kỳ khi trang đang mở; không có đẩy thời gian thực. Bảng đang mở không tự đổi nội dung. Giao diện nghiệp vụ vẫn là nguồn trạng thái chính khi thông báo đến chậm. | Requirements mục 5; chờ chốt G-02 |
-| BR-8 | Chuông có ở Khu mua hàng, Kênh người bán và Trang quản trị cho người đã đăng nhập; Guest không có. Một tài khoản một chuông: Artisan nhận cả thông báo mua hàng và bán hàng, mỗi dòng mang nhãn khu vực. Bấm thông báo thuộc khu vực khác thì chuyển khu vực mà không đăng nhập lại. | Overview mục 1; UC-04 BR-1 (BRD 01); Nhóm đề xuất |
+| BR-7 | Số chưa đọc được làm mới khi tải trang, khi bấm chuông và mỗi 60 giây khi trang đang mở; không đẩy thời gian thực. Bảng đang mở không tự đổi nội dung. Giao diện nghiệp vụ vẫn là nguồn trạng thái chính khi thông báo đến chậm. | Requirements mục 5; G-02 |
+| BR-8 | Chuông có ở Khu mua hàng, Kênh người bán và Trang quản trị cho người đã đăng nhập; Guest không có. Một tài khoản một chuông: Artisan nhận cả thông báo mua hàng và bán hàng, mỗi dòng mang nhãn khu vực. Bấm thông báo thuộc khu vực khác thì chuyển khu vực mà không đăng nhập lại. | Overview mục 1; UC-04 BR-1 (BRD 01); G-05 |
 | BR-9 | Nội dung thông báo được chụp lúc gửi: đổi tên xưởng, sửa sản phẩm, đổi trạng thái đối tượng sau đó không làm đổi thông báo cũ, và thông báo đã gửi không bị thu hồi khi đối tượng gốc bị ẩn hoặc đóng. | Nhóm đề xuất; UC-27 BR-14 (BRD 06) |
 | BR-10 | Đối tượng đích không còn khả dụng thì màn hình đích báo lỗi theo use case của nó. Thông báo vẫn Đã đọc, vẫn nằm trong danh sách; UC-29 không tự xóa thông báo. Ví dụ: Admin bị Trưởng BQL gỡ nhóm quyền liên quan (UC-34 Alt-03, `09-portal`) rồi bấm lại thông báo cũ — thông báo chuyển Đã đọc như thường, màn đích báo lỗi không có quyền của use case đó (ERR-UC04-06, ERR-UC12-03, ERR-UC27-06 hoặc ERR-UC35-04). | UC-27 Alt-08, UC-28 Alt-05 (BRD 06); UC-34 Alt-03 (`09-portal`); Nhóm đề xuất |
 | BR-11 | Thông báo không lộ thông tin ngoài quyền của người nhận. Use case phát chịu trách nhiệm về nội dung: ví dụ NT-UC20-03 không nêu xưởng được chọn hay giá, NT-UC18-01 không nêu họ tên, số điện thoại, địa chỉ chi tiết của Buyer. UC-29 không hiển thị dữ liệu nào ngoài nội dung đã chụp. | UC-21 BR-2, UC-18 BR-8 (BRD 04); Requirements mục 5 |
 | BR-12 | Một sự kiện chỉ phát một thông báo cho mỗi người nhận, kể cả khi thao tác gửi lặp hoặc đồng thời. Không gửi cho chính người thao tác. Không thông báo khi lưu nháp, chỉ xem hoặc thao tác thất bại. | Requirements mục 5; UC-27 BR-7 (BRD 06) |
 | BR-13 | Lỗi tạo hoặc chuyển thông báo không làm mất hoặc hoàn tác kết quả nghiệp vụ; người dùng vẫn xem được kết quả ở màn hình nghiệp vụ. | Requirements mục 5 |
 | BR-14 | Mọi thao tác đều kiểm tra quyền, không chỉ ẩn nút hoặc menu: mở thẳng đường dẫn thông báo của người khác bị từ chối. | Đề bài §1 (An ninh); Overview mục 8 |
-| BR-15 | MVP1 chỉ có thông báo trong hệ thống (in-app), không có email, SMS, push (EN-05). Người dùng không xóa được thông báo; thời hạn lưu xem G-03. | Overview mục 6 (EN-05); Nhóm đề xuất |
+| BR-15 | MVP1 chỉ có thông báo trong hệ thống (in-app), không có email, SMS, push (EN-05). Người dùng không thể xóa thông báo và hệ thống không tự xóa thông báo theo thời hạn. | Overview mục 6 (EN-05); G-03 |
 
 #### Acceptance Criteria
 
@@ -341,7 +341,7 @@ Danh mục tổng hợp các mẫu thông báo đã khai báo trong các BRD; ti
 | ID | Question | Affects | Decision |
 |---|---|---|---|
 | G-01 | Mẫu thông báo của nhóm `08-order` (đơn mua hàng, thanh toán, hoàn tiền, hủy đơn và yêu cầu hủy). | Danh mục thông báo; UC-29 AC-25, AC-26 | Đã chốt 2026-11-18: BRD `08-order` đã khai báo NT-UC31-01 đến NT-UC31-03, NT-UC32-01 đến NT-UC32-08, NT-UC33-01 đến NT-UC33-09; đã đưa vào Danh mục thông báo |
-| G-02 | Chu kỳ làm mới số chưa đọc khi trang đang mở. Đang theo hướng: khoảng 60 giây, không đẩy thời gian thực, vì thông báo chỉ hỗ trợ, trạng thái chính nằm ở màn hình nghiệp vụ. | UC-29 Alt-08, BR-7 | Open |
-| G-03 | Thời hạn lưu thông báo và có cho người dùng xóa không. Đang theo hướng: MVP1 không cho xóa và không tự xóa; danh sách đã phân trang nên chưa ảnh hưởng hiệu năng. | UC-29 BR-15; phạm vi | Open |
+| G-02 | Chu kỳ làm mới số chưa đọc khi trang đang mở. | UC-29 Alt-08, BR-7 | Đã chốt 2026-12-16: làm mới số chưa đọc mỗi 60 giây, không đẩy thời gian thực. |
+| G-03 | Thời hạn lưu và quyền xóa thông báo. | UC-29 BR-15; phạm vi | Đã chốt 2026-12-16: MVP1 không cho người dùng xóa thông báo và không tự xóa thông báo. |
 | G-04 | Đơn đặt riêng chuyển Đang sản xuất hiện không có thông báo riêng (BRD `04-quotation`, UC-22 bước 3), trong khi overview ghi sự kiện chung "Đơn đặt riêng đổi trạng thái". Đang theo hướng: giữ như BRD `04-quotation`; Buyer thấy trạng thái mới ở chi tiết đơn. | Danh mục thông báo; UC-22 (BRD 04) | Đã chốt 2026-11-25: giữ như BRD `04-quotation`, không gửi thông báo riêng khi đơn đặt riêng chuyển Đang sản xuất (Buyer theo dõi tại chi tiết đơn) |
-| G-05 | Artisan có cả thông báo mua và bán trong cùng một chuông. Đang theo hướng: một chuông, mỗi dòng có nhãn khu vực, bấm thông báo khu vực khác thì chuyển khu vực không đăng nhập lại; chưa tách hai chuông. | UC-29 BR-8, Data Fields | Open |
+| G-05 | Cách hiển thị thông báo khi Artisan vừa mua vừa bán. | UC-29 BR-8, Data Fields | Đã chốt 2026-12-16: mỗi tài khoản dùng một chuông, mỗi dòng có nhãn khu vực. Bấm thông báo ở khu vực khác thì chuyển khu vực mà không cần đăng nhập lại. |

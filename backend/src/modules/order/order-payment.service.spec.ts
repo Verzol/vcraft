@@ -3,6 +3,7 @@ import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { IPaymentGateway, ProviderPaymentStatus } from '../payment/payment-gateway.interface';
 import { vnDatePrefix } from '../payment/zalopay-payment.gateway';
 import { OrderPaymentService } from './order-payment.service';
+import { RefundService } from './refund.service';
 
 interface Attempt {
   id: string;
@@ -34,6 +35,7 @@ function setup(
         id: 'l1',
         productId: 'p1',
         quantity: 2,
+        restockedQty: 0,
         unitPrice: 225000n,
         productSnapshot: { name: 'Giỏ', slug: 'gio', image: null },
       },
@@ -114,7 +116,10 @@ function setup(
         return Promise.resolve({});
       }),
     },
-    orderLine: { update: jest.fn(() => Promise.resolve({})) },
+    orderLine: {
+      findMany: jest.fn(() => Promise.resolve(order.lines)),
+      update: jest.fn(() => Promise.resolve({})),
+    },
     orderEvent: { create: jest.fn(() => Promise.resolve({})) },
   };
   const prisma = { ...db, $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)) };
@@ -124,6 +129,7 @@ function setup(
       return Promise.resolve();
     }),
   };
+  const refunds = { queue: jest.fn(() => Promise.resolve(null)) };
   const gateway: IPaymentGateway = {
     provider: 'mock',
     createPayment: jest.fn(() => Promise.resolve({ payUrl: 'http://pay' })),
@@ -134,9 +140,10 @@ function setup(
   const service = new OrderPaymentService(
     prisma as unknown as PrismaService,
     outbox as unknown as OutboxService,
+    refunds as unknown as RefundService,
     gateway,
   );
-  return { service, order, attempts, stock, emitted, gateway };
+  return { service, order, attempts, stock, emitted, gateway, refunds };
 }
 
 const codeOf = (p: Promise<unknown>) =>

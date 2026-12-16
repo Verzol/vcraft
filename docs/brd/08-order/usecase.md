@@ -3,7 +3,7 @@ title: "08 — Mua hàng có sẵn"
 group: 08-order
 type: brd
 status: draft
-version: 0.3.2
+version: 0.3.3
 date: 2026-12-11
 author: Khánh Chi
 ---
@@ -740,7 +740,7 @@ Resume: Sau khi đăng nhập quay lại đúng đơn đang xử lý.
 | Thông tin người nhận | Chỉ xem | Họ tên, số điện thoại, địa chỉ nhận | — | Chỉ Buyer và xưởng của đơn xem |
 | Lịch sử trạng thái | Chỉ xem | Mỗi dòng gồm trạng thái, thời điểm, người thực hiện (Buyer, xưởng, hệ thống), lý do nếu có | — | Mới nhất trước |
 | Lọc trạng thái | Chọn một | Tất cả hoặc một trong tám trạng thái | Không | Lọc không tải lại trang |
-| Tìm theo mã đơn | Text | Tối đa 20 ký tự | Không | Khớp một phần |
+| Tìm đơn | Text | Tối đa 50 ký tự | Không | Khớp một phần, không phân biệt hoa thường và dấu. Tìm trong mã đơn, tên sản phẩm trong đơn; xưởng tìm thêm tên và số điện thoại người nhận, Buyer tìm thêm tên xưởng |
 
 #### Error Messages
 
@@ -807,7 +807,7 @@ Resume: Sau khi đăng nhập quay lại đúng đơn đang xử lý.
 | UC-32-AC-15 | Buyer vừa hủy đơn Chờ xác nhận ở một tab; xưởng mở trang cũ ở tab khác | Artisan chọn Xác nhận đơn | Hiển thị ERR-UC32-01; trang tải lại với trạng thái Đã hủy | Alt-07 |
 | UC-32-AC-16 | Đơn Chờ xác nhận | Gọi thao tác Đã nhận hàng | Hiển thị ERR-UC32-03; đơn giữ nguyên | Alt-09, BR-1 |
 | UC-32-AC-17 | Đơn của xưởng A | Artisan xưởng B mở đơn; hoặc Buyer khác mở đơn; hoặc Admin mở danh sách đơn | Hiển thị ERR-UC32-05; không lộ đơn có tồn tại | Alt-11, BR-10 |
-| UC-32-AC-18 | Xưởng có 30 đơn ở nhiều trạng thái | Lọc Đang chuẩn bị rồi tìm "MH-2026-0007" | Danh sách thu hẹp không tải lại trang; đơn Chờ xác nhận hiển thị hạn còn lại | Main Flow, BR-14 |
+| UC-32-AC-18 | Xưởng có 30 đơn ở nhiều trạng thái | Lọc Đang chuẩn bị rồi tìm "0007"; sau đó xóa lọc và tìm "den tha" | Danh sách thu hẹp không tải lại trang, ra MH-2026-0007; tìm "den tha" ra các đơn có "Đèn thả…"; đơn Chờ xác nhận hiển thị hạn còn lại | Main Flow, BR-14 |
 | UC-32-AC-19 | Xưởng chưa có đơn; Buyer chưa có đơn | Mở danh sách đơn | Hiện "Chưa có đơn hàng nào"; Buyer có nút Xem sản phẩm | Alt-12 |
 | UC-32-AC-20 | API đơn lỗi | Mở danh sách hoặc chi tiết đơn | Hiển thị ERR-UC32-06 kèm nút Thử lại | Alt-13 |
 | UC-32-AC-21 | Phiên hết hạn khi xưởng đang xác nhận đơn | Chọn Xác nhận đơn | Hiển thị ERR-UC04-05; đăng nhập xong quay lại đơn đó, trạng thái chưa đổi | Alt-14 |

@@ -110,9 +110,10 @@ function relative(time: number, now: number) {
   const minutes = Math.max(0, Math.floor((now - time) / 60_000));
   // vCraft: Vietnamese copy. Keep when updating Arc.
   if (minutes < 1) return { short: "Vừa xong", long: "vừa xong" };
-  if (minutes < 60) return { short: `${minutes} phút`, long: `${minutes} phút trước` };
+  // "2 giờ" alone reads as 2 a.m. in Vietnamese, so the short form says "trước" too.
+  if (minutes < 60) return { short: `${minutes} phút trước`, long: `${minutes} phút trước` };
   const hours = Math.floor(minutes / 60);
-  return { short: `${hours} giờ`, long: `${hours} giờ trước` };
+  return { short: `${hours} giờ trước`, long: `${hours} giờ trước` };
 }
 
 /** A day's section. A new day opens from nothing and pushes the older days down; it clips only while it grows. */

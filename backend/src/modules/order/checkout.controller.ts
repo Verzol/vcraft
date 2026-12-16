@@ -20,7 +20,6 @@ import { listProvinces } from './address-units';
 import { CheckoutService } from './checkout.service';
 import { CheckoutDto, CheckoutPreviewDto } from './dto/checkout.dto';
 import { OrderPaymentService } from './order-payment.service';
-import { toOrderView } from './order-view';
 
 const orderIdPipe = new ParseUUIDPipe({ errorHttpStatusCode: HttpStatus.NOT_FOUND });
 
@@ -58,12 +57,6 @@ export class CheckoutController {
     @Req() req: { idempotencyKey: string },
   ) {
     return this.checkout.place(user, dto, req.idempotencyKey);
-  }
-
-  @Get('orders/:id')
-  @ApiOperation({ summary: 'Chi tiết đơn mua hàng của Buyer (UC-31 kết quả, UC-32)' })
-  async order(@CurrentUser() user: AuthenticatedUser, @Param('id', orderIdPipe) id: string) {
-    return toOrderView(await this.payments.ownOrder(user.id, id));
   }
 
   @Post('orders/:id/payment-retry')

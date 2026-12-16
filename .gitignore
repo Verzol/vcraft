@@ -39,3 +39,4 @@ Thumbs.db
 # AI tools: personal settings and notes (shared rules live in AGENTS.md / CLAUDE.md)
 .claude/settings.local.json
 CLAUDE.local.md
+.playwright-mcp/

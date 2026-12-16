@@ -11,7 +11,9 @@ import {
   ProviderPaymentStatus,
 } from '../payment/payment-gateway.interface';
 import { vnDatePrefix } from '../payment/zalopay-payment.gateway';
+import { restockOrder } from './order-stock';
 import { CONFIRM_WINDOW_MS, orderInclude, OrderView, ReadyState, toOrderView } from './order-view';
+import { RefundService } from './refund.service';
 
 export const PaymentError = {
   GATEWAY_DOWN: 'ERR-UC31-06',
@@ -34,6 +36,7 @@ export class OrderPaymentService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
+    private readonly refunds: RefundService,
     @Inject(PAYMENT_GATEWAY) private readonly gateway: IPaymentGateway,
   ) {}
 
@@ -192,10 +195,8 @@ export class OrderPaymentService {
       const paid = await this.markPaid(tx, attempt.orderId);
       if (!paid) {
         // Paid after the order was cancelled (expired or by the buyer): refund per UC-33 Alt-09.
-        // TODO(UC-33): queue the refund here.
-        this.logger.warn(
-          `Late payment ${reference} for an order that is no longer awaiting payment`,
-        );
+        this.logger.warn(`Late payment ${reference} for an order no longer awaiting payment`);
+        await this.refunds.queue(tx, attempt.orderId, 'LATE_PAYMENT');
       }
     });
   }
@@ -272,22 +273,8 @@ export class OrderPaymentService {
         data: { state: ReadyState.CANCELLED },
       });
       if (updated.count === 0) return false;
-      const order = await tx.order.findUniqueOrThrow({
-        where: { id: orderId },
-        include: { lines: true },
-      });
-      for (const line of order.lines) {
-        if (line.productId) {
-          await tx.product.update({
-            where: { id: line.productId },
-            data: { availableQty: { increment: line.quantity } },
-          });
-        }
-        await tx.orderLine.update({
-          where: { id: line.id },
-          data: { restockedQty: line.quantity },
-        });
-      }
+      const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+      await restockOrder(tx, orderId);
       await tx.paymentAttempt.updateMany({
         where: { orderId, status: { in: OPEN_ATTEMPT } },
         data: { status: PaymentAttemptStatus.EXPIRED },

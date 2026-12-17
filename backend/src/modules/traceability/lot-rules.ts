@@ -49,7 +49,7 @@ export function requireEditable(state: LotState) {
   }
 }
 
-function dateOnly(value: unknown): Date | undefined {
+export function dateOnly(value: unknown): Date | undefined {
   if (
     typeof value !== 'string' ||
     !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
@@ -120,14 +120,28 @@ export function patchFields(dto: UpdateLotDto) {
   return data;
 }
 
-export async function lockLot(tx: Prisma.TransactionClient, shopId: string, id: string) {
+// Every lot, step and correction write must check state after taking this same lock.
+export async function lockLot(
+  tx: Prisma.TransactionClient,
+  shopId: string,
+  id: string,
+  onDenied = denied,
+) {
   const [lot] = await tx.$queryRaw<
-    { id: string; state: LotState; productId: string | null; categoryId: string }[]
+    {
+      id: string;
+      state: LotState;
+      productId: string | null;
+      categoryId: string;
+      startDate: Date;
+      everCompleted: boolean;
+    }[]
   >`
-    SELECT id, state::text AS state, product_id AS "productId", category_id AS "categoryId"
+    SELECT id, state::text AS state, product_id AS "productId", category_id AS "categoryId",
+           start_date AS "startDate", ever_completed AS "everCompleted"
     FROM lots WHERE id = ${id}::uuid AND shop_id = ${shopId}::uuid FOR UPDATE
   `;
-  if (!lot) throw denied();
+  if (!lot) throw onDenied();
   return lot;
 }
 

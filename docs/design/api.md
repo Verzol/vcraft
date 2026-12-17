@@ -36,7 +36,7 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03` | Dùng chung |
+| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03`. Ảnh `LOT_STEP` chỉ tải tạm bởi Artisan, theo mục 2.4 | Dùng chung |
 | `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, ảnh mẫu RFQ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 18, 19, 21, 27, 28 |
 
 ### 2.2 Nhóm `01-account` (UC-01 → UC-05)
@@ -127,6 +127,22 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 - `ERR-UC14-01` (422): `details.errors` là danh sách tên trường sai. Phân loại lô đặt riêng lấy từ `GET /categories`; chỉ kiểm trạng thái hiển thị khi chọn mới hoặc đổi phân loại.
 - `ERR-UC14-06` (500): lưu lô thành công nhưng chưa mã hóa được QR. `details.lot` chứa chi tiết lô, `qrUrl` không đổi và `qrDataUrl: null`. Sinh lại bằng `GET /seller/lots/{id}`, **không** gửi lại `POST`. Tải và in tem thuộc UC-16.
 - `ERR-UC14-09` (422): `POST /seller/lots` không tạo lô khi sản phẩm chưa có phân loại. Với `sources.products[].category` bằng `null`, form báo lỗi ngay và không gửi. Phân loại đã bị Ẩn vẫn được kế thừa.
+
+#### UC-15 — Nhật ký sản xuất và đính chính
+
+[Quy tắc UC-15](../brd/03-traceability/usecase.md#uc-15--ghi-nhật-ký-sản-xuất-ghi-chú-đính-chính). Các thao tác dưới đây dùng tiền tố `/seller/lots/{id}`. Lấy xưởng từ phiên, kiểm tra mốc thuộc đúng lô. Khóa hàng lô như UC-14 trước khi kiểm tra trạng thái và ghi.
+
+| Action | Request | Response |
+|---|---|---|
+| `POST /steps` | `stepDate` (YYYY-MM-DD), `title`, `body`, `imageIds` | `201 { id }` của mốc |
+| `PATCH /steps/{stepId}` | Ít nhất một trường như khi tạo. Bỏ qua trường không gửi. Nếu có `imageIds` thì gửi toàn bộ danh sách cần giữ theo thứ tự mới | `200 { id }` của mốc |
+| `DELETE /steps/{stepId}` | Không có body | `204`, gỡ liên kết ảnh khi xóa mốc |
+| `POST /corrections` | Chỉ `body` (1–1.000 ký tự sau khi cắt khoảng trắng hai đầu) | `201 { id }` của ghi chú ở mức lô, không sửa hoặc xóa |
+
+- Ảnh: mỗi lần `POST /assets/upload` gửi một `file` JPG/PNG/WebP tối đa 10 MB, `ownerKind=LOT_STEP`, `purpose=GALLERY`, **không gửi** `ownerId`. Backend sinh ảnh thu nhỏ WebP tối đa 640 px chiều rộng. `imageIds` gồm 1–10 UUID khác nhau của ảnh do chính Artisan tải lên, chưa gắn hoặc thuộc mốc đang sửa.
+- Chỉ ghi mốc ở `IN_PROGRESS`. Ngày mốc từ ngày bắt đầu lô đến hôm nay (giờ Việt Nam). `title` dài 1–100, `body` dài 1–1.000 ký tự sau khi cắt khoảng trắng hai đầu. Backend đặt `isEdited` theo `everCompleted` khi thêm hoặc sửa. Chỉ ghi đính chính ở `SHIPPED`; không nhận `stepId`.
+- Sau khi ghi, lấy lại `GET /seller/lots/{id}` để hiển thị theo [DTO chủ xưởng](data-dictionary.md#bảng-lots). Thời điểm ghi do hệ thống cấp. Mốc xếp theo `stepDate, createdAt, id` tăng dần, ghi chú theo `createdAt, id` tăng dần.
+- [Lỗi UC-15](error-codes.md): `422` cho trường sai (`ERR-UC15-01`, `details.errors` liệt kê tên trường), thiếu ảnh (`02`), ảnh không hợp lệ (`03`); `409` cho mốc đã khóa (`04` hoặc `08`) hoặc đính chính trước khi xuất xưởng (`07`); `403` ngoài quyền (`06`); `500` khi không lưu được (`05`). Frontend hiển thị `ERR-UC15-03` khi lớp tải ảnh từ chối tệp quá lớn (`ERR-SYS-08` hoặc HTTP 413).
 
 ### 2.5 Nhóm `04-quotation` (UC-18 → UC-24)
 

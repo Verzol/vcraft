@@ -305,6 +305,8 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | Nhật ký và đính chính | Mốc: `id`, `title`, `body`, `stepDate`, `isEdited`, `createdAt`, `images[]`. Đính chính: `id`, `stepId`, `body`, `createdAt` | Ảnh `LOT_STEP` theo `position` gồm `url`, `thumbnailUrl` (có thể `null`). Không trả khóa lưu trữ hay thông tin người tải |
 | `sources` | `products[]` gồm `id`, `name`, `visibility`, `category` (có thể `null`); `orders[]` chỉ có `id`, `code` | Chỉ nguồn của chính xưởng. Không lọc trạng thái sản phẩm. Chỉ đơn `CUSTOM` đang `IN_PRODUCTION`; không trả thông tin Buyer |
 
+**Ảnh mốc (UC-15)** — Trong chi tiết lô dành cho chủ xưởng, mỗi phần tử `steps[].images[]` trả thêm `id` của ảnh để giữ hoặc sắp xếp lại ảnh khi [sửa mốc](api.md#uc-15--nhật-ký-sản-xuất-và-đính-chính). Đây là ID trong `assets`, không phải khóa lưu trữ.
+
 #### Bảng `lot_steps` & `corrections`
 
 **`lot_steps`**

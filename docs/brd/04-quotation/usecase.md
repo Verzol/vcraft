@@ -3,8 +3,8 @@ title: "04 — Đặt hàng riêng"
 group: 04-quotation
 type: brd
 status: draft
-version: 0.3.0
-date: 2026-11-25
+version: 0.3.1
+date: 2026-12-17
 author: Khánh Chi
 ---
 
@@ -306,7 +306,7 @@ Resume: Kết thúc.
 | Ảnh mẫu | Ảnh JPG / PNG / WebP | 0–5 ảnh, mỗi ảnh ≤ 10 MB | Không | Ảnh sản phẩm mẫu hiện riêng, không tính vào 5 ảnh |
 | Ngày cần hàng | Date | Không ở quá khứ | Không | Chỉ là mong muốn; xưởng báo thời gian hoàn thành ở báo giá (UC-19) |
 | Hình thức nhận hàng | Chọn một | Nhận tại xưởng hoặc Giao tận nơi | Có | Quyết định phí giao trong báo giá |
-| Địa chỉ nhận hàng | Tỉnh/thành, quận/huyện, phường/xã chọn theo danh mục; địa chỉ chi tiết text length 150 | Đủ bốn mục | Có điều kiện | Bắt buộc khi Giao tận nơi. Xưởng chỉ thấy đến quận/huyện trước khi báo giá được chấp nhận (BR-8) |
+| Địa chỉ nhận hàng | Tỉnh/thành và phường/xã thuộc tỉnh/thành đã chọn theo danh mục checkout; địa chỉ chi tiết tối đa 150 ký tự | Đủ ba mục | Có điều kiện | Bắt buộc khi Giao tận nơi. Xưởng chỉ thấy tỉnh/thành và phường/xã trước khi báo giá được chấp nhận (BR-8) |
 | Số điện thoại người nhận | Text; length 10 | Số di động Việt Nam, 10 chữ số | Có điều kiện | Bắt buộc khi Giao tận nơi; điền sẵn từ tài khoản, được sửa. Xưởng chỉ thấy sau khi báo giá được chấp nhận. Ví dụ: 0912345678 |
 | Hạn nhận báo giá | Date | Từ ngày mai đến tối đa 30 ngày kể từ ngày gửi; hết lúc 23:59 | Có điều kiện | Bắt buộc với yêu cầu gửi chung. Buyer chỉ chọn ngày |
 | Hạn phản hồi | Date | Từ ngày mai đến tối đa 30 ngày kể từ ngày gửi; hết lúc 23:59 | Không | Yêu cầu gửi riêng. Để trống thì hệ thống đặt 3 ngày kể từ ngày gửi |
@@ -348,7 +348,7 @@ Resume: Kết thúc.
 | BR-5 | Yêu cầu lưu nguồn; xưởng nhận thấy nguồn, không thấy số xưởng khác nhận. | Overview 3.4 |
 | BR-6 | Sản phẩm mẫu lưu bản chụp tên và ảnh lúc gửi; sản phẩm sửa hoặc ẩn sau đó không đổi yêu cầu. Buyer vẫn sửa mô tả, số lượng và thêm ảnh. | Overview 3.4 |
 | BR-7 | Yêu cầu đã gửi không sửa được; muốn đổi thì hủy (UC-23) rồi tạo yêu cầu mới (Alt-15). Ngoại lệ duy nhất là gia hạn hạn phản hồi của yêu cầu gửi riêng, tối đa một lần (Alt-14). | Overview 3.4; Chốt 2026-11-18; giới hạn một lần chờ chốt G-06 |
-| BR-8 | Hình thức nhận hàng và địa chỉ chọn lúc soạn yêu cầu; xưởng báo phí giao tương ứng. Xưởng chỉ thấy địa chỉ đến cấp quận/huyện, và chỉ thấy họ tên, số điện thoại, địa chỉ chi tiết của Buyer sau khi báo giá được chấp nhận. | Chốt 2026-11-18 (hình thức nhận); Nhóm đề xuất (che địa chỉ) |
+| BR-8 | Buyer chọn hình thức nhận và địa chỉ khi soạn yêu cầu. Với Giao tận nơi, xưởng tính phí theo tỉnh/thành và phường/xã; họ tên, số điện thoại và địa chỉ chi tiết chỉ hiện cho xưởng có báo giá được chấp nhận, sau khi Buyer chấp nhận. | Chốt 2026-12-17 |
 | BR-9 | Hạn: yêu cầu gửi chung bắt buộc chọn ngày hạn nhận báo giá, là hạn chót để các xưởng nộp báo giá cạnh tranh. Yêu cầu gửi riêng không bắt buộc; để trống thì hạn phản hồi là 3 ngày kể từ ngày gửi, để yêu cầu không treo mãi nếu xưởng không kiểm tra hệ thống. Buyer chỉ chọn ngày; hạn hết lúc 23:59 ngày đó, từ ngày mai đến tối đa 30 ngày kể từ ngày gửi. | Chốt 2026-11-18; chờ chốt G-05 |
 | BR-10 | Nhắc xưởng chưa phản hồi 24 giờ trước hạn, chỉ khi hạn cách ngày gửi từ 2 ngày trở lên; mỗi xưởng tối đa một lần nhắc. | Chốt 2026-11-18; ngưỡng cụ thể chờ chốt G-05 |
 | BR-11 | Hạn của yêu cầu là lúc xưởng ngừng gửi và cập nhật báo giá; khác với hiệu lực báo giá là thời hạn Buyer còn chấp nhận được báo giá. Đến hạn thì đóng nhận báo giá: còn báo giá hiệu lực thì Buyer so sánh và chốt (yêu cầu giữ Đang nhận báo giá, hiển thị nhãn "Chờ Buyer lựa chọn"); chưa có thì yêu cầu Hết hạn. | Chốt 2026-11-18; chờ chốt G-06 |
@@ -385,7 +385,7 @@ Resume: Kết thúc.
 | UC-18-AC-23 | Yêu cầu gửi chung gửi cho 5 xưởng | Một xưởng mở yêu cầu | Thấy nguồn "Yêu cầu gửi chung"; không thấy số xưởng khác nhận | BR-5 |
 | UC-18-AC-24 | Yêu cầu có sản phẩm mẫu; sau đó xưởng đổi tên hoặc Ẩn sản phẩm | Xưởng và Buyer mở yêu cầu | Vẫn thấy tên và ảnh sản phẩm mẫu lúc gửi | BR-6 |
 | UC-18-AC-25 | Yêu cầu Đã gửi | Buyer tìm thao tác sửa nội dung | Không có thao tác sửa (chỉ Hủy, và Gia hạn trong trường hợp Alt-14) | BR-7 |
-| UC-18-AC-26 | Yêu cầu Giao tận nơi chưa được chấp nhận | Xưởng nhận mở yêu cầu | Thấy tỉnh/thành và quận/huyện; không thấy họ tên, số điện thoại, địa chỉ chi tiết của Buyer | BR-8 |
+| UC-18-AC-26 | Yêu cầu Giao tận nơi chưa được chấp nhận | Xưởng nhận mở yêu cầu | Thấy tỉnh/thành và phường/xã; không thấy họ tên, số điện thoại, địa chỉ chi tiết của Buyer | BR-8 |
 | UC-18-AC-27 | Mỗi khi yêu cầu đổi trạng thái | Xem lịch sử yêu cầu (UC-21) | Mỗi lần ghi người thực hiện, thời điểm; chuyển trạng thái chỉ theo các bước của BR-12 | BR-12 |
 | UC-18-AC-28 | Yêu cầu gửi chung có hạn ngày 2026-11-25 | Xưởng gửi báo giá lúc 23:50 ngày 25, rồi lúc 00:05 ngày 26 | Lần đầu thành công; lần sau bị ERR-UC19-02 | Alt-12, BR-9, BR-11 |
 | UC-18-AC-29 | Yêu cầu gửi riêng chưa có báo giá; yêu cầu gửi chung chưa có báo giá; yêu cầu có hai báo giá đều đã hết hiệu lực | Đến hết ngày hạn | Lý do Hết hạn lần lượt là "Quá hạn phản hồi", "Hết hạn nhận báo giá", "Mọi báo giá đã hết hiệu lực" | Alt-12 |
@@ -413,7 +413,7 @@ Trigger: Xưởng mở thông báo NT-UC18-01 hoặc chọn một yêu cầu tro
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Artisan | Artisan mở yêu cầu. | Chi tiết yêu cầu hiển thị. |
-| 2 | Frontend | Frontend hiển thị nguồn, tên và ảnh sản phẩm mẫu (nếu có), mô tả, ảnh mẫu, số lượng, ngày cần hàng, hình thức nhận hàng (địa chỉ đến quận/huyện), hạn và trạng thái. | Xưởng nắm đủ nhu cầu để báo giá. |
+| 2 | Frontend | Frontend hiển thị nguồn, tên và ảnh sản phẩm mẫu (nếu có), mô tả, ảnh mẫu, số lượng, ngày cần hàng, hình thức nhận hàng (chỉ tỉnh/thành và phường/xã khi Giao tận nơi), hạn và trạng thái. | Xưởng nắm đủ nhu cầu để báo giá. |
 | 3 | Artisan | Artisan chọn Gửi báo giá, nhập đơn giá, phí giao (0 nếu nhận tại xưởng), thời gian hoàn thành, tỷ lệ cọc (0%, 30% hoặc 50%), hiệu lực đến ngày và ghi chú (nếu có). | Form báo giá hiển thị; tổng giá trị và số tiền cọc tự tính. |
 | 4 | Artisan | Artisan xem lại tổng giá trị, số tiền cọc và chọn Gửi báo giá. | Dữ liệu được gửi lên kiểm tra. |
 | 5 | Backend | Backend kiểm tra dữ liệu; kiểm tra xưởng nhận hợp lệ, yêu cầu còn nhận báo giá và xưởng chưa có báo giá cho yêu cầu này; lưu báo giá phiên bản 1. Nếu đây là báo giá đầu tiên, yêu cầu chuyển sang Đang nhận báo giá. | Báo giá ở trạng thái Còn hiệu lực; phản hồi của xưởng là Đã báo giá. |
@@ -547,7 +547,7 @@ Resume: Kết thúc.
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|
-| Thông tin yêu cầu | Chỉ xem | Nguồn, sản phẩm mẫu, mô tả, ảnh, số lượng, ngày cần hàng, hình thức nhận, hạn | — | Địa chỉ chỉ hiện đến quận/huyện cho đến khi báo giá được chấp nhận (UC-18, BR-8) |
+| Thông tin yêu cầu | Chỉ xem | Nguồn, sản phẩm mẫu, mô tả, ảnh, số lượng, ngày cần hàng, hình thức nhận, hạn | — | Chỉ hiện tỉnh/thành và phường/xã cho đến khi báo giá được chấp nhận (UC-18, BR-8) |
 | Đơn giá | Number (VND, mỗi đơn vị) | Số nguyên từ 1.000 đến 1.000.000.000 | Có | Ví dụ: 85000 |
 | Phí giao | Number (VND) | Số nguyên từ 0 đến 50.000.000; bằng 0 nếu Nhận tại xưởng | Có | Ví dụ: 150000 |
 | Thời gian hoàn thành | Number (ngày) | Số nguyên từ 1 đến 365 | Có | Tính từ lúc Buyer chấp nhận. Ví dụ: 21 |
@@ -599,7 +599,7 @@ Resume: Kết thúc.
 | BR-9 | Phản hồi của xưởng (Chưa phản hồi, Đã báo giá, Không nhận) lưu riêng với trạng thái yêu cầu. Không nhận phải có lý do và không đổi sang báo giá được; muốn đặt tiếp thì Buyer tạo yêu cầu mới. | Overview 3.4; Nhóm đề xuất (danh sách lý do; không đổi phản hồi) |
 | BR-10 | Báo giá kín: xưởng chỉ thấy báo giá của mình, không thấy xưởng khác báo hay không báo giá. | Overview 3.4 |
 | BR-11 | Yêu cầu cập nhật giá: xưởng có 3 ngày để cập nhật (hiệu lực mới bắt buộc) hoặc từ chối; quá 3 ngày hoặc từ chối thì báo giá giữ Hết hiệu lực và yêu cầu giữ nguyên trạng thái. | Chốt 2026-11-18; thời hạn 3 ngày chờ chốt G-06 |
-| BR-12 | Xưởng không xem thông tin liên hệ của Buyer cho đến khi báo giá được chấp nhận (UC-18, BR-8). | Nhóm đề xuất |
+| BR-12 | Khi Giao tận nơi, xưởng được mời chỉ thấy tỉnh/thành và phường/xã để báo phí. Chỉ xưởng trúng mới thấy họ tên, số điện thoại và địa chỉ chi tiết sau khi Buyer chấp nhận (UC-18, BR-8). | Chốt 2026-12-17 |
 | BR-13 | Thao tác hiển thị theo tình trạng, Backend vẫn kiểm tra lại: Chưa phản hồi và còn hạn: Gửi báo giá, Không nhận; Đã báo giá và còn hạn: Xem, Cập nhật báo giá; Đã báo giá và hết hạn: chỉ Xem; Đã Không nhận: chỉ Xem lý do; Buyer yêu cầu cập nhật giá còn hạn trả lời: Cập nhật giá, Từ chối cập nhật (kể cả khi yêu cầu đã hết hạn hoặc Hết hạn); các trường hợp còn lại của yêu cầu Đã chấp nhận, Đã hủy hoặc Hết hạn: chỉ Xem. | Nhóm đề xuất |
 | BR-14 | Gửi riêng: xưởng Không nhận thì yêu cầu Hết hạn ngay. Gửi chung: xưởng Không nhận chỉ cập nhật trong danh sách; yêu cầu chỉ Hết hạn khi tất cả xưởng nhận đều Không nhận. | Nhóm đề xuất |
 
@@ -623,7 +623,7 @@ Resume: Kết thúc.
 | UC-19-AC-14 | Yêu cầu cập nhật giá tạo cách đây 3 ngày, xưởng chưa trả lời | Đến 3 ngày | Báo giá giữ Hết hiệu lực; Buyer nhận NT-UC19-05; không còn nút Yêu cầu cập nhật giá | Alt-08, BR-11 |
 | UC-19-AC-15 | Xưởng không thuộc danh sách nhận, Buyer hoặc Admin | Mở yêu cầu hoặc gửi báo giá | Hiển thị ERR-UC19-05 | Alt-09, BR-1 |
 | UC-19-AC-16 | Ba xưởng cùng báo giá | Xưởng A mở yêu cầu | Chỉ thấy báo giá của mình, không thấy xưởng B, C | BR-10 |
-| UC-19-AC-17 | Yêu cầu Giao tận nơi chưa được chấp nhận | Xưởng mở yêu cầu | Chỉ thấy địa chỉ đến quận/huyện; không thấy tên, số điện thoại, địa chỉ chi tiết | BR-12 |
+| UC-19-AC-17 | Yêu cầu Giao tận nơi chưa được chấp nhận | Xưởng mở yêu cầu | Chỉ thấy tỉnh/thành và phường/xã; không thấy tên, số điện thoại, địa chỉ chi tiết | BR-12 |
 | UC-19-AC-18 | Yêu cầu 300 chiếc | Xưởng thử báo giá cho 100 chiếc | Không có chỗ nhập số lượng; báo giá áp cho toàn bộ số lượng | BR-2 |
 | UC-19-AC-19 | Yêu cầu gửi chung có 3 xưởng nhận, không báo giá nào | Cả 3 xưởng chọn Không nhận | Sau xưởng cuối, yêu cầu Hết hạn, lý do "Tất cả xưởng không nhận"; Buyer nhận NT-UC19-03 một lần | Alt-02, BR-14 |
 | UC-19-AC-20 | Xưởng đã Không nhận, hoặc đã báo giá | Mở yêu cầu; hoặc gửi request cũ | Giao diện ẩn Gửi báo giá, Không nhận (xưởng đã báo giá còn Cập nhật báo giá nếu còn hạn); request cũ bị ERR-UC19-04 | Alt-06, BR-13 |
@@ -955,7 +955,7 @@ Resume: Kết thúc.
 | Mã tìm kiếm | Text; length 20 | Mã yêu cầu hoặc mã đơn | Không | Ví dụ: "YC-2026-0001" |
 | Trang | Number | 10 mục mỗi trang | — | |
 | Lịch sử trạng thái | Danh sách, chỉ xem | Trạng thái, người thực hiện, thời điểm | — | |
-| Nội dung yêu cầu | Chỉ xem | Như UC-18 Data Fields | — | Xưởng thấy địa chỉ đến quận/huyện cho đến khi báo giá được chấp nhận |
+| Nội dung yêu cầu | Chỉ xem | Như UC-18 Data Fields | — | Xưởng chỉ thấy tỉnh/thành và phường/xã cho đến khi báo giá được chấp nhận |
 | Báo giá | Chỉ xem | Như UC-19 Data Fields | — | Báo giá kín (BR-2) |
 | Đơn đặt riêng | Chỉ xem | Mã, xưởng, Buyer (xưởng thấy sau khi chấp nhận), yêu cầu và báo giá lúc chấp nhận, trạng thái đơn, trạng thái thanh toán | — | |
 
@@ -974,7 +974,7 @@ Resume: Kết thúc.
 | BR-2 | Báo giá kín: Buyer thấy mọi báo giá; xưởng chỉ thấy báo giá của mình; xưởng không được chọn thấy "Đã đóng". | Overview 3.4 |
 | BR-3 | Trạng thái yêu cầu: Nháp, Đã gửi, Đang nhận báo giá, Đã chấp nhận, Đã hủy, Hết hạn; phản hồi của xưởng (Chưa phản hồi, Đã báo giá, Không nhận) hiển thị riêng. Nhãn hiển thị (không phải trạng thái): "Chờ báo giá" (còn nhận báo giá), "Chờ Buyer lựa chọn" (đã đóng nhận báo giá, còn báo giá hiệu lực), "Đang chờ cập nhật giá" (Hết hạn có Yêu cầu cập nhật giá đang chờ). Bên xưởng: nhãn "Cần cập nhật giá" khi Buyer đã Yêu cầu cập nhật giá và còn hạn trả lời. | Overview mục 4; Chốt 2026-11-18 |
 | BR-4 | Trạng thái đơn đặt riêng: Chờ sản xuất, Đang sản xuất, Đang giao, Đã giao, Hoàn tất, Đã hủy; trạng thái thanh toán hiển thị riêng. | Overview mục 4 |
-| BR-5 | Thông tin liên hệ của Buyer (tên, số điện thoại, địa chỉ chi tiết) chỉ hiện cho xưởng được chọn, sau khi báo giá được chấp nhận. | Nhóm đề xuất |
+| BR-5 | Thông tin liên hệ của Buyer (tên, số điện thoại, địa chỉ chi tiết) chỉ hiện cho xưởng được chọn, sau khi báo giá được chấp nhận. | Chốt 2026-12-17 |
 | BR-6 | Yêu cầu và đơn đã tạo giữ nguyên nội dung khi sản phẩm mẫu bị sửa hoặc ẩn, hoặc xưởng Tạm ngừng. | Overview 3.4; UC-13 BR-4 (BRD 02) |
 
 #### Acceptance Criteria
@@ -988,7 +988,7 @@ Resume: Kết thúc.
 | UC-21-AC-05 | Buyer A | Mở yêu cầu của Buyer B; xưởng không được nhận mở yêu cầu; Admin mở yêu cầu | Hiển thị ERR-UC21-01 trong cả ba trường hợp | Alt-03, BR-1 |
 | UC-21-AC-06 | Lỗi tải dữ liệu | Mở danh sách | Hiển thị ERR-UC21-02 và nút Thử lại | Alt-04 |
 | UC-21-AC-07 | Yêu cầu có 3 xưởng báo giá, Buyer chấp nhận xưởng A | Xưởng B mở yêu cầu | Chỉ thấy báo giá của mình với nhãn "Đã đóng"; không thấy xưởng A hay giá | Alt-05, BR-2 |
-| UC-21-AC-08 | Báo giá chưa được chấp nhận, Giao tận nơi | Xưởng mở yêu cầu | Chỉ thấy tỉnh/thành, quận/huyện; sau khi chấp nhận, xưởng được chọn thấy tên, số điện thoại, địa chỉ chi tiết | BR-5 |
+| UC-21-AC-08 | Báo giá chưa được chấp nhận, Giao tận nơi | Xưởng mở yêu cầu | Chỉ thấy tỉnh/thành và phường/xã; sau khi chấp nhận, xưởng được chọn thấy tên, số điện thoại, địa chỉ chi tiết | BR-5 |
 | UC-21-AC-09 | Đơn Đang sản xuất, thanh toán Đã đặt cọc | Buyer và xưởng mở chi tiết đơn | Thấy yêu cầu và báo giá lúc chấp nhận, trạng thái đơn, trạng thái thanh toán riêng | Main Flow, BR-4 |
 | UC-21-AC-10 | Sản phẩm mẫu bị Ẩn, xưởng Tạm ngừng | Mở yêu cầu và đơn | Nội dung không đổi | BR-6 |
 | UC-21-AC-11 | Yêu cầu đã hết hạn nhận báo giá còn báo giá hiệu lực; yêu cầu Hết hạn có Yêu cầu cập nhật giá đang chờ | Buyer mở danh sách | Yêu cầu thứ nhất nằm tab Đang xử lý với nhãn "Chờ Buyer lựa chọn"; yêu cầu thứ hai nằm tab Hết hạn với nhãn "Đang chờ cập nhật giá" | Main Flow, BR-3 |
@@ -1402,7 +1402,7 @@ Resume: Thử lại, tiếp tục bước đang thực hiện.
 | ID | Question | Affects | Decision |
 |---|---|---|---|
 | G-01 | Có giới hạn số xưởng nhận mỗi yêu cầu gửi chung không (KI-01)? Đang theo hướng: chưa giới hạn trong MVP1. | UC-18 BR-4 | Open |
-| G-02 | Che địa chỉ chi tiết, tên và số điện thoại của Buyer với xưởng cho đến khi báo giá được chấp nhận. Đang theo hướng: che, xưởng chỉ thấy đến quận/huyện để tính phí giao. | UC-18 BR-8; UC-19 BR-12; UC-21 BR-5 | Open |
+| G-02 | Xưởng được mời chỉ thấy tỉnh/thành và phường/xã để tính phí giao. Họ tên, số điện thoại và địa chỉ chi tiết chỉ hiện cho xưởng được chọn sau khi Buyer chấp nhận báo giá. | UC-18 BR-8; UC-19 BR-12; UC-21 BR-5 | Chốt 2026-12-17 |
 | G-03 | Danh sách lý do xưởng không nhận (Không làm được mẫu này, Không đủ năng lực cho số lượng, Không kịp thời gian, Khác) có phù hợp không? | UC-19 Data Fields | Open |
 | G-04 | Phần còn lại sau cọc thu khi giao hoặc nhận, xưởng đánh dấu đã thu; hệ thống không đối soát tiền. | UC-20 BR-7; UC-22 BR-4 | Đã chốt 2026-11-18: thu khi giao hoặc nhận |
 | G-05 | Các ngưỡng thời gian: hạn của yêu cầu chọn theo ngày, từ ngày mai đến tối đa 30 ngày, hết 23:59; nhắc xưởng 24 giờ trước hạn khi hạn cách ngày gửi từ 2 ngày; hiệu lực báo giá từ ngày mai đến tối đa 90 ngày; tự hoàn tất 7 ngày. Đang theo hướng: giữ các ngưỡng này. | UC-18 BR-9, BR-10, BR-14; UC-19 BR-5; UC-20 BR-8; UC-22 BR-5 | Open |

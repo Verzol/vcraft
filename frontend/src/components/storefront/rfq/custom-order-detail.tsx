@@ -105,6 +105,22 @@ function OrderPage({ id }: { id: string }) {
                 <Fact name="Xưởng xác nhận đã thu">{formatDate(order.balanceCollectedAt)}</Fact>
               )}
               <Fact name="Nhận hàng">{DELIVERY_LABEL[order.deliveryMethod]}</Fact>
+              {order.deliveryMethod === 'SHOP_DELIVERY' && order.recipientSnapshot && (
+                <>
+                  <Fact name="Người nhận">
+                    {order.recipientSnapshot.fullName} · {order.recipientSnapshot.phone}
+                  </Fact>
+                  <Fact name="Địa chỉ giao">
+                    {[
+                      order.recipientSnapshot.addressDetail,
+                      order.recipientSnapshot.wardName,
+                      order.recipientSnapshot.provinceName,
+                    ]
+                      .filter(Boolean)
+                      .join(', ')}
+                  </Fact>
+                </>
+              )}
               {order.deliveredAt && <Fact name="Đã giao lúc">{formatDate(order.deliveredAt)}</Fact>}
               {order.shippingNote && <Fact name="Ghi chú giao hàng">{order.shippingNote}</Fact>}
             </dl>

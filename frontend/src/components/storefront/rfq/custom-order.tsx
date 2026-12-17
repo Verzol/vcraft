@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/arc/alert/alert';
+import { Combobox } from '@/components/arc/combobox/combobox';
+import { loadProvinces, VN_PHONE, type Province } from '@/lib/checkout';
 import { Button } from '@/components/arc/button/button';
 import { FileDropzone } from '@/components/arc/file-dropzone/file-dropzone';
 import { Input } from '@/components/arc/input/input';
@@ -25,6 +27,7 @@ import {
   saveRfqDraft,
   takeRfqDraft,
   type RfqDraft,
+  type RfqDeliveryInput,
 } from '@/lib/rfq-draft';
 import {
   dayVN,
@@ -169,7 +172,39 @@ function RfqForm({
   const [deadline, setDeadline] = useState(
     restored?.deadline ?? (draft?.deadline ? dayVN(draft.deadline) : ''),
   );
-  const [delivery, setDelivery] = useState(draft?.deliveryMethod ?? 'PICKUP');
+  const { user } = useAuth();
+  const [delivery, setDelivery] = useState(
+    restored?.deliveryMethod ?? draft?.deliveryMethod ?? 'PICKUP',
+  );
+  const [address, setAddress] = useState<RfqDeliveryInput>(() => {
+    const saved = restored?.recipient ?? draft?.recipientSnapshot;
+    return {
+      provinceCode: saved?.provinceCode ?? '',
+      wardCode: saved?.wardCode ?? '',
+      addressDetail: saved?.addressDetail ?? '',
+      phone: saved?.phone ?? user?.phone ?? '',
+    };
+  });
+  const [provinces, setProvinces] = useState<Province[]>();
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryUnits, setRetryUnits] = useState(0);
+  const delivers = delivery === 'SHOP_DELIVERY';
+  useEffect(() => {
+    if (!delivers || provinces) return;
+    let active = true;
+    void loadProvinces().then(
+      (items) => {
+        if (active) setProvinces(items);
+      },
+      () => {
+        if (active) setLoadFailed(true);
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [delivers, provinces, retryUnits]);
+  const province = provinces?.find((p) => p.code === address.provinceCode);
   const [photos, setPhotos] = useState<File[]>(restored?.photos ?? []);
   const [assets, setAssets] = useState(
     () =>
@@ -203,7 +238,7 @@ function RfqForm({
     !unavailable && (recipients?.shops.length === 0 || eligible.error?.code === 'ERR-UC18-05');
   const needsConsent = recipients?.fallbackRequired && !confirmBroadcast;
   const sample = recipients?.sampleProductSnapshot ?? draft?.sampleProductSnapshot;
-  const blocked = !recipients || unavailable || noShops || needsConsent || delivery !== 'PICKUP';
+  const blocked = !recipients || unavailable || noShops || needsConsent;
 
   // SessionExpiryWatcher handles redirection. Keep this particular buyer's edits through sign-in.
   useEffect(() => {
@@ -219,6 +254,8 @@ function RfqForm({
           categoryId,
           photos,
           broadcast,
+          deliveryMethod: delivery,
+          ...(delivers ? { recipient: address } : {}),
           retainedAssetIds: assets.map((a) => a.id),
         },
         scope,
@@ -236,6 +273,9 @@ function RfqForm({
     photos,
     broadcast,
     assets,
+    delivery,
+    delivers,
+    address,
     scope,
   ]);
 
@@ -245,6 +285,16 @@ function RfqForm({
       (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > 1_000_000)
     )
       return 'Nhập số nguyên từ 1 đến 1.000.000.';
+    if (delivers && (sending || value)) {
+      if (field === 'provinceCode' && !provinces?.some((p) => p.code === value))
+        return 'Chọn tỉnh/thành phố.';
+      if (field === 'wardCode' && !province?.wards.some(([code]) => code === value))
+        return 'Chọn phường/xã thuộc tỉnh/thành phố đã chọn.';
+      if (field === 'addressDetail' && (!value.trim() || Array.from(value.trim()).length > 150))
+        return 'Nhập địa chỉ chi tiết từ 1 đến 150 ký tự.';
+      if (field === 'phone' && !VN_PHONE.test(value.trim()))
+        return 'Nhập số điện thoại Việt Nam gồm 10 chữ số.';
+    }
     if (!sending) return '';
     if (field === 'specifications' && !value.trim()) return 'Hãy mô tả món bạn cần đặt.';
     if (field === 'unit' && !value.trim()) return 'Hãy nhập đơn vị, ví dụ: chiếc hoặc bộ.';
@@ -297,7 +347,15 @@ function RfqForm({
     if (pending.current || (status === 'SENT' && blocked)) return;
     setProblem('');
     if (status !== 'DELETE') {
-      const fields = { categoryId, specifications, quantity, unit, desiredDate, deadline };
+      const fields = {
+        categoryId,
+        specifications,
+        quantity,
+        unit,
+        desiredDate,
+        deadline,
+        ...(delivers ? address : {}),
+      };
       const invalid = Object.fromEntries(
         Object.entries(fields).map(([key, value]) => [key, check(key, value, status === 'SENT')]),
       );
@@ -311,7 +369,6 @@ function RfqForm({
         form.current?.querySelector<HTMLElement>('[data-samples] button')?.focus();
         return;
       }
-      if (delivery !== 'PICKUP') return;
     }
     pending.current = true;
     setBusy(status);
@@ -340,6 +397,7 @@ function RfqForm({
           quantity: Number(quantity),
           unit: unit.trim(),
           deliveryMethod: delivery,
+          recipientSnapshot: delivers ? address : null,
           desiredDate: desiredDate || null,
           deadline: deadline || null,
           categoryId: broadcast ? categoryId || null : null,
@@ -638,7 +696,10 @@ function RfqForm({
               aria-label="Hình thức nhận hàng"
               layout="list"
               value={delivery}
-              onValueChange={() => setDelivery('PICKUP')}
+              onValueChange={(value) => {
+                setDelivery(value === 'SHOP_DELIVERY' ? value : 'PICKUP');
+                setProblem('');
+              }}
               options={[
                 {
                   value: 'PICKUP',
@@ -650,11 +711,93 @@ function RfqForm({
                   value: 'SHOP_DELIVERY',
                   label: 'Giao tận nơi',
                   icon: <Truck size={19} />,
-                  disabled: true,
-                  disabledReason: 'Chưa hỗ trợ chọn địa chỉ đủ ba cấp.',
+                  description: 'Xưởng báo phí giao theo khu vực của bạn.',
                 },
               ]}
             />
+            {delivers && (
+              <div className="space-y-4">
+                <p className={hint}>
+                  Xưởng chỉ thấy tỉnh/thành và phường/xã để tính phí giao. Chỉ xưởng bạn chọn mới
+                  thấy địa chỉ chi tiết và liên hệ sau khi bạn chấp nhận báo giá.
+                </p>
+                {loadFailed && !provinces && (
+                  <div role="alert">
+                    Chưa tải được danh mục địa chỉ.{' '}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setLoadFailed(false);
+                        setRetryUnits((v) => v + 1);
+                      }}
+                    >
+                      Thử lại
+                    </Button>
+                  </div>
+                )}
+                <div>
+                  <Combobox
+                    label="Tỉnh/Thành phố"
+                    placeholder="Chọn tỉnh/thành phố"
+                    emptyMessage="Không tìm thấy tỉnh/thành phố"
+                    options={(provinces ?? []).map((p) => ({ value: p.code, label: p.name }))}
+                    value={address.provinceCode}
+                    disabled={!provinces}
+                    aria-invalid={!!errors.provinceCode}
+                    onValueChange={(provinceCode) => {
+                      setAddress((a) => ({ ...a, provinceCode, wardCode: '' }));
+                      setErrors((e) => ({ ...e, provinceCode: '', wardCode: '' }));
+                    }}
+                  />
+                  {errors.provinceCode && (
+                    <p role="alert" className={fieldError}>
+                      {errors.provinceCode}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Combobox
+                    key={address.provinceCode}
+                    label="Phường/Xã"
+                    placeholder={province ? 'Chọn phường/xã' : 'Chọn tỉnh/thành phố trước'}
+                    emptyMessage="Không tìm thấy phường/xã"
+                    options={(province?.wards ?? []).map(([value, label]) => ({ value, label }))}
+                    value={address.wardCode}
+                    disabled={!province}
+                    aria-invalid={!!errors.wardCode}
+                    onValueChange={(wardCode) => {
+                      setAddress((a) => ({ ...a, wardCode }));
+                      setErrors((e) => ({ ...e, wardCode: '' }));
+                    }}
+                  />
+                  {errors.wardCode && (
+                    <p role="alert" className={fieldError}>
+                      {errors.wardCode}
+                    </p>
+                  )}
+                </div>
+                <Input
+                  label="Địa chỉ chi tiết"
+                  autoComplete="street-address"
+                  maxLength={150}
+                  placeholder="Số nhà, tên đường"
+                  {...field('addressDetail', address.addressDetail, (addressDetail) =>
+                    setAddress((a) => ({ ...a, addressDetail })),
+                  )}
+                />
+                <Input
+                  label="Số điện thoại người nhận"
+                  type="tel"
+                  autoComplete="tel-national"
+                  maxLength={10}
+                  {...field('phone', address.phone, (phone) =>
+                    setAddress((a) => ({ ...a, phone })),
+                  )}
+                />
+              </div>
+            )}
             <Input
               type="date"
               label={broadcast ? 'Hạn nhận báo giá' : 'Hạn phản hồi'}
@@ -699,7 +842,6 @@ function RfqForm({
                 type="button"
                 variant="secondary"
                 loading={busy === 'DRAFT'}
-                disabled={delivery !== 'PICKUP'}
                 onClick={() => void save('DRAFT')}
               >
                 Lưu nháp

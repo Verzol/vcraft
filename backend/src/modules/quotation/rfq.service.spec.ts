@@ -145,6 +145,37 @@ describe('UC-18 routing, draft lifecycle and sending', () => {
       }),
     );
   });
+  it('sends home delivery with canonical units and an editable phone without including contact in the notice', async () => {
+    const { service, tx, outbox } = setup();
+    const phone = '0987654321';
+    const addressDetail = 'Số 12, ngõ 4';
+    const values = { provinceCode: '01', wardCode: '00004', phone, addressDetail };
+    await expect(
+      service.save(
+        { ...buyer, fullName: 'Tên người nhận' },
+        {
+          ...direct,
+          deliveryMethod: 'SHOP_DELIVERY',
+          recipientSnapshot: {
+            ...values,
+            fullName: 'forged',
+            provinceName: 'forged',
+            wardName: 'forged',
+          },
+        },
+      ),
+    ).resolves.toMatchObject({ status: 'SENT' });
+    expect(tx.rfq.create.mock.calls[0][0].data.recipientSnapshot).toEqual({
+      ...values,
+      fullName: 'Tên người nhận',
+      provinceName: 'Thành phố Hà Nội',
+      wardName: 'Phường Ba Đình',
+    });
+    expect(tx.invitation.createMany).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(outbox.emit.mock.calls[0][1])).not.toMatch(
+      /Tên người nhận|0987654321|Số 12/,
+    );
+  });
   it('rejects an upload not claimed by the conditional update before creating any invitations', async () => {
     const { service, tx, outbox } = setup();
     tx.asset.updateMany.mockResolvedValue({ count: 0 });

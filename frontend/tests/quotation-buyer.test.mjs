@@ -83,12 +83,8 @@ test('UC-20 | only the latest price is compared and a closed RFQ deadline does n
   assert.equal(requestHint(rfq, now), 'Chờ Buyer lựa chọn');
 });
 
-test('UC-20 | closed, unsupported deposit, delivery and superseded quotes cannot be accepted', () => {
-  for (const change of [
-    { status: 'CANCELLED' },
-    { status: 'ACCEPTED' },
-    { deliveryMethod: 'SHOP_DELIVERY' },
-  ]) {
+test('UC-20 | closed, unsupported deposit and superseded quotes cannot be accepted', () => {
+  for (const change of [{ status: 'CANCELLED' }, { status: 'ACCEPTED' }]) {
     assert.equal(quoteActions({ ...rfq, ...change }, offer, now).canAccept, false);
   }
   for (const change of [
@@ -103,6 +99,17 @@ test('UC-20 | closed, unsupported deposit, delivery and superseded quotes cannot
     );
   }
   assert.equal(quoteActions(rfq, { quotes: [] }, now), null);
+});
+
+test('UC-20 | home delivery can be accepted at zero deposit only', () => {
+  const delivery = { ...rfq, deliveryMethod: 'SHOP_DELIVERY' };
+  assert.equal(quoteActions(delivery, offer, now).canAccept, true);
+  for (const percent of [30, 50]) {
+    assert.equal(
+      quoteActions(delivery, { quotes: [{ ...current, depositPercent: percent }] }, now).canAccept,
+      false,
+    );
+  }
 });
 
 test('UC-20/21 | an expired quote can be refreshed but an existing request cannot be duplicated', () => {

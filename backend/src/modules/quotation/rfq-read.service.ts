@@ -4,8 +4,9 @@ import type { AuthenticatedUser } from '../../common/decorators/auth.decorators'
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import type { BuyerRfqQuery, InvitationQuery } from './dto/rfq.dto';
+import { sellerAddress } from './rfq-address';
 import { fail } from './rfq-errors';
-import { quoteView, requireBuyer, requireShop, sampleAssetView, sellerAddress } from './rfq-rules';
+import { quoteView, requireBuyer, requireShop, sampleAssetView } from './rfq-rules';
 
 const limit = 10;
 const details = {
@@ -33,7 +34,7 @@ function sellerInclude(shopId: string) {
         ...details,
         orders: {
           where: { kind: 'CUSTOM', shopId },
-          select: { id: true, state: true, recipientSnapshot: true },
+          select: { id: true, shopId: true, state: true, recipientSnapshot: true },
           take: 1,
         },
       },
@@ -149,7 +150,8 @@ export function buyerView(row: BuyerRfq, assets: Sample[], now: Date) {
 // the winning order ID, or the buyer's contact data from another shop's invitation.
 export function sellerView(row: SellerInvitation, sellerId: string, assets: Sample[], now: Date) {
   const rfq = row.rfq;
-  const winner = rfq.status === 'ACCEPTED' ? rfq.orders[0] : undefined;
+  const winner =
+    rfq.status === 'ACCEPTED' ? rfq.orders.find((order) => order.shopId === row.shopId) : undefined;
   const ownQuote = row.status === 'QUOTED';
   return {
     ...invitationView(row, rfq.quantity, now),

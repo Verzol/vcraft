@@ -265,6 +265,29 @@ describe('UC-20 acceptance', () => {
     expect(tx.order.create).not.toHaveBeenCalled();
   });
 
+  it('freezes the RFQ recipient and the shop’s delivery fee on a zero-deposit order', async () => {
+    const { tx, rfq, quote, accept } = setup();
+    const recipientSnapshot = {
+      fullName: 'Tên lúc gửi',
+      phone: '0987654321',
+      provinceCode: '01',
+      wardCode: '00004',
+      provinceName: 'Thành phố Hà Nội',
+      wardName: 'Phường Ba Đình',
+      addressDetail: 'Số 12',
+    };
+    Object.assign(rfq, { deliveryMethod: 'SHOP_DELIVERY', recipientSnapshot });
+    quote.shippingFee = 25000n;
+    await accept();
+    expect(tx.order.create.mock.calls[0][0].data).toMatchObject({
+      deliveryMethod: 'SHOP_DELIVERY',
+      recipientSnapshot,
+      deliverySnapshot: { fee: 25000 },
+      amount: 42525000n,
+      depositDue: 0n,
+    });
+    expect(tx.paymentAttempt.create).not.toHaveBeenCalled();
+  });
   it('does not turn a delivery request into a pickup or write a partial order', async () => {
     const { rfq, accept, tx } = setup();
     rfq.deliveryMethod = 'SHOP_DELIVERY';

@@ -3,13 +3,13 @@ title: "04 — Đặt hàng riêng — Đặc tả chức năng"
 code: SRS-04
 type: srs
 status: official
-version: 0.4.2
+version: 0.4.3
 date: 2026-12-17
 ---
 
 # 04 — Đặt hàng riêng — Đặc tả chức năng
 
-[BRD 0.3.0](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Ca nghiệm thu](03-test-cases.md)
+[BRD 0.3.1](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Ca nghiệm thu](03-test-cases.md)
 
 Giới hạn dữ liệu và mã lỗi theo BRD. Áp dụng quyết định G-07 ngày 26/11 trong [Open Questions](../../brd/04-quotation/usecase.md#iv-open-questions): xưởng chọn hạn cọc, Buyer không nhập hạn này khi gửi yêu cầu. Xem [Dependencies](01-architecture.md#dependencies) để phân biệt phạm vi triển khai với yêu cầu nghiệm thu.
 
@@ -35,7 +35,7 @@ Phân biệt ba nguồn yêu cầu. Nháp có thể chưa đủ dữ liệu, kh�
 | Ảnh mẫu | Ảnh JPG / PNG / WebP | 0–5 ảnh, mỗi ảnh ≤ 10 MB | Không | Ảnh sản phẩm mẫu hiện riêng, không tính vào 5 ảnh |
 | Ngày cần hàng | Date | Không ở quá khứ | Không | Chỉ là mong muốn; xưởng báo thời gian hoàn thành ở báo giá (UC-19) |
 | Hình thức nhận hàng | Chọn một | Nhận tại xưởng hoặc Giao tận nơi | Có | Quyết định phí giao trong báo giá |
-| Địa chỉ nhận hàng | Tỉnh/thành, quận/huyện, phường/xã chọn theo danh mục; địa chỉ chi tiết text length 150 | Đủ bốn mục | Có điều kiện | Bắt buộc khi Giao tận nơi. Xưởng chỉ thấy đến quận/huyện trước khi báo giá được chấp nhận (BR-8) |
+| Địa chỉ nhận hàng | Tỉnh/thành và phường/xã thuộc tỉnh/thành đã chọn theo danh mục checkout; địa chỉ chi tiết tối đa 150 ký tự | Đủ ba mục | Có điều kiện | Bắt buộc khi Giao tận nơi. Xưởng chỉ thấy tỉnh/thành và phường/xã trước khi báo giá được chấp nhận (BR-8) |
 | Số điện thoại người nhận | Text; length 10 | Số di động Việt Nam, 10 chữ số | Có điều kiện | Bắt buộc khi Giao tận nơi; điền sẵn từ tài khoản, được sửa. Xưởng chỉ thấy sau khi báo giá được chấp nhận. Ví dụ: 0912345678 |
 | Hạn nhận báo giá | Date | Từ ngày mai đến tối đa 30 ngày kể từ ngày gửi; hết lúc 23:59 | Có điều kiện | Bắt buộc với yêu cầu gửi chung. Buyer chỉ chọn ngày |
 | Hạn phản hồi | Date | Từ ngày mai đến tối đa 30 ngày kể từ ngày gửi; hết lúc 23:59 | Không | Yêu cầu gửi riêng. Để trống thì hệ thống đặt 3 ngày kể từ ngày gửi |
@@ -72,7 +72,7 @@ Kiểm quyền đúng xưởng nhận. Lưu phiên bản kế tiếp, tính ti�
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|
-| Thông tin yêu cầu | Chỉ xem | Nguồn, sản phẩm mẫu, mô tả, ảnh, số lượng, ngày cần hàng, hình thức nhận, hạn | — | Địa chỉ chỉ hiện đến quận/huyện cho đến khi báo giá được chấp nhận (UC-18, BR-8) |
+| Thông tin yêu cầu | Chỉ xem | Nguồn, sản phẩm mẫu, mô tả, ảnh, số lượng, ngày cần hàng, hình thức nhận, hạn | — | Chỉ hiện tỉnh/thành và phường/xã cho đến khi báo giá được chấp nhận (UC-18, BR-8) |
 | Đơn giá | Number (VND, mỗi đơn vị) | Số nguyên từ 1.000 đến 1.000.000.000 | Có | Ví dụ: 85000 |
 | Phí giao | Number (VND) | Số nguyên từ 0 đến 50.000.000; bằng 0 nếu Nhận tại xưởng | Có | Ví dụ: 150000 |
 | Thời gian hoàn thành | Number (ngày) | Số nguyên từ 1 đến 365 | Có | Tính từ lúc Buyer chấp nhận. Ví dụ: 21 |
@@ -160,7 +160,7 @@ Chọn góc nhìn mua/bán trong phạm vi tài khoản. Xưởng chỉ đọc l
 | Mã tìm kiếm | Text; length 20 | Mã yêu cầu hoặc mã đơn | Không | Ví dụ: "YC-2026-0001" |
 | Trang | Number | 10 mục mỗi trang | — | |
 | Lịch sử trạng thái | Danh sách, chỉ xem | Trạng thái, người thực hiện, thời điểm | — | |
-| Nội dung yêu cầu | Chỉ xem | Như UC-18 Data Fields | — | Xưởng thấy địa chỉ đến quận/huyện cho đến khi báo giá được chấp nhận |
+| Nội dung yêu cầu | Chỉ xem | Như UC-18 Data Fields | — | Xưởng chỉ thấy tỉnh/thành và phường/xã cho đến khi báo giá được chấp nhận |
 | Báo giá | Chỉ xem | Như UC-19 Data Fields | — | Báo giá kín (BR-2) |
 | Đơn đặt riêng | Chỉ xem | Mã, xưởng, Buyer (xưởng thấy sau khi chấp nhận), yêu cầu và báo giá lúc chấp nhận, trạng thái đơn, trạng thái thanh toán | — | |
 

@@ -145,9 +145,7 @@ export function QuoteComparison({
                       )}
                       {actions.valid && !actions.canAccept && (
                         <p className={hint}>
-                          {rfq.deliveryMethod !== 'PICKUP'
-                            ? 'Chưa hỗ trợ chốt đơn giao tận nơi.'
-                            : 'Chưa hỗ trợ thanh toán cọc. Bạn chưa thể chấp nhận báo giá này.'}
+                          Chưa hỗ trợ thanh toán cọc. Bạn chưa thể chấp nhận báo giá này.
                         </p>
                       )}
                       {actions.canUpdate && (

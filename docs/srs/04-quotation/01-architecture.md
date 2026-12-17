@@ -3,13 +3,13 @@ title: "04 — Đặt hàng riêng — Kiến trúc và giao diện"
 code: SRS-04
 type: srs
 status: official
-version: 0.4.1
+version: 0.4.2
 date: 2026-12-17
 ---
 
 # 04 — Đặt hàng riêng — Kiến trúc và giao diện
 
-[BRD 0.3.0](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Đặc tả chức năng](02-feature-description.md) · [Ca nghiệm thu](03-test-cases.md)
+[BRD 0.3.1](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Đặc tả chức năng](02-feature-description.md) · [Ca nghiệm thu](03-test-cases.md)
 
 ## Overview
 
@@ -19,9 +19,9 @@ Các thao tác ghi trên cùng yêu cầu, kể cả tác vụ định kỳ, kh�
 
 ## Dependencies
 
-Hai giới hạn triển khai sau không thay đổi tiêu chí nghiệm thu trong [BRD](../../brd/04-quotation/usecase.md):
+Địa chỉ sử dụng danh mục của checkout; thanh toán cọc vẫn phụ thuộc UC-33.
 
-- **UC-18, UC-19, UC-21:** BR-8 của UC-18 yêu cầu quận/huyện. Danh mục của nhóm 08 hiện chỉ có tỉnh/thành và phường/xã. Chưa mở tạo RFQ giao tận nơi (`SHOP_DELIVERY`, `422 ERR-UC18-01` tại `deliveryMethod`). Không suy ra quận/huyện từ phường/xã. Nhận tại xưởng (`PICKUP`) không cần địa chỉ giao.
+- **UC-18, UC-19, UC-21:** `SHOP_DELIVERY` dùng danh mục `GET /address-units` của checkout. Backend kiểm cặp mã, lưu tên từ danh mục và trả `422 ERR-UC18-01` nếu thông tin giao nhận thiếu hoặc sai khi gửi. `PICKUP` không cần địa chỉ giao. Danh sách, chi tiết và phản hồi thao tác của xưởng chỉ trả tên tỉnh/thành và phường/xã, trừ xưởng trúng sau khi chấp nhận. Thông báo không mang địa chỉ hay thông tin liên hệ.
 - **UC-20, UC-33:** Có thể gửi và so sánh báo giá cọc 0%, 30%, 50%. Chưa mở chấp nhận báo giá có cọc hoặc tạo lại giao dịch cọc khi chưa có xử lý `DEPOSIT` xuyên suốt xác nhận, quá hạn và hoàn cọc muộn. Yêu cầu hợp lệ cần tích hợp này tạm trả `500 ERR-SYS-04` trước khi ghi, không tạo đơn hay gọi luồng thu toàn bộ `FULL_ORDER`. Không trả `ERR-UC20-04` khi đơn chưa được tạo. Chấp nhận cọc 0% không qua cổng.
 
 ## UC-18 — Tạo, lưu nháp, xóa nháp và gửi yêu cầu báo giá

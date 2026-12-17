@@ -1,3 +1,11 @@
+import type { RfqDeliveryInput } from '@/lib/rfq-draft';
+
+export interface DeliveryRecipient extends RfqDeliveryInput {
+  fullName: string;
+  provinceName: string;
+  wardName: string;
+}
+
 export interface Asset {
   id: string;
   url: string;
@@ -71,6 +79,7 @@ export interface RequestSnapshot {
   sampleProductSnapshot: Sample | null;
   categoryId: string | null;
   categoryName: string | null;
+  recipientSnapshot?: DeliveryRecipient | null;
   specifications: string;
   quantity: number;
   unit: string;
@@ -111,6 +120,7 @@ export interface BuyerOrder {
 }
 
 export interface BuyerOrderDetail extends BuyerOrder {
+  recipientSnapshot?: Partial<DeliveryRecipient> | null;
   role: 'buyer' | 'seller';
   shippingNote: string | null;
   deliveredAt: string | null;
@@ -210,11 +220,7 @@ export function quoteActions(rfq: BuyerRfq, invitation: Invitation, now: number)
     quote.status === 'EXPIRED' || (quote.status === 'VALID' && Date.parse(quote.validUntil) <= now);
   const valid =
     processing(rfq.status) && quote.status === 'VALID' && Date.parse(quote.validUntil) > now;
-  const canAccept =
-    valid &&
-    rfq.deliveryMethod === 'PICKUP' &&
-    quote.depositPercent === 0 &&
-    quote.depositDue === 0;
+  const canAccept = valid && quote.depositPercent === 0 && quote.depositDue === 0;
   const canUpdate =
     expired &&
     (processing(rfq.status) || rfq.status === 'EXPIRED') &&

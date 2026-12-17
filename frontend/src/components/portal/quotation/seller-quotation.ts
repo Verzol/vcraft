@@ -44,7 +44,7 @@ export type HistoryEvent = {
   occurredAt: string;
 };
 
-type Region = { district: string | null; province: string | null };
+type Region = { provinceName: string; wardName: string };
 export type Recipient = {
   fullName: string;
   phone: string | null;

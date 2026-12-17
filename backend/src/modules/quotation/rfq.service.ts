@@ -47,7 +47,8 @@ export class RfqService {
       const previous = id ? await this.owned(tx, id, buyerId) : null;
       if (previous && previous.status !== 'DRAFT') fail('18-07');
       const now = new Date();
-      const values = requestValues(dto, previous, now);
+      const { recipientSnapshot: address, ...values } = requestValues(dto, previous, now);
+      const recipientSnapshot = address ? { ...address, fullName: user.fullName } : Prisma.DbNull;
       const resolved =
         dto.status === 'SENT'
           ? await targets(
@@ -67,7 +68,7 @@ export class RfqService {
       const sending = !!resolved?.shops.length;
       const data: Prisma.RfqUncheckedUpdateInput = {
         ...values,
-        recipientSnapshot: Prisma.DbNull,
+        recipientSnapshot,
         sampleProductSnapshot: Prisma.DbNull,
         status: sending ? 'SENT' : 'DRAFT',
         firstSentAt: sending ? now : null,
@@ -109,6 +110,7 @@ export class RfqService {
               buyerId,
               code: await nextRfqCode(tx, now),
               targetShopId: typeof data.targetShopId === 'string' ? data.targetShopId : null,
+              recipientSnapshot,
               sampleProductSnapshot: data.sampleProductSnapshot,
               status: sending ? 'SENT' : 'DRAFT',
               firstSentAt: sending ? now : null,

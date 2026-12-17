@@ -22,6 +22,12 @@ const request = {
   unit: 'chiếc',
   specifications: 'Giỏ mây',
 } as const;
+const address = {
+  provinceCode: '01',
+  wardCode: '00004',
+  phone: '0987654321',
+  addressDetail: 'Số 12',
+};
 const quote = {
   unitPrice: 85000,
   shippingFee: 0,
@@ -77,6 +83,46 @@ describe('UC-18 draft and send validation', () => {
     { deliveryMethod: 'SHOP_DELIVERY' as const },
   ])('rejects invalid input %j', (partial) => {
     expect(() => requestValues({ ...request, ...partial }, null, now)).toThrow(code('18-01'));
+  });
+  it.each([
+    ['unknown province', { provinceCode: '00' }],
+    ['ward in another province', { wardCode: '01273' }],
+    ['missing ward', { wardCode: '' }],
+    ['overlong detail', { addressDetail: 'a'.repeat(151) }],
+    ['empty detail', { addressDetail: '  ' }],
+    ['invalid phone', { phone: '123' }],
+  ])('rejects delivery with %s', (_, partial) => {
+    expect(() =>
+      requestValues(
+        {
+          ...request,
+          deliveryMethod: 'SHOP_DELIVERY',
+          recipientSnapshot: { ...address, ...(partial as object) },
+        },
+        null,
+        now,
+      ),
+    ).toThrow(code('18-01'));
+  });
+  it('keeps incomplete delivery drafts, requires fields on send and clears an address for pickup', () => {
+    const incomplete = requestValues(
+      {
+        ...request,
+        status: 'DRAFT',
+        deliveryMethod: 'SHOP_DELIVERY',
+        recipientSnapshot: { provinceCode: '01' },
+      },
+      null,
+      now,
+    );
+    expect(incomplete).toMatchObject({
+      deliveryMethod: 'SHOP_DELIVERY',
+      recipientSnapshot: { provinceCode: '01' },
+    });
+    expect(() => requestValues({ status: 'SENT' }, incomplete as Rfq, now)).toThrow(code('18-01'));
+    expect(requestValues({ deliveryMethod: 'PICKUP' }, incomplete as Rfq, now)).toMatchObject({
+      recipientSnapshot: null,
+    });
   });
   it.each([[shopId, shopId], ['bad-id'], Array(6).fill(shopId)])(
     'rejects duplicate, malformed or excess sample uploads',
@@ -154,8 +200,14 @@ describe('UC-19 quote validation and monetary projection', () => {
 describe('UC-21 sealed projections', () => {
   const winner = {
     id: 'order',
+    shopId,
     state: 'PENDING_PRODUCTION',
-    recipientSnapshot: { fullName: 'Buyer Name', phone: '0912345678' },
+    recipientSnapshot: {
+      fullName: 'Buyer Name',
+      ...address,
+      provinceName: 'Thành phố Hà Nội',
+      wardName: 'Phường Ba Đình',
+    },
   };
   const row = {
     ...request,
@@ -168,10 +220,7 @@ describe('UC-21 sealed projections', () => {
     desiredDate: new Date('2027-01-20'),
     recipientSnapshot: {
       ...winner.recipientSnapshot,
-      ward: 'Ward',
       addressDetail: 'House',
-      district: 'District',
-      province: 'Province',
     },
     cancelReason: 'private reason',
     orders: [],
@@ -198,12 +247,12 @@ describe('UC-21 sealed projections', () => {
     const view = sellerView(invitation as never, 'owner', [], now);
     expect(view.rfq).toMatchObject({
       status: 'SENT',
-      recipientSnapshot: { district: 'District', province: 'Province' },
+      recipientSnapshot: { provinceName: 'Thành phố Hà Nội', wardName: 'Phường Ba Đình' },
       desiredDate: '2027-01-20',
     });
     expect(view.rfq.events).toHaveLength(1);
     expect(JSON.stringify(view)).not.toMatch(
-      /private|Buyer Name|0912345678|Ward|House|other|quoteCount|actorId|buyerId|RECEIVING_QUOTES/,
+      /private|Buyer Name|0987654321|House|other|quoteCount|actorId|buyerId|RECEIVING_QUOTES/,
     );
   });
   it('uses only the winning shop’s order snapshot and exposes no raw event actors', () => {
@@ -222,6 +271,25 @@ describe('UC-21 sealed projections', () => {
       recipientSnapshot: winner.recipientSnapshot,
     });
     expect(view.rfq.events[0]).not.toHaveProperty('actorId');
+  });
+  it('keeps the other invited shop masked even after acceptance', () => {
+    const view = sellerView(
+      {
+        ...invitation,
+        shopId: 'other-shop',
+        status: 'QUOTED',
+        rfq: { ...row, status: 'ACCEPTED', orders: [winner] },
+      } as never,
+      'other-owner',
+      [],
+      now,
+    );
+    expect(view.rfq.recipientSnapshot).toEqual({
+      provinceName: 'Thành phố Hà Nội',
+      wardName: 'Phường Ba Đình',
+    });
+    expect(view.rfq).not.toHaveProperty('orderId');
+    expect(JSON.stringify(view)).not.toMatch(/Buyer Name|0987654321|House/);
   });
   it('counts one quote per invitation, not per revision, for the buyer', () => {
     const version = quoteValues(quote, 'PICKUP', now);

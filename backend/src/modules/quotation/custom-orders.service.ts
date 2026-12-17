@@ -16,6 +16,7 @@ import {
   CustomOrdersQuery,
   CustomOrderTransitionDto,
 } from './dto/custom-orders.dto';
+import { savedDelivery } from './rfq-address';
 import { fail } from './rfq-errors';
 import { DAY, requireBuyer, requireShop, vnDay } from './rfq-rules';
 
@@ -172,8 +173,10 @@ export class CustomOrdersService {
           fail('20-02');
         if (quote.status === 'EXPIRED' || quote.validUntil.getTime() <= Date.now()) fail('20-01');
         if (quote.status !== 'VALID') fail('20-03');
-        // Match UC-18's delivery gate. Never silently turn a delivery RFQ into a pickup.
-        if (quote.depositPercent !== 0 || rfq.deliveryMethod !== 'PICKUP') unavailable();
+        if (quote.depositPercent !== 0) unavailable();
+        const recipientSnapshot =
+          rfq.deliveryMethod === 'SHOP_DELIVERY' ? savedDelivery(rfq.recipientSnapshot) : rfq.buyer;
+        if (!recipientSnapshot) unavailable();
 
         const assets = await tx.asset.findMany({
           where: { ownerKind: 'RFQ', purpose: 'SAMPLE', ownerId: rfq.id, uploadedById: buyerId },
@@ -195,7 +198,7 @@ export class CustomOrdersService {
             state: 'PENDING_PRODUCTION',
             paymentState: 'UNPAID',
             deliveryMethod: rfq.deliveryMethod,
-            recipientSnapshot: rfq.buyer,
+            recipientSnapshot,
             deliverySnapshot: {
               method: rfq.deliveryMethod,
               fee: productSnapshot.quote.shippingFee,

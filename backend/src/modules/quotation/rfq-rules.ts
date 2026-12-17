@@ -1,8 +1,9 @@
 import { DeclineReason, RfqSource } from '@prisma/client';
-import type { Asset, DeliveryMethod, Quote, Rfq, Invitation, Prisma } from '@prisma/client';
+import type { Asset, DeliveryMethod, Quote, Rfq, Invitation } from '@prisma/client';
 import { isUUID } from 'class-validator';
 import type { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import type { DeclineDto, SaveRfqDto, SubmitQuoteDto } from './dto/rfq.dto';
+import { deliveryAddress } from './rfq-address';
 import { fail, invalid, RfqErrorCode } from './rfq-errors';
 
 export const DAY = 86_400_000;
@@ -119,8 +120,15 @@ export function requestValues(dto: SaveRfqDto, previous: Rfq | null, now: Date) 
     errors.push('specifications');
   if (unit == null || !validText(unit, 30, sending)) errors.push('unit');
   if (!integer(quantity, 1, 1_000_000)) errors.push('quantity');
-  // The installed address catalogue lacks districts; never silently downgrade a delivery to pickup.
-  if (method !== 'PICKUP') errors.push('deliveryMethod');
+  if (method !== 'PICKUP' && method !== 'SHOP_DELIVERY') errors.push('deliveryMethod');
+  const recipientSnapshot =
+    method === 'SHOP_DELIVERY'
+      ? deliveryAddress(
+          dto.recipientSnapshot === undefined ? previous?.recipientSnapshot : dto.recipientSnapshot,
+          sending,
+          errors,
+        )
+      : null;
   if (
     (dto.desiredDate != null && !desiredDate) ||
     (desiredDate && sending && desiredDate.getTime() < Date.parse(vnDay(now)))
@@ -157,7 +165,8 @@ export function requestValues(dto: SaveRfqDto, previous: Rfq | null, now: Date) 
     specifications: specifications.trim(),
     quantity,
     unit: unit.trim(),
-    deliveryMethod: 'PICKUP' as const,
+    deliveryMethod: method === 'SHOP_DELIVERY' ? ('SHOP_DELIVERY' as const) : ('PICKUP' as const),
+    recipientSnapshot,
     desiredDate,
     deadline,
   };
@@ -238,13 +247,4 @@ export function quoteView(quote: Quote, quantity: number) {
 export function sampleAssetView(asset: Pick<Asset, 'id' | 'thumbnailKey'>) {
   const url = `/api/v1/assets/${asset.id}/content`;
   return { id: asset.id, url, thumbnailUrl: asset.thumbnailKey ? `${url}?variant=thumb` : null };
-}
-
-export function sellerAddress(snapshot: Prisma.JsonValue) {
-  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return null;
-  const { province, district } = snapshot;
-  return {
-    province: typeof province === 'string' ? province : null,
-    district: typeof district === 'string' ? district : null,
-  };
 }

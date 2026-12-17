@@ -342,7 +342,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `quantity` | `quantity` | `INT` | NOT NULL | `1..1_000_000` | Buyer, Invited Seller, Admin |
 | `unit` | `unit` | `VARCHAR(30)` | NOT NULL | 1–30 ký tự khi gửi | Buyer, Invited Seller, Admin |
 | `delivery_method` | `deliveryMethod` | `DeliveryMethod` | NOT NULL | `PICKUP` hoặc `SHOP_DELIVERY` (Giao tận nơi) | Buyer, Invited Seller, Admin |
-| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NULL | Bắt buộc khi Giao tận nơi; **che SĐT & địa chỉ chi tiết với xưởng trước khi chấp nhận** | Buyer, Admin (đủ); Seller (che đến quận/huyện) |
+| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NULL | Giao tận nơi: `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; tên khu vực theo danh mục checkout | Buyer, Admin (đủ); xưởng được mời chỉ thấy tỉnh/thành và phường/xã, trừ xưởng trúng sau chấp nhận |
 | `desired_date` | `desiredDate` | `DATE` | NULL | `>= today` khi tạo/gửi | Buyer, Invited Seller, Admin |
 | `first_sent_at` | `firstSentAt` | `TIMESTAMPTZ` | NULL | Ghi đúng 1 lần khi gửi; dùng thống kê UC-35 | Buyer, Invited Seller, Admin |
 | `deadline` | `deadline` | `TIMESTAMPTZ` | NULL | 23:59 ngày chọn (ngày mai → +30 ngày; gửi riêng mặc định +3 ngày) | Buyer, Invited Seller, Admin |
@@ -391,7 +391,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 
 #### DTO (UC-18 → UC-23)
 
-Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND. Xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies) cho địa chỉ và thanh toán cọc.
+Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND. Xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies) cho giới hạn thanh toán cọc.
 
 | JSON | Kiểu | Nguồn và phạm vi |
 |---|---|---|
@@ -513,5 +513,5 @@ Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18
 Không trả trực tiếp Entity từ CSDL ra API. Ba endpoint dưới đây bắt buộc dùng DTO lọc riêng:
 
 1. **`PublicTraceLotDTO` (`GET /trace/{qrToken}` — UC-17):** Chỉ trả `lotCode`, `name`, `description`, `startDate`, `quantity`, `state`, `reopenedAt`, `categoryName`, `isCustomOrder`, `product?` (ẩn khi `isCustomOrder = true` hoặc sản phẩm `HIDDEN`), `shop: { id, slug, name, avatarUrl, status }`, `steps[]`, `corrections[]`. Không trả `orderId`, `buyer`, `price`, `sampleProduct`.
-2. **`RfqForSellerDTO` (`GET /seller/invitations`, `GET /seller/invitations/{id}` — UC-19/21):** Chỉ trả lời mời và báo giá của chính xưởng. Không trả `buyerId`, số xưởng nhận, số báo giá của RFQ hay lịch sử định danh xưởng khác. Nếu chỉ xưởng khác đã báo giá thì hiển thị RFQ đang nhận báo giá dưới dạng `SENT` cho xưởng này. Chỉ xưởng đã báo giá được xem `cancelReason`. Khi `rfq.status != 'ACCEPTED'` (hoặc xưởng không được chọn), `recipientSnapshot` của yêu cầu giao tận nơi chỉ trả `{ province, district }`; không trả `fullName`, `phone`, `ward`, `addressDetail`. Đơn nhận tại xưởng không cần địa chỉ giao.
+2. **`RfqForSellerDTO` (`GET /seller/invitations`, `GET /seller/invitations/{id}` — UC-19/21):** Chỉ trả lời mời và báo giá của chính xưởng. Không trả `buyerId`, số xưởng nhận, số báo giá của RFQ hay lịch sử định danh xưởng khác. Nếu chỉ xưởng khác đã báo giá thì hiển thị RFQ đang nhận báo giá dưới dạng `SENT` cho xưởng này. Chỉ xưởng đã báo giá được xem `cancelReason`. Khi `rfq.status != 'ACCEPTED'` (hoặc xưởng không được chọn), `recipientSnapshot` của yêu cầu giao tận nơi chỉ trả `{ provinceName, wardName }`; không trả `fullName`, `phone` hay `addressDetail`. Đơn nhận tại xưởng không cần địa chỉ giao.
 3. **`PublicMapPinPopupDTO` (`GET /map/pins/{shopId}` — UC-26):** Chỉ trả `visitingStatus`, `statusLine`, `weeklySchedule7Days[]`, `visitNote?` (khi đang đón khách); không trả `closures.privateReason` và `applications.privatePhone`.

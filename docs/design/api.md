@@ -140,7 +140,7 @@
 
 #### 2.5.1 RFQ (UC-18, UC-23)
 
-Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá). Các phần chưa tích hợp (địa chỉ giao hàng, thanh toán cọc) xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies).
+Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá). Giới hạn tích hợp thanh toán cọc xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies).
 
 | Action | Request | Response |
 |---|---|---|
@@ -151,6 +151,7 @@ Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển 
 | Gia hạn, nhân bản, hủy | `POST` tương ứng `/extend` với `{ deadline }`, `/clone` với `{}`, `/cancel` với `{ cancelReason? }` trên RFQ | `201 { id, code, status }` của yêu cầu sau thao tác; nhân bản trả nháp mới |
 
 - Body: `{ status?, source?, targetShopId?, sampleProductId?, categoryId?, specifications?, quantity?, unit?, desiredDate?, deliveryMethod?, recipientSnapshot?, deadline?, sampleAssetIds?, confirmBroadcast? }`. Cần `source` khi tạo. Chọn `DRAFT` để lưu một phần, `SENT` để kiểm tra đủ trường và gửi. PATCH giữ các trường không truyền của nháp cùng nguồn. Không sửa nội dung sau khi gửi.
+- Khi `deliveryMethod=SHOP_DELIVERY`, `recipientSnapshot` nhận `{ provinceCode, wardCode, addressDetail, phone }`. Chọn mã theo `GET /address-units` của checkout; phường/xã phải thuộc tỉnh đã chọn, địa chỉ chi tiết 1–150 ký tự, số điện thoại di động Việt Nam 10 chữ số. Backend lấy tên khu vực từ danh mục và họ tên từ tài khoản Buyer. Nháp được lưu thiếu trường; khi gửi, thiếu/sai trả `422 ERR-UC18-01` với `details.errors`. `PICKUP` không lưu địa chỉ giao.
 - `FROM_PRODUCT` dùng `sampleProductId`; `DIRECT_SHOP` dùng `targetShopId`; `BROADCAST_CATEGORY` dùng `categoryId`. Khi `fallbackRequired=true`, chỉ gửi cho toàn bộ xưởng đủ điều kiện nếu Buyer xác nhận `confirmBroadcast=true`. Máy chủ xác định lại nơi nhận, không nhận danh sách xưởng từ client. Hết xưởng khi gửi chung: `409 ERR-UC18-05`, `details.draftId` trỏ đến nháp được giữ lại.
 - Ngày nhập `desiredDate`, `deadline`, `validUntil` dùng `YYYY-MM-DD`. Hai hạn tính đến hết 23:59 giờ Việt Nam, trả về mốc ISO-8601 UTC. Hạn trả lời cập nhật giá và hạn cọc là mốc tính từ thời điểm phát sinh, không làm tròn đến cuối ngày.
 
@@ -183,6 +184,7 @@ Danh sách dùng `page` từ 1, `q` tìm mã (tối đa 20 ký tự), `tab` lọ
 | `/custom-orders?role=buyer` hoặc `?role=seller` | `ALL` hoặc một `CustomOrderState` | `/custom-orders/{id}`: thông tin đơn, `role`, `recipientSnapshot`, `deliverySnapshot`, `shippingNote`, `deliveredAt`, `balanceCollectedAt`, `rfq` và `quote` lúc chốt, `events` |
 
 - Mỗi mục trong danh sách RFQ hoặc lời mời dùng cùng cấu trúc với chi tiết tương ứng. `CLOSED` là bộ lọc, không phải trạng thái lời mời. Xưởng có yêu cầu cập nhật giá còn hạn vẫn thấy mục này trong `QUOTED` kể cả khi RFQ đã hết hạn.
+- Với `SHOP_DELIVERY`, `rfq.recipientSnapshot` trên danh sách, chi tiết và phản hồi thao tác lời mời chỉ gồm `{ provinceName, wardName }`. Sau khi Buyer chấp nhận, chỉ xưởng có đơn được xem đủ `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; xưởng được mời khác vẫn nhận bản đã che. Thông báo không chứa địa chỉ hoặc liên hệ.
 - Mỗi đơn trong danh sách trả `{ id, code, state, paymentState, shopName, deliveryMethod, amount, depositDue, depositDueAt, createdAt, rfqCode, quantity, unit }`. Không có thông tin liên hệ. `role` bắt buộc khi lấy danh sách; với chi tiết, máy chủ xác định `role` từ quan hệ với đơn.
 
 ### 2.6 Nhóm `05-village-map` (UC-25 → UC-26)

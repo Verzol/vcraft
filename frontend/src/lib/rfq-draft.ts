@@ -5,7 +5,16 @@
  * Photos can be a company logo, so they are dropped once read, and ignored after a day.
  * Session expiry also uses an account- and route-specific slot, never the anonymous home handoff.
  */
+export interface RfqDeliveryInput {
+  provinceCode: string;
+  wardCode: string;
+  addressDetail: string;
+  phone: string;
+}
+
 export interface RfqDraft {
+  deliveryMethod?: 'PICKUP' | 'SHOP_DELIVERY';
+  recipient?: RfqDeliveryInput;
   categoryId: string;
   description: string;
   quantity: number;

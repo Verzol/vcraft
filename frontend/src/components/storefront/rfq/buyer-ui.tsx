@@ -261,6 +261,20 @@ export function RequestInfo({ rfq }: { rfq: RequestSnapshot }) {
           {rfq.quantity.toLocaleString('vi-VN')} {rfq.unit}
         </Fact>
         <Fact name="Nhận hàng">{DELIVERY_LABEL[rfq.deliveryMethod]}</Fact>
+        {rfq.deliveryMethod === 'SHOP_DELIVERY' && rfq.recipientSnapshot && (
+          <>
+            <Fact name="Địa chỉ nhận hàng">
+              {[
+                rfq.recipientSnapshot.addressDetail,
+                rfq.recipientSnapshot.wardName,
+                rfq.recipientSnapshot.provinceName,
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </Fact>
+            <Fact name="Điện thoại">{rfq.recipientSnapshot.phone}</Fact>
+          </>
+        )}
         {rfq.desiredDate && (
           <Fact name="Ngày cần hàng">{dayVN(rfq.desiredDate).split('-').reverse().join('/')}</Fact>
         )}

@@ -126,8 +126,8 @@ export function RequestSummary({ rfq, won = false }: { rfq: Rfq; won?: boolean }
   const sample = rfq.sampleProductSnapshot;
   const recipient = rfq.recipientSnapshot;
   const destination =
-    recipient && 'district' in recipient
-      ? [recipient.district, recipient.province].filter(Boolean).join(', ')
+    recipient && !('fullName' in recipient)
+      ? [recipient.wardName, recipient.provinceName].filter(Boolean).join(', ')
       : null;
   return (
     <section className={panel}>

@@ -3,8 +3,8 @@ title: "03 — Truy xuất nguồn gốc"
 group: 03-traceability
 type: brd
 status: draft
-version: 0.1.1
-date: 2026-11-25
+version: 0.1.2
+date: 2026-12-17
 author: Khánh Chi
 ---
 
@@ -212,17 +212,28 @@ Resume: Kết thúc.
 
 Resume: Quay lại bước 3; phân loại sửa lại được khi lô còn Đang thực hiện (Alt-04).
 
+##### Alt-13 — ERR-UC14-09 — Sản phẩm chưa có phân loại
+
+- At step: 2 hoặc 5 · Trigger: Sản phẩm chưa có phân loại khi chọn, hoặc phân loại đã bị gỡ trước khi lưu.
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Frontend | Kiểm tra phân loại ngay khi chọn sản phẩm. | Nếu thiếu, hiện ERR-UC14-09 tại ô Đối tượng của lô, giữ dữ liệu đã nhập và không gửi yêu cầu. |
+| 2 | Backend | Nếu nhận yêu cầu, kiểm tra lại phân loại của sản phẩm trước khi tạo lô. | Nếu thiếu, trả ERR-UC14-09 (422), không tạo lô. Frontend hiện lỗi tại cùng ô và giữ dữ liệu đã nhập. |
+
+Resume: Quay lại bước 2 sau khi bổ sung phân loại cho sản phẩm hoặc chọn sản phẩm khác.
+
 #### Data Fields
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|
-| Đối tượng của lô | Chọn một | Sản phẩm của xưởng mình, hoặc đơn đặt riêng của xưởng mình đang Đang sản xuất | Có | Chọn lúc tạo, không đổi sau đó |
+| Đối tượng của lô | Chọn một | Sản phẩm của xưởng mình đã có phân loại, hoặc đơn đặt riêng của xưởng mình đang Đang sản xuất | Có | Chọn lúc tạo, không đổi sau đó |
 | Tên lô | Text; length 150 | Không để trống | Có | Ví dụ: "Lô giỏ mây tháng 11". Công khai trên trang nguồn gốc của lô đặt riêng, không nhập thông tin Buyer |
 | Mã lô | Text | Hệ thống sinh, duy nhất | — | Ví dụ: "LO-2026-0001". In trên tem |
 | Số lượng trong lô | Number | Số nguyên lớn hơn 0 | Có | Ví dụ: 200 |
 | Ngày bắt đầu | Date | Không ở tương lai | Có | |
 | Mô tả lô | Text; length 1000 | — | Không | |
-| Phân loại | Chọn một | Chỉ phân loại đang Hiển thị | Có điều kiện | Từ UC-12. Bắt buộc với lô của đơn đặt riêng; lô của sản phẩm lấy theo sản phẩm, không nhập. Artisan không tự thêm phân loại mới |
+| Phân loại | Chọn một | Đơn đặt riêng chỉ chọn phân loại đang Hiển thị | Có điều kiện | Đơn đặt riêng bắt buộc chọn từ UC-12, không tự thêm mới. Lô của sản phẩm lấy theo sản phẩm, kể cả khi phân loại đã bị Ẩn. |
 | Trạng thái lô | Chỉ xem | Đang thực hiện, Hoàn thành, Đã xuất xưởng | — | |
 | QR và URL | Chỉ xem | URL cố định suốt vòng đời lô | — | Sinh khi tạo lô |
 
@@ -238,6 +249,7 @@ Resume: Quay lại bước 3; phân loại sửa lại được khi lô còn Đa
 | ERR-UC14-06 | Không sinh được QR | "Chưa sinh mã QR thành công. Vui lòng thử lại." | Toast | Alt-03 |
 | ERR-UC14-07 | Không có quyền | "Bạn không có quyền thực hiện thao tác này." | Trang lỗi | Alt-11 |
 | ERR-UC14-08 | Chưa có phân loại phù hợp cho lô đặt riêng | "Chưa có phân loại phù hợp để chọn. Vui lòng chọn phân loại gần nhất hoặc liên hệ BQL để thêm phân loại." | Inline | Alt-12 |
+| ERR-UC14-09 | Sản phẩm chưa có phân loại | "Sản phẩm chưa có phân loại. Vui lòng bổ sung phân loại cho sản phẩm trước khi tạo lô, hoặc liên hệ BQL nếu chưa có phân loại nào để chọn." | Inline | Alt-13 |
 
 #### Business Rules
 
@@ -252,7 +264,7 @@ Resume: Quay lại bước 3; phân loại sửa lại được khi lô còn Đa
 | BR-7 | Lô Đã xuất xưởng khóa cứng, không mở lại; Admin không mở khóa trong MVP1. | Chốt 2026-11-18 |
 | BR-8 | Chỉ Hoàn thành được lô có ít nhất một mốc. | Nhóm đề xuất |
 | BR-9 | Chỉ tạo lô cho sản phẩm hoặc đơn của xưởng mình. Đơn đặt riêng chỉ tạo lô được khi đang ở trạng thái Đang sản xuất: đơn Chờ sản xuất chưa bắt đầu (có cọc thì cọc chưa thanh toán, UC-22 BR-3); đơn đã sang Đang giao, Đã giao, Hoàn tất hoặc Đã hủy thì không thêm lô. Lô đã tạo vẫn ghi nhật ký, hoàn thành, xuất xưởng bình thường sau khi đơn đổi trạng thái. | Nhóm đề xuất (G-04) |
-| BR-10 | Tạo được lô cho sản phẩm ở mọi trạng thái (Nháp, Hiển thị, Ẩn). | Nhóm đề xuất |
+| BR-10 | Tạo được lô cho sản phẩm ở mọi trạng thái (Nháp, Hiển thị, Ẩn) nếu sản phẩm đã có phân loại. Phân loại bị Admin Ẩn vẫn dùng được (BR-12). | Chốt 2026-12-17 |
 | BR-11 | Chỉ chủ xưởng quản lý lô của xưởng mình. | Overview mục 1 |
 | BR-12 | Lô của đơn đặt riêng phải có một phân loại, chọn từ phân loại đang Hiển thị (UC-12); Artisan không tự thêm phân loại, cần phân loại mới thì liên hệ BQL. Phân loại bị ẩn sau đó vẫn hiện trên trang nguồn gốc của lô đã tạo. Lô của sản phẩm lấy phân loại theo sản phẩm. | Chốt 2026-11-18 |
 | BR-13 | Hoàn thành nghĩa là xưởng xác nhận đã sản xuất xong toàn bộ số lượng của lô và nhật ký đã ghi đủ công đoạn; hệ thống không tự kiểm, chỉ kiểm lô có ít nhất một mốc (BR-8). Đã xuất xưởng nghĩa là hàng của lô đã rời xưởng, do xưởng tự đánh dấu. Hộp thoại xác nhận nhắc rõ từng nội dung. | Chốt 2026-11-18 |
@@ -261,7 +273,7 @@ Resume: Quay lại bước 3; phân loại sửa lại được khi lô còn Đa
 
 | ID | Given | When | Then | Covers |
 |---|---|---|---|---|
-| UC-14-AC-01 | Artisan đã đăng nhập, có sản phẩm | Chọn sản phẩm, nhập tên, số lượng, ngày bắt đầu rồi Tạo lô | Lô ở Đang thực hiện; có mã lô, QR, URL; mở trang lô | Main Flow |
+| UC-14-AC-01 | Artisan đã đăng nhập, có sản phẩm đã có phân loại | Chọn sản phẩm, nhập tên, số lượng, ngày bắt đầu rồi Tạo lô | Lô ở Đang thực hiện; có mã lô, QR, URL; mở trang lô | Main Flow |
 | UC-14-AC-02 | Để trống tên lô | Chọn Tạo lô | Hiển thị ERR-UC14-01; dữ liệu giữ nguyên; không tạo lô | Alt-01 |
 | UC-14-AC-03 | Chọn đơn Đã hủy; hoặc đơn còn Chờ sản xuất vì Buyer chưa đặt cọc; hoặc đơn đã Đang giao | Chọn Tạo lô | Hiển thị ERR-UC14-02 trong cả ba trường hợp; không tạo lô | Alt-02, BR-9 |
 | UC-14-AC-04 | Sinh QR thất bại | Tạo lô | Lô vẫn được tạo; hiện ERR-UC14-06 và nút Sinh lại; sinh lại thì URL không đổi | Alt-03, BR-4 |
@@ -277,13 +289,15 @@ Resume: Quay lại bước 3; phân loại sửa lại được khi lô còn Đa
 | UC-14-AC-14 | Đơn đặt riêng X đang Đang sản xuất | Tạo hai lô cho đơn X | Cả hai lô tạo được | BR-2 |
 | UC-14-AC-15 | Lô đã tạo | Tìm thao tác xóa lô | Không có chức năng xóa lô | BR-3 |
 | UC-14-AC-16 | Một lô 200 sản phẩm | Kiểm tra QR của lô | Cả lô dùng chung một QR và một URL | BR-4 |
-| UC-14-AC-17 | Sản phẩm đang Nháp | Tạo lô cho sản phẩm | Tạo được | BR-10 |
+| UC-14-AC-17 | Sản phẩm đang Nháp, đã có phân loại | Tạo lô cho sản phẩm | Tạo được | BR-10 |
 | UC-14-AC-18 | Đơn đặt riêng Đang sản xuất; có phân loại Hiển thị | Tạo lô, chọn phân loại "Giỏ và làn", nhập tên lô, số lượng, ngày bắt đầu | Lô tạo được và mang phân loại "Giỏ và làn"; để trống phân loại thì hiển thị ERR-UC14-01 và không tạo lô | Main Flow, BR-12 |
 | UC-14-AC-19 | Lô đặt riêng đang Đang thực hiện | Sửa phân loại rồi Lưu | Phân loại mới hiển thị; mã lô, QR, URL không đổi | Alt-04, BR-12 |
 | UC-14-AC-20 | Đơn đặt riêng; không có phân loại phù hợp hoặc chưa có phân loại Hiển thị nào | Tạo lô, mở ô Phân loại | Hiển thị ERR-UC14-08; không có chỗ nhập phân loại mới; có phân loại thì chọn gần nhất được, chưa có thì chưa tạo được lô | Alt-12, BR-12 |
 | UC-14-AC-21 | Lô đặt riêng đã tạo; Admin Ẩn phân loại đó | Mở trang nguồn gốc của lô | Phân loại vẫn hiện trên trang nguồn gốc | BR-12 |
 | UC-14-AC-22 | Lô Đang thực hiện, rồi lô Hoàn thành | Chọn Hoàn thành, rồi chọn Đã xuất xưởng | Hộp thoại Hoàn thành nhắc đã sản xuất xong toàn bộ số lượng; hộp thoại Đã xuất xưởng nhắc hàng đã rời xưởng; hệ thống chỉ chặn khi lô chưa có mốc | BR-13, BR-8 |
 | UC-14-AC-23 | Lô của đơn tạo khi đơn Đang sản xuất; sau đó đơn chuyển Đang giao | Artisan thêm mốc, hoàn thành, xuất xưởng lô đó | Thao tác trên lô đã tạo vẫn làm được; chỉ không tạo được lô mới cho đơn | BR-9 |
+| UC-14-AC-24 | Sản phẩm Nháp chưa có phân loại | Chọn sản phẩm để tạo lô | Hiện ERR-UC14-09 tại ô Đối tượng của lô, giữ dữ liệu đã nhập, không tạo lô | Alt-13, BR-10 |
+| UC-14-AC-25 | Bổ sung phân loại cho chính sản phẩm ở AC-24, vẫn để Nháp | Tạo lại lô cho sản phẩm đó | Tạo được lô mang đúng phân loại của sản phẩm | BR-10, BR-12 |
 
 ### UC-15 — Ghi nhật ký sản xuất, ghi chú đính chính
 

@@ -9,7 +9,7 @@ date: 2026-11-18
 
 # 03 — Truy xuất nguồn gốc — Đặc tả chức năng
 
-[BRD 0.1.0](../../brd/03-traceability/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Ca nghiệm thu](03-test-cases.md)
+[BRD 0.1.2](../../brd/03-traceability/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Ca nghiệm thu](03-test-cases.md)
 
 Giới hạn dữ liệu và mã lỗi theo phiên bản BRD trên. Các phương án đang mở trong mục Open Questions cần nhóm xác nhận.
 
@@ -23,13 +23,13 @@ Kiểm đúng một nguồn, đúng xưởng và trạng thái nguồn. Sinh mã
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|
-| Đối tượng của lô | Chọn một | Sản phẩm của xưởng mình, hoặc đơn đặt riêng của xưởng mình đang Đang sản xuất | Có | Chọn lúc tạo, không đổi sau đó |
+| Đối tượng của lô | Chọn một | Sản phẩm của xưởng mình đã có phân loại, hoặc đơn đặt riêng của xưởng mình đang Đang sản xuất | Có | Chọn lúc tạo, không đổi sau đó |
 | Tên lô | Text; length 150 | Không để trống | Có | Ví dụ: "Lô giỏ mây tháng 11". Công khai trên trang nguồn gốc của lô đặt riêng, không nhập thông tin Buyer |
 | Mã lô | Text | Hệ thống sinh, duy nhất | — | Ví dụ: "LO-2026-0001". In trên tem |
 | Số lượng trong lô | Number | Số nguyên lớn hơn 0 | Có | Ví dụ: 200 |
 | Ngày bắt đầu | Date | Không ở tương lai | Có | |
 | Mô tả lô | Text; length 1000 | — | Không | |
-| Phân loại | Chọn một | Chỉ phân loại đang Hiển thị | Có điều kiện | Từ UC-12. Bắt buộc với lô của đơn đặt riêng; lô của sản phẩm lấy theo sản phẩm, không nhập. Artisan không tự thêm phân loại mới |
+| Phân loại | Chọn một | Đơn đặt riêng chỉ chọn phân loại đang Hiển thị | Có điều kiện | Đơn đặt riêng bắt buộc chọn từ UC-12, không tự thêm mới. Lô của sản phẩm lấy theo sản phẩm, kể cả khi phân loại đã bị Ẩn. |
 | Trạng thái lô | Chỉ xem | Đang thực hiện, Hoàn thành, Đã xuất xưởng | — | |
 | QR và URL | Chỉ xem | URL cố định suốt vòng đời lô | — | Sinh khi tạo lô |
 
@@ -43,6 +43,7 @@ Kiểm đúng một nguồn, đúng xưởng và trạng thái nguồn. Sinh mã
 | ERR-UC14-06 | Không sinh được QR |
 | ERR-UC14-07 | Không có quyền |
 | ERR-UC14-08 | Chưa có phân loại phù hợp cho lô đặt riêng |
+| ERR-UC14-09 | Sản phẩm chưa có phân loại. Báo ngay tại ô Đối tượng của lô, giữ dữ liệu đã nhập, không gửi; nếu API trả lỗi cũng hiện tại ô này |
 
 ## UC-15 — Ghi nhật ký sản xuất, ghi chú đính chính
 

@@ -123,6 +123,7 @@
 | `ERR-UC14-06` | 500 | Không sinh được QR | "Chưa sinh mã QR thành công. Vui lòng thử lại." | Toast |
 | `ERR-UC14-07` | 403 | Không có quyền | "Bạn không có quyền thực hiện thao tác này." | Trang lỗi |
 | `ERR-UC14-08` | 422 | Chưa có phân loại phù hợp cho lô đặt riêng | "Chưa có phân loại phù hợp để chọn. Vui lòng chọn phân loại gần nhất hoặc liên hệ BQL để thêm phân loại." | Inline |
+| `ERR-UC14-09` | 422 | Sản phẩm chưa có phân loại | "Sản phẩm chưa có phân loại. Vui lòng bổ sung phân loại cho sản phẩm trước khi tạo lô, hoặc liên hệ BQL nếu chưa có phân loại nào để chọn." | Inline |
 | `ERR-UC15-01` | 422 | Dữ liệu không hợp lệ | "Thông tin chưa hợp lệ. Vui lòng kiểm tra các trường báo lỗi." | Inline |
 | `ERR-UC15-02` | 422 | Thiếu ảnh | "Mỗi mốc cần ít nhất một ảnh minh chứng." | Inline |
 | `ERR-UC15-03` | 422 | Ảnh không hợp lệ | "Ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WebP, tối đa 10 MB, tối đa 10 ảnh." | Inline |

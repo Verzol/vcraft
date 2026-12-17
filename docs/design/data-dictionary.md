@@ -296,6 +296,15 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `list_on_product` | `listOnProduct` | `BOOLEAN` | NOT NULL, `true` | Điều khiển hiển thị trên trang SP (UC-11) | Owner |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm tạo lô | Owner |
 
+**DTO chủ xưởng (UC-14)** — [API mục 2.4](api.md#24-nhóm-03-traceability-uc-14--uc-17). Đây là dữ liệu trả về, không thêm cột vào `lots`.
+
+| DTO | Trường | Rules |
+|---|---|---|
+| Tóm tắt lô | `id`, `code`, `name`, `quantity`, `startDate`, `state`, `createdAt`, `categoryId`, `productId`, `orderId` | Ngày thuần dạng `YYYY-MM-DD`. Kèm `category: { id, name }` và một trong `product: { id, name }` hoặc `order: { id, code }`, nguồn còn lại là `null` |
+| Chi tiết lô | Tóm tắt và `description`, `everCompleted`, `reopenedAt`, `listOnProduct`, `qrToken`, `qrUrl`, `qrDataUrl`, `steps[]`, `corrections[]` | `qrUrl` là URL tuyệt đối từ token; `qrDataUrl` là ảnh PNG dạng data URL hoặc `null` khi lỗi mã hóa |
+| Nhật ký và đính chính | Mốc: `id`, `title`, `body`, `stepDate`, `isEdited`, `createdAt`, `images[]`. Đính chính: `id`, `stepId`, `body`, `createdAt` | Ảnh `LOT_STEP` theo `position` gồm `url`, `thumbnailUrl` (có thể `null`). Không trả khóa lưu trữ hay thông tin người tải |
+| `sources` | `products[]` gồm `id`, `name`, `visibility`, `category` (có thể `null`); `orders[]` chỉ có `id`, `code` | Chỉ nguồn của chính xưởng. Không lọc trạng thái sản phẩm. Chỉ đơn `CUSTOM` đang `IN_PRODUCTION`; không trả thông tin Buyer |
+
 #### Bảng `lot_steps` & `corrections`
 
 **`lot_steps`**

@@ -3,6 +3,7 @@
 import { ArrowRight, Check, Heart, Plus, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { requestForProduct } from '@/lib/rfq-links';
 import { useCallback, useEffect } from 'react';
 import { useStorefront } from '@/components/providers/storefront-provider';
 import { formatVnd, type StoreProduct } from '@/lib/catalog-data';
@@ -17,7 +18,14 @@ import { DrawerEmpty, SideDrawer } from './side-drawer';
  * Wishlist is outside MVP1 (BRD 02), so it is kept in this browser only.
  */
 export function WishlistDrawer() {
-  const { wishlistProducts, wishlistRows, wishlistOpen, setWishlistOpen, undoUnsave, clearRemoved } = useStorefront();
+  const {
+    wishlistProducts,
+    wishlistRows,
+    wishlistOpen,
+    setWishlistOpen,
+    undoUnsave,
+    clearRemoved,
+  } = useStorefront();
   const close = useCallback(() => setWishlistOpen(false), [setWishlistOpen]);
   const count = wishlistProducts.length;
   const removedRows = wishlistRows.filter((row) => row.removed);
@@ -28,7 +36,12 @@ export function WishlistDrawer() {
   }, [wishlistOpen, clearRemoved]);
 
   const undoRow = (product: StoreProduct) => (
-    <UndoRow key={product.id} verb="Đã bỏ" name={product.name} onUndo={() => undoUnsave(product.id)} />
+    <UndoRow
+      key={product.id}
+      verb="Đã bỏ"
+      name={product.name}
+      onUndo={() => undoUnsave(product.id)}
+    />
   );
 
   const footer =
@@ -44,7 +57,13 @@ export function WishlistDrawer() {
     ) : undefined;
 
   return (
-    <SideDrawer open={wishlistOpen} onClose={close} title="Yêu thích" count={`${count} sản phẩm`} footer={footer}>
+    <SideDrawer
+      open={wishlistOpen}
+      onClose={close}
+      title="Yêu thích"
+      count={`${count} sản phẩm`}
+      footer={footer}
+    >
       {count === 0 ? (
         <div className="flex h-full flex-col">
           {removedRows.length > 0 && (
@@ -73,7 +92,11 @@ export function WishlistDrawer() {
       ) : (
         <ul className="divide-y divide-[var(--border-subtle)]">
           {wishlistRows.map(({ product, removed }) =>
-            removed ? undoRow(product) : <WishlistRow key={product.id} product={product} onNavigate={close} />,
+            removed ? (
+              undoRow(product)
+            ) : (
+              <WishlistRow key={product.id} product={product} onNavigate={close} />
+            ),
           )}
         </ul>
       )}
@@ -82,7 +105,14 @@ export function WishlistDrawer() {
 }
 
 function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigate: () => void }) {
-  const { addToCart, toggleWishlist, quantityInCart, setWishlistOpen, setCartOpen, setQuickViewProduct } = useStorefront();
+  const {
+    addToCart,
+    toggleWishlist,
+    quantityInCart,
+    setWishlistOpen,
+    setCartOpen,
+    setQuickViewProduct,
+  } = useStorefront();
   const inCart = quantityInCart(product.id);
   const isCustom = product.kind !== 'READY';
   const soldOut = !isCustom && product.stock <= 0;
@@ -96,7 +126,7 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
   if (isCustom) {
     action = (
       <Link
-        href="/rfqs/new"
+        href={requestForProduct(product.id)}
         onClick={onNavigate}
         className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--brand-rattan-soft)] px-3.5 text-[13px] font-medium text-[var(--brand-rattan)] hover:bg-[var(--brand-rattan)] hover:text-white"
       >
@@ -105,7 +135,9 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
       </Link>
     );
   } else if (soldOut) {
-    action = <span className="text-[13px] font-medium text-[var(--status-danger-fg)]">Hết hàng</span>;
+    action = (
+      <span className="text-[13px] font-medium text-[var(--status-danger-fg)]">Hết hàng</span>
+    );
   } else if (inCart > 0) {
     // Already in the cart: one click takes the buyer there instead of adding blindly again.
     action = (
@@ -145,7 +177,13 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
         aria-label={`Xem nhanh ${product.name}`}
         className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[var(--radius-sm)] bg-[var(--bg-subtle)]"
       >
-        <Image src={product.image} alt="" fill sizes="72px" className={soldOut ? 'object-cover opacity-60 grayscale' : 'object-cover'} />
+        <Image
+          src={product.image}
+          alt=""
+          fill
+          sizes="72px"
+          className={soldOut ? 'object-cover opacity-60 grayscale' : 'object-cover'}
+        />
       </button>
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
@@ -170,7 +208,13 @@ function WishlistRow({ product, onNavigate }: { product: StoreProduct; onNavigat
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
           <span className="price-tabular text-[14.5px] font-semibold">
-            {isCustom ? <span className="text-[13px] font-normal text-[var(--text-secondary)]">Báo giá theo yêu cầu</span> : formatVnd(product.price)}
+            {isCustom ? (
+              <span className="text-[13px] font-normal text-[var(--text-secondary)]">
+                Báo giá theo yêu cầu
+              </span>
+            ) : (
+              formatVnd(product.price)
+            )}
           </span>
           {action}
         </div>

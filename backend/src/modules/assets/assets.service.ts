@@ -1,5 +1,5 @@
 import { HttpStatus, Inject, Injectable, Logger } from '@nestjs/common';
-import { Asset } from '@prisma/client';
+import { Asset, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { Readable } from 'stream';
@@ -52,6 +52,32 @@ export class AssetsService {
     dto: UploadAssetDto,
     uploader: AuthenticatedUser,
   ): Promise<AssetView> {
+    // UC-18: only the locked draft operation may attach samples. Accepting a raw
+    // owner ID here would let an uploader alter another buyer's submitted RFQ.
+    if (dto.ownerKind === 'RFQ') {
+      if (uploader.accountType !== 'BUYER' && uploader.accountType !== 'ARTISAN') {
+        throw new BusinessException(
+          'ERR-UC18-07',
+          'Bạn không có quyền thực hiện thao tác này.',
+          HttpStatus.FORBIDDEN,
+        );
+      }
+      if (
+        dto.ownerId ||
+        dto.purpose !== 'SAMPLE' ||
+        !file ||
+        file.size <= 0 ||
+        file.size > MAX_ASSET_BYTES ||
+        !IMAGE_MIMES.has(file.mimetype) ||
+        !contentMatchesMime(file.buffer, file.mimetype)
+      ) {
+        throw new BusinessException(
+          'ERR-UC18-02',
+          'Ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WebP, tối đa 10 MB, tối đa 5 ảnh.',
+          HttpStatus.UNPROCESSABLE_ENTITY,
+        );
+      }
+    }
     // UC-01 Alt-04: seller application proofs and workshop photos accept JPG/PNG/WebP only.
     if (
       dto.ownerKind === 'APPLICATION' &&
@@ -156,6 +182,7 @@ export class AssetsService {
   async copyToOwner(
     asset: Asset,
     target: { ownerKind: string; ownerId: string; purpose: string; position: number },
+    tx: Prisma.TransactionClient = this.prisma,
   ): Promise<Asset> {
     const from = visibilityOf(asset.ownerKind);
     const to = visibilityOf(target.ownerKind);
@@ -177,7 +204,7 @@ export class AssetsService {
         visibility: to,
       });
     }
-    return this.prisma.asset.create({
+    return tx.asset.create({
       data: {
         objectKey,
         thumbnailKey,

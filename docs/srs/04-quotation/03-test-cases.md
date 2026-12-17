@@ -3,15 +3,15 @@ title: "04 — Đặt hàng riêng — Ca nghiệm thu"
 code: SRS-04
 type: srs
 status: official
-version: 0.4.0
-date: 2026-11-18
+version: 0.4.1
+date: 2026-12-17
 ---
 
 # 04 — Đặt hàng riêng — Ca nghiệm thu
 
-[BRD 0.2.0](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
+[BRD 0.3.0](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
 
-Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc API tương ứng khi có ứng dụng.
+Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc [API](../../design/api.md#25-nhóm-04-quotation-uc-18--uc-24) tương ứng. Các ca cần danh mục địa chỉ ba cấp hoặc tích hợp thanh toán cọc vẫn phải nghiệm thu sau khi giải quyết [Dependencies](01-architecture.md#dependencies). Không dùng luồng nhận tại xưởng, cọc 0% để kết luận các ca này đã đạt.
 
 ## UC-18 — Tạo, lưu nháp, xóa nháp và gửi yêu cầu báo giá
 
@@ -47,6 +47,8 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-18.28 | UC-18-AC-28 · Alt-12, BR-9, BR-11 | Yêu cầu gửi chung có hạn ngày 2026-11-25 | Xưởng gửi báo giá lúc 23:50 ngày 25, rồi lúc 00:05 ngày 26 | Lần đầu thành công; lần sau bị ERR-UC19-02 |
 | TC-18.29 | UC-18-AC-29 · Alt-12 | Yêu cầu gửi riêng chưa có báo giá; yêu cầu gửi chung chưa có báo giá; yêu cầu có hai báo giá đều đã hết hiệu lực | Đến hết ngày hạn | Lý do Hết hạn lần lượt là "Quá hạn phản hồi", "Hết hạn nhận báo giá", "Mọi báo giá đã hết hiệu lực" |
 | TC-18.30 | UC-18-AC-30 · BR-14 | Mọi thời hạn trong nhóm | Xem mô tả hạn trong form, thông báo | Buyer chỉ chọn ngày hạn; xưởng chọn hiệu lực; các hạn 3 ngày và 7 ngày do hệ thống đặt |
+| TC-18.31 | UC-18-AC-10 · Alt-08, BR-4 | Không có xưởng đúng phân loại, có xưởng khác đủ điều kiện | Gửi khi chưa xác nhận mở rộng, sau đó xác nhận rồi gửi lại | Lần đầu không tạo lời mời; lần sau chỉ gửi tới các xưởng đủ điều kiện, không gồm xưởng của Buyer |
+| TC-18.32 | UC-18-AC-06, 11 · Alt-05, Alt-09 | Xưởng nhận cuối cùng vừa tạm ngừng khi gửi chung | Gửi RFQ rồi mở lại nháp theo `details.draftId` | `409 ERR-UC18-05`; còn dữ liệu nháp, không có lời mời hoặc thông báo gửi yêu cầu |
 
 ## UC-19 — Tiếp nhận yêu cầu, gửi báo giá hoặc không nhận
 
@@ -74,6 +76,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-19.20 | UC-19-AC-20 · Alt-06, BR-13 | Xưởng đã Không nhận, hoặc đã báo giá | Mở yêu cầu; hoặc gửi request cũ | Giao diện ẩn Gửi báo giá, Không nhận (xưởng đã báo giá còn Cập nhật báo giá nếu còn hạn); request cũ bị ERR-UC19-04 |
 | TC-19.21 | UC-19-AC-21 · Alt-11, BR-11 | Yêu cầu cập nhật giá quá 3 ngày | Xưởng cập nhật giá | Hiển thị ERR-UC19-06; báo giá giữ Hết hiệu lực |
 | TC-19.22 | UC-19-AC-22 · Alt-10, BR-11 | Yêu cầu cập nhật giá còn hạn | Xưởng chọn Từ chối cập nhật | Báo giá giữ Hết hiệu lực; yêu cầu giữ trạng thái; Buyer nhận NT-UC19-05 |
+| TC-19.23 | UC-19-AC-01, 05 · BR-4, G-07 | Mỗi lần thử dùng một RFQ chưa có báo giá | Xưởng chọn cọc 30% rồi thử hạn cọc 0, 15, 1, 14 và mặc định; thử lại với cọc 0% | 0 và 15 ngày bị ERR-UC19-01; 1 và 14 hợp lệ, mặc định 3 ngày; cọc 0% không lưu hạn |
 
 ## UC-20 — So sánh và chấp nhận báo giá
 
@@ -99,6 +102,8 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-20.18 | UC-20-AC-18 · Alt-11, BR-2 | Người dùng khác, xưởng hoặc Admin | Chấp nhận hoặc Yêu cầu cập nhật giá | Hiển thị ERR-UC20-05; dữ liệu không đổi |
 | TC-20.19 | UC-20-AC-19 · BR-5 | Yêu cầu đã chấp nhận một báo giá | Buyer tìm cách chọn thêm xưởng khác hoặc chia đơn | Không có thao tác này |
 | TC-20.20 | UC-20-AC-20 · BR-6 | Đơn đã tạo; xưởng sửa báo giá hoặc sản phẩm mẫu bị đổi sau đó | Mở chi tiết đơn | Đơn vẫn hiện yêu cầu và báo giá lúc chấp nhận |
+| TC-20.21 | UC-20-AC-05, 12 · BR-4 | Báo giá cọc 0% đã chấp nhận | Gửi lại cùng khóa và dữ liệu; dùng lại khóa nhưng đổi phiên bản | Trả cùng `orderId`, không thêm đơn, dòng đơn hay thông báo; đổi phiên bản trả `409 ERR-SYS-03` |
+| TC-20.22 | UC-20-AC-11 · Alt-06, BR-8 | Đơn cọc 30%, xưởng chọn hạn 5 ngày | Thử lại trong hạn, sau hạn, sau khi đã cọc hoặc hủy | Hạn giữ nguyên bằng lúc tạo đơn cộng 5 ngày; ba trường hợp không đủ điều kiện trả `409 ERR-UC20-07`, không tạo giao dịch mới |
 
 ## UC-21 — Xem yêu cầu, báo giá và đơn đặt riêng
 
@@ -116,6 +121,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-21.10 | UC-21-AC-10 · BR-6 | Sản phẩm mẫu bị Ẩn, xưởng Tạm ngừng | Mở yêu cầu và đơn | Nội dung không đổi |
 | TC-21.11 | UC-21-AC-11 · Main Flow, BR-3 | Yêu cầu đã hết hạn nhận báo giá còn báo giá hiệu lực; yêu cầu Hết hạn có Yêu cầu cập nhật giá đang chờ | Buyer mở danh sách | Yêu cầu thứ nhất nằm tab Đang xử lý với nhãn "Chờ Buyer lựa chọn"; yêu cầu thứ hai nằm tab Hết hạn với nhãn "Đang chờ cập nhật giá" |
 | TC-21.12 | UC-21-AC-12 · Main Flow, BR-3 | Yêu cầu đã Hết hạn, Buyer vừa Yêu cầu cập nhật giá cho báo giá của xưởng A | Xưởng A mở Yêu cầu nhận | Yêu cầu nằm ở tab Đã báo giá với nhãn "Cần cập nhật giá"; hết hạn trả lời hoặc đã trả lời thì nhãn mất |
+| TC-21.13 | UC-21-AC-05, 07 · BR-1, BR-2 | Buyer chốt xưởng A, B đã báo giá, C không được mời | B mở từ thông báo theo ID RFQ; C dùng cùng đường dẫn | B chỉ thấy báo giá của B, không có ID đơn, thông tin xưởng A hay liên hệ Buyer; C nhận `404 ERR-UC21-01` |
 
 ## UC-22 — Cập nhật và theo dõi đơn đặt riêng
 
@@ -135,6 +141,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-22.12 | UC-22-AC-12 · Alt-07, BR-1 | Xưởng khác, Buyer khác hoặc Admin | Thao tác trên đơn | Hiển thị ERR-UC22-04 |
 | TC-22.13 | UC-22-AC-13 · Alt-08, BR-7 | Xưởng chuyển Tạm ngừng khi đơn Đang sản xuất | Xưởng cập nhật đơn | Cập nhật được bình thường |
 | TC-22.14 | UC-22-AC-14 · BR-8 | Mỗi lần đơn đổi trạng thái | Xem lịch sử đơn | Ghi người thực hiện và thời điểm |
+| TC-22.15 | UC-22-AC-05, 10 · Alt-05, BR-4 | Đơn nhận tại xưởng cọc 0%, đang sản xuất | Chuyển Đã giao, bỏ trống lựa chọn thu tiền rồi chọn Chưa thu; Buyer xác nhận đã nhận, xưởng xác nhận đã thu sau | Thiếu lựa chọn bị từ chối; chọn Chưa thu thì vẫn `UNPAID` cả khi Hoàn tất; chỉ xác nhận thu mới chuyển `PAID` |
 
 ## UC-23 — Hủy yêu cầu báo giá trước khi chấp nhận
 
@@ -148,6 +155,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-23.6 | UC-23-AC-06 · Alt-03 | Người dùng khác hoặc Admin | Hủy yêu cầu | Hiển thị ERR-UC23-03 |
 | TC-23.7 | UC-23-AC-07 · Alt-04 | Hộp xác nhận hủy | Buyer chọn Không hủy | Yêu cầu giữ nguyên |
 | TC-23.8 | UC-23-AC-08 · BR-3 | Yêu cầu Đã hủy | Buyer tìm cách mở lại | Không có thao tác mở lại; có nút Tạo yêu cầu mới từ yêu cầu này |
+| TC-23.9 | UC-23-AC-01, 02 · Main Flow, BR-4 | RFQ Đang nhận báo giá, A có yêu cầu cập nhật giá đang chờ, B chưa phản hồi | Buyer hủy kèm lý do; A và B đọc lại lời mời | Không còn yêu cầu cập nhật đang chờ; A nhận NT-UC23-01 và thấy lý do, B không nhận thông báo và không thấy lý do kể cả trong lịch sử |
 
 ## UC-24 — Xem nhật ký sản xuất của đơn đặt riêng
 

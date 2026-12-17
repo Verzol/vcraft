@@ -105,3 +105,10 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-17.13 | UC-17-AC-13 · BR-6 | Ghi chú đính chính đã đăng | Mở link | Ghi chú có ngày giờ; mốc cũ không đổi |
 | TC-17.14 | UC-17-AC-14 · BR-7 | Điện thoại màn hình hẹp | Mở link | Bố cục vừa màn hình, ảnh tải từng phần |
 | TC-17.15 | UC-17-AC-15 · BR-8 | Đổi tên sản phẩm hoặc tên lô | Mở lại URL cũ | URL vẫn mở đúng lô |
+
+### Check — API và mã QR
+
+| TC       | AC và quy tắc                 | Chuẩn bị                                                 | Thao tác                        | Kết quả mong đợi                                                                          |
+| -------- | ----------------------------- | -------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| TC-17.16 | UC-17 BR-2, BR-8 · UC-09 BR-2 | Xưởng đã mở; sản phẩm Nháp hoặc không liệt kê lô ở UC-11 | Giải mã PNG của UC-14 và mở URL | Đúng lô, có link gian hàng; chỉ có link sản phẩm nếu sản phẩm Hiển thị                    |
+| TC-17.17 | UC-17-AC-09 · BR-3            | Lô đặt riêng có dữ liệu Buyer, giá và ảnh mốc            | Kiểm tra toàn bộ JSON công khai | Chỉ có trường trong DTO UC-17, không ID nội bộ, tên tệp, đơn, giá, Buyer hay sản phẩm mẫu |

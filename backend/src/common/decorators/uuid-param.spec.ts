@@ -34,6 +34,10 @@ describe('UUID route parameters', () => {
     url = await app.getUrl();
   });
 
+  beforeEach(() => {
+    detail.mockReset();
+  });
+
   afterAll(async () => {
     await app.close();
   });
@@ -58,6 +62,20 @@ describe('UUID route parameters', () => {
     });
   });
 
+  it.each(['d42dcbf0-6a0e-4936-a20b-1e1a56a7806g', 'd42dcbf06a0e4936a20b1e1a56a7806e'])(
+    'rejects malformed application ID %s before calling the service',
+    async (id) => {
+      detail.mockClear();
+      const response = await fetch(`${url}/admin/applications/${id}`);
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({
+        code: 'ERR-SYS-07',
+        details: { errors: [expect.stringMatching(/^id /)] },
+      });
+      expect(detail).not.toHaveBeenCalled();
+    },
+  );
+
   it('passes a valid UUID unchanged to the service and preserves its 404', async () => {
     const id = 'd42dcbf0-6a0e-4936-a20b-1e1a56a7806e';
     detail.mockRejectedValueOnce(new NotFoundException());
@@ -65,6 +83,19 @@ describe('UUID route parameters', () => {
     expect(detail).toHaveBeenCalledWith(id);
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ code: 'ERR-SYS-06' });
+  });
+
+  it('returns application details for a valid UUID v4', async () => {
+    const id = 'd42dcbf0-6a0e-4936-a20b-1e1a56a7806e';
+    const application = { id };
+    detail.mockResolvedValueOnce(application);
+
+    const response = await fetch(`${url}/admin/applications/${id}`);
+
+    expect(detail).toHaveBeenCalledTimes(1);
+    expect(detail).toHaveBeenCalledWith(id);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(application);
   });
 
   it('preserves the explicit 404 for malformed cart product IDs', async () => {

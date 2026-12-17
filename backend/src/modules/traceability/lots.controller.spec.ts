@@ -4,12 +4,19 @@ import { REQUIRE_SELLER_KEY } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { AuthError } from '../../common/exceptions/error-codes';
 import { GlobalHttpExceptionFilter } from '../../common/filters/http-exception.filter';
-import { CreateLotDto, ListLotsQueryDto, LotStateDto, UpdateLotDto } from './dto/lot.dto';
+import {
+  CreateLotDto,
+  ListLotsQueryDto,
+  LotQrQueryDto,
+  LotStateDto,
+  UpdateLotDto,
+} from './dto/lot.dto';
+import { qrDenied } from './lot-qr';
 import { LotAccessFilter, LotsController } from './lots.controller';
 
-describe('UC-14 request boundary', () => {
+describe('UC-14 and UC-16 request boundary', () => {
   const pipe = new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true });
-  it.each(['detail', 'update', 'transition'])(
+  it.each(['detail', 'update', 'transition', 'qr'])(
     '%s validates the lot ID before dispatch',
     async (method) => {
       const args: Record<
@@ -45,6 +52,26 @@ describe('UC-14 request boundary', () => {
         new BusinessException(AuthError.SESSION_EXPIRED, '', HttpStatus.UNAUTHORIZED),
       ),
     ).toMatchObject({ status: 401, body: { code: AuthError.SESSION_EXPIRED } });
+  });
+  it('maps seller denials to UC-16 without turning session expiry into a 403', () => {
+    const filter = new LotAccessFilter(qrDenied);
+    for (const code of [AuthError.NOT_A_SELLER, AuthError.APPLICATION_NOT_APPROVED]) {
+      expect(
+        filter.toErrorResponse(new BusinessException(code, '', HttpStatus.FORBIDDEN)),
+      ).toMatchObject({ status: 403, body: { code: 'ERR-UC16-04' } });
+    }
+    expect(
+      filter.toErrorResponse(
+        new BusinessException(AuthError.SESSION_EXPIRED, '', HttpStatus.UNAUTHORIZED),
+      ),
+    ).toMatchObject({ status: 401, body: { code: AuthError.SESSION_EXPIRED } });
+  });
+  it('rejects unknown QR actions and does not accept client-supplied shop or token', async () => {
+    for (const query of [{ action: 'other' }, { shopId: 'external' }, { qrToken: 'override' }]) {
+      await expect(
+        pipe.transform(query, { type: 'query', metatype: LotQrQueryDto }),
+      ).rejects.toThrow();
+    }
   });
   it.each([
     'shopId',

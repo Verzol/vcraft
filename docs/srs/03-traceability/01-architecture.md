@@ -37,11 +37,15 @@ Khóa lô trước khi sửa/xóa mốc. Đang thực hiện cho sửa, Hoàn th
 
 ## UC-16 — Xem, tải, in QR
 
-`GET /seller/lots/{id}/qr`
+[API mục 2.4](../../design/api.md#uc-16--rules) · [Quy tắc và ca nghiệm thu](../../brd/03-traceability/usecase.md#uc-16--xem-tải-in-qr)
 
-Mã hóa URL công khai theo token đã lưu. Chỉ tải PNG hoặc in khi lô Hoàn thành hoặc Đã xuất xưởng. Tải hoặc in lại cùng URL, kiểm quyền chủ xưởng khi quản lý tem.
+| Step | Action | Check |
+|---|---|---|
+| 1 | Xem bằng `GET /seller/lots/{id}/qr` hoặc dùng ảnh có sẵn trong chi tiết lô UC-14 | Dùng chung bộ mã hóa PNG và URL theo token đã lưu. Hiện cảnh báo nếu gian hàng `PREPARING` |
+| 2 | Khi tải/in, gọi lại API mã QR với `action=download` hoặc `action=print&count=…` | Kiểm quyền và trạng thái hiện tại trên mỗi lần gọi, kể cả sau khi mở lại lô. Chỉ `COMPLETED` và `SHIPPED` cho phép tải/in |
+| 3 | Lưu PNG hoặc tạo bản in bằng CSS với số tem đã kiểm tra | Chỉ in mã QR, tên sản phẩm hoặc mã đơn, mã lô và tên xưởng. Không lưu bộ đếm hay đổi token khi in lại |
 
-**Dữ liệu liên quan** `lots`.
+**Dữ liệu liên quan** `lots`, `products`, `orders`, `shops`.
 
 ## UC-17 — Xem nguồn gốc qua QR
 

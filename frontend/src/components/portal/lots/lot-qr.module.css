@@ -1,0 +1,41 @@
+.sheet {
+  display: none;
+}
+
+@media print {
+  /* Only isolate the document for an explicit label print, never for another page. */
+  :global(body):has(> .sheet) > :not(.sheet) {
+    display: none !important;
+  }
+
+  :global(body):has(> .sheet) {
+    background: white;
+    overflow: visible !important;
+  }
+
+  .sheet {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56mm, 1fr));
+    gap: 2mm;
+    background: white;
+    color: black;
+    font: 10pt/1.25 var(--font-body);
+  }
+
+  .label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1mm;
+    break-inside: avoid;
+    padding: 3mm;
+    border: 0.2mm dashed var(--border-strong);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .label img {
+    width: 32mm;
+    height: 32mm;
+  }
+}

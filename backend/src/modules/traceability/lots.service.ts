@@ -167,31 +167,44 @@ export class LotsService {
   }
 
   async detail(shopId: string, id: string) {
-    const lot = await this.prisma.lot.findFirst({ where: { id, shopId }, select: detail });
-    if (!lot) throw denied();
-    const images = lot.steps.length
-      ? await this.prisma.asset.findMany({
-          where: { ownerKind: 'LOT_STEP', ownerId: { in: lot.steps.map((step) => step.id) } },
-          select: { ownerId: true, objectKey: true, thumbnailKey: true },
-          orderBy: [{ position: 'asc' }, { id: 'asc' }],
-        })
-      : [];
+    // Keep the ordered steps and their gallery rows in the same snapshot.
+    const { lot, images } = await this.prisma.$transaction(
+      async (tx) => {
+        const lot = await tx.lot.findFirst({ where: { id, shopId }, select: detail });
+        if (!lot) throw denied();
+        const images = lot.steps.length
+          ? await tx.asset.findMany({
+              where: { ownerKind: 'LOT_STEP', ownerId: { in: lot.steps.map((step) => step.id) } },
+              select: { id: true, ownerId: true, objectKey: true, thumbnailKey: true },
+              orderBy: [{ position: 'asc' }, { id: 'asc' }],
+            })
+          : [];
+        return { lot, images };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
     return this.withQr(lot, images);
   }
 
   private async withQr(
     lot: LotDetail,
-    images: { ownerId: string | null; objectKey: string; thumbnailKey: string | null }[],
+    images: {
+      id: string;
+      ownerId: string | null;
+      objectKey: string;
+      thumbnailKey: string | null;
+    }[],
   ) {
     const base = this.config
       .get<string>('PUBLIC_WEB_URL', 'http://localhost:3000')
       .replace(/\/+$/, '');
     const qrUrl = `${base}/trace/${lot.qrToken}`;
-    const byStep = new Map<string, { url: string; thumbnailUrl: string | null }[]>();
+    const byStep = new Map<string, { id: string; url: string; thumbnailUrl: string | null }[]>();
     for (const image of images) {
       if (!image.ownerId) continue;
       const urls = byStep.get(image.ownerId) ?? [];
       urls.push({
+        id: image.id,
         url: this.storage.getPublicUrl(image.objectKey),
         thumbnailUrl: image.thumbnailKey ? this.storage.getPublicUrl(image.thumbnailKey) : null,
       });

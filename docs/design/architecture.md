@@ -66,6 +66,7 @@ flowchart LR
 4. **Transactional Outbox (`events` → `notifications`):** Ghi sự kiện trong cùng giao dịch nghiệp vụ với `operation_key` duy nhất; worker đọc và tạo thông báo độc lập, không ảnh hưởng giao dịch nguồn.
 5. **Adapter / Strategy cho dịch vụ ngoài (`IPaymentGateway`, `IGeocodingService`, `IStorageService`):** Tách lớp giao tiếp ZaloPay/VNPay, Nominatim/Goong và GCS/MinIO qua NestJS DI để dễ mock và thay thế. Spec API của nhà cung cấp lưu ở [vendor/](vendor/README.md).
 6. **Explicit State Machine:** Kiểm soát chuyển trạng thái hợp lệ cho Đơn mua (8 trạng thái), Đơn đặt riêng (6 trạng thái), RFQ (6 trạng thái), Lô sản xuất (3 trạng thái) và Gian hàng (3 trạng thái).
+7. **Mã QR lô sản xuất (UC-14):** Backend dùng `qrcode` để mã hóa URL cố định của lô thành ảnh PNG sau khi giao dịch tạo lô đã hoàn tất. Nếu mã hóa lỗi, [GET chi tiết lô](api.md#uc-14--rules) sinh lại ảnh từ cùng token, không tạo lô mới.
 
 ### 3.1. Transactional Outbox (UC-29)
 

@@ -112,6 +112,22 @@
 | `GET` | `/seller/lots/{id}/qr` | Artisan | Xem QR và tải PNG / dữ liệu in tem 1–1000 tem (chặn tải/in nếu chưa `COMPLETED`) | UC-16 |
 | `GET` | `/trace/{qrToken}` | Public | Trang truy xuất nguồn gốc công khai (DTO riêng chống lộ Buyer/đơn DR) | UC-17 |
 
+#### UC-14 — Rules
+
+Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId` từ client. Chi tiết trường và giới hạn theo [từ điển dữ liệu](data-dictionary.md#bảng-lots); điều kiện và lỗi theo [UC-14](../brd/03-traceability/usecase.md#uc-14--quản-lý-lô-sản-xuất-tự-sinh-qr).
+
+| Action | Request | Response |
+|---|---|---|
+| Danh sách | `page` từ 1, `limit` 1–50 (mặc định 20), `state?` (LotState), `source?` (`PRODUCT` hoặc `CUSTOM_ORDER`), `productId?` hoặc `orderId?` (UUID, không kết hợp hai nguồn) | Phân trang theo mục 1, `createdAt DESC, id DESC`. Với `includeSources=true`, thêm `sources` để chọn nguồn khi tạo lô |
+| Tạo lô | `name`, `quantity`, `startDate`, `description?` và đúng một trong hai: `productId` hoặc `orderId` kèm `categoryId` | `201`, cùng DTO với chi tiết lô. Không nhận mã, token hoặc trạng thái do client đặt |
+| Chi tiết | `id` của lô | `200`, thông tin lô, nhật ký, đính chính và QR xem trước |
+| Sửa lô | Ít nhất một trong `name`, `quantity`, `startDate`, `description`, `categoryId` (đơn đặt riêng), `listOnProduct` (sản phẩm). Chỉ khi `IN_PROGRESS` | `200`, bản tóm tắt kèm `description` và `listOnProduct`; không đổi nguồn hoặc QR |
+| Chuyển trạng thái | `{ state }` là trạng thái đích, theo sơ đồ ở bảng trên | `200`, `{ id, state, everCompleted, reopenedAt }` |
+
+- `ERR-UC14-01` (422): `details.errors` là danh sách tên trường sai. Phân loại lô đặt riêng lấy từ `GET /categories`; chỉ kiểm trạng thái hiển thị khi chọn mới hoặc đổi phân loại.
+- `ERR-UC14-06` (500): lưu lô thành công nhưng chưa mã hóa được QR. `details.lot` chứa chi tiết lô, `qrUrl` không đổi và `qrDataUrl: null`. Sinh lại bằng `GET /seller/lots/{id}`, **không** gửi lại `POST`. Tải và in tem thuộc UC-16.
+- `ERR-UC14-09` (422): `POST /seller/lots` không tạo lô khi sản phẩm chưa có phân loại. Với `sources.products[].category` bằng `null`, form báo lỗi ngay và không gửi. Phân loại đã bị Ẩn vẫn được kế thừa.
+
 ### 2.5 Nhóm `04-quotation` (UC-18 → UC-24)
 
 | Method | Path | Vai trò | Mô tả | UC |

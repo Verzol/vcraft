@@ -86,6 +86,23 @@ export class UpdateLotDto extends PartialType(LotFieldsDto) {
   listOnProduct?: boolean;
 }
 
+export class LotQrQueryDto {
+  @ApiPropertyOptional({ enum: ['view', 'download', 'print'], default: 'view' })
+  @ValidateIf((_, v) => v !== undefined)
+  @IsIn(['view', 'download', 'print'])
+  action?: 'view' | 'download' | 'print';
+
+  // Preserve the raw query value to distinguish duplicates, decimals and empty input.
+  @ApiPropertyOptional({
+    type: 'integer',
+    minimum: 1,
+    maximum: 1000,
+    description: 'Required only for printing.',
+  })
+  @Allow()
+  count?: unknown;
+}
+
 export class LotStateDto {
   @ApiProperty({ enum: LotState })
   @IsEnum(LotState)

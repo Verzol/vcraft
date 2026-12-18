@@ -43,6 +43,8 @@ export type LotDetail = Lot & {
   reopenedAt: string | null;
   qrUrl: string;
   qrDataUrl: string | null;
+  canExport: boolean;
+  shopStatus: 'PREPARING' | 'ACTIVE' | 'PAUSED';
   steps: {
     id: string;
     title: string;
@@ -107,7 +109,9 @@ export function LotsError({
       <EmptyState
         title={
           error.status === 403
-            ? 'Bạn không có quyền thực hiện thao tác này.'
+            ? detail
+              ? 'Bạn không có quyền xem lô này.'
+              : 'Bạn không có quyền thực hiện thao tác này.'
             : 'Không tìm thấy lô sản xuất'
         }
         description="Kiểm tra lại tài khoản và đường dẫn của bạn."

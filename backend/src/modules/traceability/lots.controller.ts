@@ -3,6 +3,7 @@ import {
   Catch,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -22,7 +23,14 @@ import {
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { AuthError } from '../../common/exceptions/error-codes';
 import { GlobalHttpExceptionFilter } from '../../common/filters/http-exception.filter';
-import { CreateLotDto, ListLotsQueryDto, LotStateDto, UpdateLotDto } from './dto/lot.dto';
+import {
+  CreateLotDto,
+  ListLotsQueryDto,
+  LotQrQueryDto,
+  LotStateDto,
+  UpdateLotDto,
+} from './dto/lot.dto';
+import { qrDenied } from './lot-qr';
 import { denied } from './lot-rules';
 import { LotsService } from './lots.service';
 
@@ -32,25 +40,29 @@ const lotIdPipe = new ParseUUIDPipe({
 
 @Catch(BusinessException)
 export class LotAccessFilter extends GlobalHttpExceptionFilter {
+  constructor(private readonly forbidden = denied) {
+    super();
+  }
+
   override toErrorResponse(error: unknown) {
     if (
       error instanceof BusinessException &&
       (error.code === AuthError.NOT_A_SELLER || error.code === AuthError.APPLICATION_NOT_APPROVED)
     )
-      return super.toErrorResponse(denied());
+      return super.toErrorResponse(this.forbidden());
     return super.toErrorResponse(error);
   }
 }
 
-function shop(user: AuthenticatedUser) {
-  if (!user.shopId) throw denied();
+function shop(user: AuthenticatedUser, forbidden = denied) {
+  if (!user.shopId) throw forbidden();
   return user.shopId;
 }
 
 @ApiTags('Lots')
 @ApiCookieAuth()
 @RequireSeller()
-@UseFilters(LotAccessFilter)
+@UseFilters(new LotAccessFilter())
 @Controller('seller/lots')
 export class LotsController {
   constructor(private readonly lots: LotsService) {}
@@ -65,6 +77,18 @@ export class LotsController {
   @ApiOperation({ summary: 'Thông tin, mã QR và nhật ký của lô (UC-14)' })
   detail(@CurrentUser() user: AuthenticatedUser, @Param('id', lotIdPipe) id: string) {
     return this.lots.detail(shop(user), id);
+  }
+
+  @Get(':id/qr')
+  @Header('Cache-Control', 'private, no-store')
+  @UseFilters(new LotAccessFilter(qrDenied))
+  @ApiOperation({ summary: 'Xem, tải hoặc in mã QR của lô (UC-16)' })
+  qr(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', lotIdPipe) id: string,
+    @Query() query: LotQrQueryDto,
+  ) {
+    return this.lots.qr(shop(user, qrDenied), id, query);
   }
 
   @Post()

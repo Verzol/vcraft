@@ -4,7 +4,6 @@ import { ArrowLeft, BookOpen, Check, LockKeyhole, Pencil, RotateCcw, Truck } fro
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog';
@@ -13,6 +12,7 @@ import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { LoadingState } from '@/components/layout/loading-state';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { LotForm } from './lot-form';
+import { LotQr } from './lot-qr';
 import {
   dateText,
   errorText,
@@ -159,34 +159,6 @@ function Summary({ lot }: { lot: LotDetail }) {
   );
 }
 
-function LotQr({ lot, busy, retry }: { lot: LotDetail; busy: boolean; retry: () => void }) {
-  return (
-    <aside className={panel + ' min-w-0 space-y-3 p-5'}>
-      <h2 className={heading}>Mã QR của lô</h2>
-      {lot.qrDataUrl ? (
-        <Image
-          src={lot.qrDataUrl}
-          unoptimized
-          alt={'Mã QR của lô ' + lot.code}
-          width={320}
-          height={320}
-          className="mx-auto w-full max-w-64 rounded-[var(--radius-sm)]"
-        />
-      ) : (
-        <Alert tone="warning" title="Chưa sinh mã QR thành công. Vui lòng thử lại.">
-          <Button type="button" variant="secondary" loading={busy} onClick={retry}>
-            Sinh lại QR
-          </Button>
-        </Alert>
-      )}
-      <p className={subtext}>Mọi sản phẩm trong lô dùng chung mã QR và đường dẫn cố định này.</p>
-      <p className="select-all rounded-[var(--radius-sm)] bg-[var(--surface-muted)] p-3 text-sm [overflow-wrap:anywhere]">
-        {lot.qrUrl}
-      </p>
-    </aside>
-  );
-}
-
 export function LotPage({ id }: { id: string }) {
   const { toast } = useToastStack();
   const [lot, setLot] = useState<LotDetail>();
@@ -317,7 +289,7 @@ export function LotPage({ id }: { id: string }) {
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(270px,320px)]">
         <Summary lot={lot} />
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <LotQr lot={lot} busy={busy} retry={reload} />
+          <LotQr key={lot.state} lot={lot} busy={busy} reload={reload} onDenied={setError} />
         </div>
         <Journal lot={lot} />
       </div>

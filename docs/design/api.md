@@ -37,7 +37,7 @@
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
 | `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03` | Dùng chung |
-| `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 27, 28 |
+| `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, ảnh mẫu RFQ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 18, 19, 21, 27, 28 |
 
 ### 2.2 Nhóm `01-account` (UC-01 → UC-05)
 
@@ -132,7 +132,7 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/rfqs/eligible-shops` | Buyer | Danh sách xưởng đủ điều kiện nhận RFQ theo phân loại (loại xưởng của chính Buyer) | UC-18 |
+| `GET` | `/rfqs/eligible-shops` | Buyer | Xem trước xưởng nhận theo sản phẩm, gian hàng hoặc phân loại; loại xưởng của Buyer | UC-18 |
 | `POST` | `/rfqs` | Buyer | Tạo nháp hoặc gửi RFQ | UC-18 |
 | `PATCH` | `/rfqs/{id}` | Buyer | Sửa bản nháp RFQ hoặc gửi bản nháp | UC-18 |
 | `DELETE` | `/rfqs/{id}` | Buyer | Xóa bản nháp RFQ | UC-18 |
@@ -141,7 +141,7 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 | `POST` | `/rfqs/{id}/cancel` | Buyer | Hủy RFQ trước khi chấp nhận (khóa `rfqs`, đóng báo giá) | UC-23 |
 | `GET` | `/rfqs` | Buyer | Danh sách RFQ của Buyer | UC-21 |
 | `GET` | `/rfqs/{id}` | Buyer | Chi tiết RFQ, bảng so sánh báo giá và lịch sử `rfq_events` | UC-20, 21 |
-| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá (`quoteId`, `revision`, `Idempotency-Key`) → tạo đơn DR + chụp `deposit_due_at` + link ZaloPay | UC-20 |
+| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá, tạo đơn DR; chỉ có hạn và link thanh toán khi cọc > 0% (xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies)) | UC-20 |
 | `POST` | `/quotes/{id}/request-update` | Buyer | Gửi Yêu cầu cập nhật giá cho báo giá hết hiệu lực (hạn 3 ngày) | UC-20 |
 | `GET` | `/seller/invitations` | Artisan | Danh sách lời mời RFQ của xưởng | UC-21 |
 | `GET` | `/seller/invitations/{id}` | Artisan | Chi tiết lời mời (che PII Buyer trước khi chốt) và các phiên bản báo giá của xưởng | UC-19, 21 |
@@ -154,6 +154,55 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 | `POST` | `/custom-orders/{id}/transitions` | Artisan, Buyer | Chuyển trạng thái sản xuất/giao hàng/xác nhận nhận hàng | UC-22 |
 | `POST` | `/custom-orders/{id}/collect-balance` | Artisan | Xác nhận đã thu phần tiền còn lại (hợp lệ cả sau khi Hoàn tất) | UC-22 |
 | `GET` | `/custom-orders/{id}/lots` | Buyer | Xem danh sách lô và nhật ký sản xuất của đơn đặt riêng của mình | UC-24 |
+
+#### 2.5.1 RFQ (UC-18, UC-23)
+
+Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá). Giới hạn tích hợp thanh toán cọc xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies).
+
+| Action | Request | Response |
+|---|---|---|
+| Xem trước xưởng | `GET /rfqs/eligible-shops` với `sampleProductId`, `targetShopId` hoặc `categoryId` theo nguồn | `{ shops: [{ id, name }], fallbackRequired, sampleProductSnapshot? }` |
+| Tải từng ảnh mẫu | `POST /assets/upload` multipart: `file`, `ownerKind=RFQ`, `purpose=SAMPLE`, không truyền `ownerId` | Dùng `id` trong `sampleAssetIds`; đọc ảnh riêng tư qua `url`, `thumbnailUrl` có kiểm quyền |
+| Lưu nháp hoặc gửi | `POST /rfqs` hoặc `PATCH /rfqs/{id}` với nội dung bên dưới | `201` (POST) hoặc `200` (PATCH), `{ id, code, status }` |
+| Xóa nháp | `DELETE /rfqs/{id}` | `204`, không có body |
+| Gia hạn, nhân bản, hủy | `POST` tương ứng `/extend` với `{ deadline }`, `/clone` với `{}`, `/cancel` với `{ cancelReason? }` trên RFQ | `201 { id, code, status }` của yêu cầu sau thao tác; nhân bản trả nháp mới |
+
+- Body: `{ status?, source?, targetShopId?, sampleProductId?, categoryId?, specifications?, quantity?, unit?, desiredDate?, deliveryMethod?, recipientSnapshot?, deadline?, sampleAssetIds?, confirmBroadcast? }`. Cần `source` khi tạo. Chọn `DRAFT` để lưu một phần, `SENT` để kiểm tra đủ trường và gửi. PATCH giữ các trường không truyền của nháp cùng nguồn. Không sửa nội dung sau khi gửi.
+- Khi `deliveryMethod=SHOP_DELIVERY`, `recipientSnapshot` nhận `{ provinceCode, wardCode, addressDetail, phone }`. Chọn mã theo `GET /address-units` của checkout; phường/xã phải thuộc tỉnh đã chọn, địa chỉ chi tiết 1–150 ký tự, số điện thoại di động Việt Nam 10 chữ số. Backend lấy tên khu vực từ danh mục và họ tên từ tài khoản Buyer. Nháp được lưu thiếu trường; khi gửi, thiếu/sai trả `422 ERR-UC18-01` với `details.errors`. `PICKUP` không lưu địa chỉ giao.
+- `FROM_PRODUCT` dùng `sampleProductId`; `DIRECT_SHOP` dùng `targetShopId`; `BROADCAST_CATEGORY` dùng `categoryId`. Khi `fallbackRequired=true`, chỉ gửi cho toàn bộ xưởng đủ điều kiện nếu Buyer xác nhận `confirmBroadcast=true`. Máy chủ xác định lại nơi nhận, không nhận danh sách xưởng từ client. Hết xưởng khi gửi chung: `409 ERR-UC18-05`, `details.draftId` trỏ đến nháp được giữ lại.
+- Ngày nhập `desiredDate`, `deadline`, `validUntil` dùng `YYYY-MM-DD`. Hai hạn tính đến hết 23:59 giờ Việt Nam, trả về mốc ISO-8601 UTC. Hạn trả lời cập nhật giá và hạn cọc là mốc tính từ thời điểm phát sinh, không làm tròn đến cuối ngày.
+
+#### 2.5.2 Quote (UC-19, UC-20)
+
+| Action | Request | Check |
+|---|---|---|
+| Gửi hoặc cập nhật báo giá | `POST /seller/invitations/{id}/quotes` với `{ revision?, unitPrice, shippingFee, leadTime, depositPercent, depositDeadlineDays?, validUntil, terms? }` | Lần đầu bỏ `revision`; khi cập nhật gửi phiên bản đang xem. Máy chủ sinh phiên bản tiếp theo, tính `amount` và `depositDue` bằng VND nguyên |
+| Không nhận | `POST /seller/invitations/{id}/decline` với `{ declineReason, declineNote? }` | `OTHER` bắt buộc ghi chú |
+| Yêu cầu cập nhật giá | `POST /quotes/{id}/request-update` với `{}` | Dùng ID báo giá đã hết hiệu lực; xem `updateRequestStatus`, `updateDeadline` trên lời mời |
+| Từ chối cập nhật | `POST /seller/invitations/{id}/decline-update` với `{}` | Dùng ID lời mời, không đổi từ Đã báo giá sang Không nhận |
+
+Các lệnh của xưởng trả `201` kèm chi tiết lời mời sau thay đổi, như `GET /seller/invitations/{id}`. Yêu cầu cập nhật của Buyer trả `201 { id, updateRequestStatus: "PENDING", updateDeadline }` với `id` là ID lời mời.
+
+#### 2.5.3 Custom order (UC-20, UC-22)
+
+- `POST /rfqs/{id}/accept`: header `Idempotency-Key` bắt buộc (8–100 ký tự), body `{ quoteId, revision }`. Thành công `201 { orderId, code, state, depositDue, depositDueAt, payUrl }`. Với cọc 0%: `PENDING_PRODUCTION`, `depositDue=0`, `depositDueAt=null`, `payUrl=null`. Cùng Buyer, khóa và nội dung trả lại đơn đã ghi; dùng lại khóa với RFQ, báo giá hoặc phiên bản khác trả `409 ERR-SYS-03`. Thiếu hoặc sai độ dài khóa: `400 ERR-SYS-01`.
+- `POST /custom-orders/{id}/deposit-retry`: không tạo lại đơn, không dời hạn cọc. Đơn không đủ điều kiện thanh toán lại trả `409 ERR-UC20-07`. [Giới hạn tích hợp cọc](../srs/04-quotation/01-architecture.md#dependencies).
+- `POST /custom-orders/{id}/transitions`: `{ state, shippingNote?, balanceCollected? }`. Xưởng gửi `IN_PRODUCTION`, `SHIPPING` (có thể kèm `shippingNote`; bỏ bước này nếu `PICKUP`), `DELIVERED` (bắt buộc `balanceCollected` là boolean). Buyer gửi `COMPLETED`.
+- `POST /custom-orders/{id}/collect-balance`: `{}`. Xưởng xác nhận đã thu sau khi giao, kể cả đơn đã hoàn tất. Hai thao tác cập nhật đơn trả `200 { id, state, paymentState }`.
+
+#### 2.5.4 Query (UC-21)
+
+Danh sách dùng `page` từ 1, `q` tìm mã (tối đa 20 ký tự), `tab` lọc theo bảng. Trả `{ items, page, limit: 10, total, totalPages }`, mới nhất trước. Chi tiết không tồn tại hoặc ngoài phạm vi đọc trả `404 ERR-UC21-01`.
+
+| GET | Tab | Chi tiết |
+|---|---|---|
+| `/rfqs` | `ALL`, `DRAFT`, `PROCESSING` (Đã gửi hoặc Đang nhận báo giá), `ACCEPTED`, `CANCELLED`, `EXPIRED` | `/rfqs/{id}`: nội dung RFQ, `assets`, `events`, `invitations[]` kèm phản hồi và `quotes[]` theo phiên bản mới nhất trước, `orderId` và `orderState` khi đã chốt |
+| `/seller/invitations` | `ALL`, `PENDING`, `QUOTED`, `DECLINED`, `CLOSED` | `/seller/invitations/{id}`: lời mời, `rfq` đã lọc, `shopStatus`, `quotes` chỉ của xưởng. Khi mở thông báo, có thể tra bằng ID RFQ trong phạm vi xưởng hiện tại; dùng ID lời mời để ghi |
+| `/custom-orders?role=buyer` hoặc `?role=seller` | `ALL` hoặc một `CustomOrderState` | `/custom-orders/{id}`: thông tin đơn, `role`, `recipientSnapshot`, `deliverySnapshot`, `shippingNote`, `deliveredAt`, `balanceCollectedAt`, `rfq` và `quote` lúc chốt, `events` |
+
+- Mỗi mục trong danh sách RFQ hoặc lời mời dùng cùng cấu trúc với chi tiết tương ứng. `CLOSED` là bộ lọc, không phải trạng thái lời mời. Xưởng có yêu cầu cập nhật giá còn hạn vẫn thấy mục này trong `QUOTED` kể cả khi RFQ đã hết hạn.
+- Với `SHOP_DELIVERY`, `rfq.recipientSnapshot` trên danh sách, chi tiết và phản hồi thao tác lời mời chỉ gồm `{ provinceName, wardName }`. Sau khi Buyer chấp nhận, chỉ xưởng có đơn được xem đủ `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; xưởng được mời khác vẫn nhận bản đã che. Thông báo không chứa địa chỉ hoặc liên hệ.
+- Mỗi đơn trong danh sách trả `{ id, code, state, paymentState, shopName, deliveryMethod, amount, depositDue, depositDueAt, createdAt, rfqCode, quantity, unit }`. Không có thông tin liên hệ. `role` bắt buộc khi lấy danh sách; với chi tiết, máy chủ xác định `role` từ quan hệ với đơn.
 
 ### 2.6 Nhóm `05-village-map` (UC-25 → UC-26)
 

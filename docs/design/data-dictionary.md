@@ -345,13 +345,13 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `target_shop_id` | `targetShopId` | `UUID` | NULL (FK → `shops`) | Có khi `FROM_PRODUCT` hoặc `DIRECT_SHOP` | Buyer, Invited Seller, Admin |
 | `sample_product_id` | `sampleProductId` | `UUID` | NULL (FK → `products`) | Có khi `FROM_PRODUCT` | Buyer, Invited Seller, Admin |
 | `sample_product_snapshot` | `sampleProductSnapshot` | `JSONB` | NULL | `{ productId, name, thumbnailUrl }` chụp lúc gửi | Buyer, Invited Seller, Admin |
-| `category_id` | `categoryId` | `UUID` | NULL (FK → `categories`) | Bắt buộc khi `BROADCAST_CATEGORY` | Buyer, Invited Seller, Admin |
+| `category_id` | `categoryId` | `UUID` | NULL (FK → `categories`) | Bắt buộc khi gửi `BROADCAST_CATEGORY`; nháp có thể chưa chọn | Buyer, Invited Seller, Admin |
 | `code` | `code` | `VARCHAR(20)` | NOT NULL, UNIQUE | Hệ thống sinh `YC-YYYY-xxxx` | Buyer, Invited Seller, Admin |
 | `specifications` | `specifications` | `VARCHAR(2000)` | NOT NULL | 1–2000 ký tự (khi gửi) | Buyer, Invited Seller, Admin |
 | `quantity` | `quantity` | `INT` | NOT NULL | `1..1_000_000` | Buyer, Invited Seller, Admin |
-| `unit` | `unit` | `VARCHAR(30)` | NOT NULL | 1–30 ký tự | Buyer, Invited Seller, Admin |
+| `unit` | `unit` | `VARCHAR(30)` | NOT NULL | 1–30 ký tự khi gửi | Buyer, Invited Seller, Admin |
 | `delivery_method` | `deliveryMethod` | `DeliveryMethod` | NOT NULL | `PICKUP` hoặc `SHOP_DELIVERY` (Giao tận nơi) | Buyer, Invited Seller, Admin |
-| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NULL | Bắt buộc khi Giao tận nơi; **che SĐT & địa chỉ chi tiết với xưởng trước khi chấp nhận** | Buyer, Admin (đủ); Seller (che đến quận/huyện) |
+| `recipient_snapshot` | `recipientSnapshot` | `JSONB` | NULL | Giao tận nơi: `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; tên khu vực theo danh mục checkout | Buyer, Admin (đủ); xưởng được mời chỉ thấy tỉnh/thành và phường/xã, trừ xưởng trúng sau chấp nhận |
 | `desired_date` | `desiredDate` | `DATE` | NULL | `>= today` khi tạo/gửi | Buyer, Invited Seller, Admin |
 | `first_sent_at` | `firstSentAt` | `TIMESTAMPTZ` | NULL | Ghi đúng 1 lần khi gửi; dùng thống kê UC-35 | Buyer, Invited Seller, Admin |
 | `deadline` | `deadline` | `TIMESTAMPTZ` | NULL | 23:59 ngày chọn (ngày mai → +30 ngày; gửi riêng mặc định +3 ngày) | Buyer, Invited Seller, Admin |
@@ -398,6 +398,25 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `reminded_at` | `remindedAt` | `TIMESTAMPTZ` | NULL | Chống nhắc trùng Buyer trước 24h | `Internal` |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm gửi phiên bản | Buyer, Owner Seller, Admin |
 
+#### DTO (UC-18 → UC-23)
+
+Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND. Xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies) cho giới hạn thanh toán cọc.
+
+| JSON | Kiểu | Nguồn và phạm vi |
+|---|---|---|
+| `shops`, `fallbackRequired` | `{ id, name }[]`, boolean | Xem trước cho Buyer. Nếu không khớp phân loại, phải hỏi trước khi gửi chung tới tất cả xưởng đủ điều kiện |
+| `confirmBroadcast` | boolean | Chỉ dùng khi gửi; không thay danh sách lời mời đã chốt |
+| `sampleAssetIds`, `assets` | UUID[], `{ id, url, thumbnailUrl }[]` | 0–5 ảnh riêng tư `RFQ/SAMPLE`. Khi gắn ảnh, kiểm người tải và ảnh chưa gắn hoặc thuộc chính nháp. Ảnh sản phẩm mẫu tính riêng |
+| `shopName`, `categoryName`, `shopStatus` | text, text, `ShopStatus` | Tên xưởng, tên phân loại nếu có và trạng thái của xưởng đang xem lời mời |
+| `invitations`, `quoteCount` | danh sách, số nguyên | Chỉ Buyer của RFQ xem toàn bộ lời mời và số báo giá, không đếm các phiên bản cũ như báo giá riêng |
+| `quotes` | danh sách phiên bản | Theo từng lời mời, `revision` giảm dần. Chỉ Buyer và đúng xưởng xem được |
+| `amount`, `depositDue` | số nguyên | Trên từng báo giá: `unitPrice × quantity + shippingFee`; cọc = `amount × depositPercent / 100` làm tròn đến đồng |
+| `events` | `{ id, action, fromState, toState, occurredAt, actor }[]` | Vai trò `BUYER`, `SYSTEM` hoặc xưởng (`SHOP` trên RFQ, `SELLER` trên đơn). Không trả `actorId` hoặc lý do ngoài phạm vi đọc |
+| `orderId`, `orderState` | UUID, `CustomOrderState` | ID và trạng thái đơn sau khi chốt, kể cả khi đơn bị hủy. Chỉ hiện cho Buyer và xưởng được chọn |
+| `rfqCode`, `role` | text, `buyer` hoặc `seller` | Mã RFQ của đơn DR và góc nhìn của người đọc chi tiết đơn |
+| `payUrl` | URL hoặc `null` | Link cổng thanh toán dành cho Buyer sau khi tạo giao dịch cọc; `null` với cọc 0% |
+| `balanceCollected` | boolean | Bắt buộc khi giao. Nếu `false`, giữ trạng thái thanh toán; khi xác nhận thu, ghi `balance_collected_at` và chuyển `payment_state` sang `PAID` |
+
 ---
 
 ### 3.5 Nhóm `08-order` (Giỏ hàng, Đơn hàng MH & DR, Thanh toán, Hoàn tiền, Hủy đơn)
@@ -443,6 +462,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 #### Bảng `order_lines`, `payment_attempts`, `refunds`, `cancel_requests`, `order_events`
 
 - **`order_lines`**: `id (PK)`, `order_id (FK)`, `product_id (FK?)`, `product_snapshot (JSONB: { name, slug, image })`, `specification (VARCHAR 2000?)`, `quantity (INT >= 1)`, `unit_price (BIGINT >= 0)`, `restocked_qty (INT DEFAULT 0, 0..quantity)`.
+  - **Đơn DR (`CUSTOM`):** Một dòng cho toàn bộ số lượng, `product_id = NULL` kể cả khi có sản phẩm mẫu. `product_snapshot` lưu thêm `rfq`, `quote`, `shopName` tại lúc chấp nhận; không đọc lại thông tin sản phẩm hiện hành để tính giá hay cập nhật tồn. Khi nhận tại xưởng, `orders.recipient_snapshot` lấy họ tên và số điện thoại nếu có từ tài khoản Buyer khi chốt.
 - **`payment_attempts`**: `id (PK)`, `order_id (FK)`, `provider (VARCHAR 20: ZALOPAY|VNPAY)`, `reference (VARCHAR 100 UNIQUE)`, `purpose (PaymentPurpose)`, `amount (BIGINT > 0)`, `status (PaymentAttemptStatus)`, `expires_at (TIMESTAMPTZ?)`, `created_at (TIMESTAMPTZ)`.
 - **`refunds`**: `id (PK)`, `payment_id (FK → payment_attempts)`, `reason (VARCHAR 50: SHOP_REJECTED|CONFIRM_EXPIRED|LATE_PAYMENT, UC-33 thêm lý do hủy)`, `idempotency_key (VARCHAR 120 UNIQUE, dạng payment_id:reason)`, `amount (BIGINT > 0)`, `provider_ref (VARCHAR 100?)`, `state (RefundState: PENDING|SUCCEEDED|FAILED)`, `retry_count (SMALLINT DEFAULT 0, max 5)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`, `created_at`, `updated_at`.
 - **`cancel_requests`**: `id (PK)`, `order_id (FK)`, `requester_id (FK → accounts)`, `reason (VARCHAR 500, 10–500 ký tự)`, `state (CancelRequestState)`, `deposit_handling (DepositHandling?)`, `decision_reason (VARCHAR 500?, 10–500 ký tự khi từ chối)`, `resolved_by (FK → accounts?)`, `created_at`, `resolved_at (TIMESTAMPTZ?)`. Partial `UNIQUE(order_id) WHERE state = 'PENDING_SHOP'`.
@@ -481,7 +501,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `mime` | `mime` | `VARCHAR(100)` | NOT NULL | Ảnh: `image/jpeg`, `image/png`, `image/webp`; Tệp: PDF/DOC/DOCX/XLS/XLSX | Theo chủ thể |
 | `size` | `size` | `INT` | NOT NULL | `1..10_485_760` bytes (≤ 10 MB) | Theo chủ thể |
 | `owner_kind` | `ownerKind` | `VARCHAR(40)` | NOT NULL | `APPLICATION`, `SHOP`, `CERTIFICATE`, `PRODUCT`, `RFQ`, `LOT_STEP`, `ARTICLE` | Theo chủ thể |
-| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể: tin chưa lưu nháp, ảnh hồ sơ bán hàng trước khi lưu nháp hoặc ảnh bị bỏ khỏi hồ sơ (job dọn orphan) | Theo chủ thể |
+| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể: ảnh mẫu RFQ, tin chưa lưu nháp, ảnh hồ sơ bán hàng trước khi lưu nháp hoặc ảnh bị bỏ khỏi hồ sơ (job dọn orphan) | Theo chủ thể |
 | `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE` | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
 | `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |
@@ -502,5 +522,5 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 Không trả trực tiếp Entity từ CSDL ra API. Ba endpoint dưới đây bắt buộc dùng DTO lọc riêng:
 
 1. **`PublicTraceLotDTO` (`GET /trace/{qrToken}` — UC-17):** Chỉ trả `lotCode`, `name`, `description`, `startDate`, `quantity`, `state`, `reopenedAt`, `categoryName`, `isCustomOrder`, `product?` (ẩn khi `isCustomOrder = true` hoặc sản phẩm `HIDDEN`), `shop: { id, slug, name, avatarUrl, status }`, `steps[]`, `corrections[]`. Không trả `orderId`, `buyer`, `price`, `sampleProduct`.
-2. **`RfqForSellerDTO` (`GET /seller/invitations/{id}` — UC-19/21):** Khi `rfq.status != 'ACCEPTED'` (hoặc xưởng không được chọn), `recipientSnapshot` chỉ trả `{ province, district }`; không trả `fullName`, `phone`, `ward`, `addressDetail`.
+2. **`RfqForSellerDTO` (`GET /seller/invitations`, `GET /seller/invitations/{id}` — UC-19/21):** Chỉ trả lời mời và báo giá của chính xưởng. Không trả `buyerId`, số xưởng nhận, số báo giá của RFQ hay lịch sử định danh xưởng khác. Nếu chỉ xưởng khác đã báo giá thì hiển thị RFQ đang nhận báo giá dưới dạng `SENT` cho xưởng này. Chỉ xưởng đã báo giá được xem `cancelReason`. Khi `rfq.status != 'ACCEPTED'` (hoặc xưởng không được chọn), `recipientSnapshot` của yêu cầu giao tận nơi chỉ trả `{ provinceName, wardName }`; không trả `fullName`, `phone` hay `addressDetail`. Đơn nhận tại xưởng không cần địa chỉ giao.
 3. **`PublicMapPinPopupDTO` (`GET /map/pins/{shopId}` — UC-26):** Chỉ trả `visitingStatus`, `statusLine`, `weeklySchedule7Days[]`, `visitNote?` (khi đang đón khách); không trả `closures.privateReason` và `applications.privatePhone`.

@@ -1,4 +1,14 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '../assets/assets.module';
+import { CustomOrdersController } from './custom-orders.controller';
+import { CustomOrdersScheduler } from './custom-orders.scheduler';
+import { CustomOrdersService } from './custom-orders.service';
+import { InvitationsService } from './invitations.service';
+import { QuotationScheduler } from './quotation.scheduler';
+import { RfqEvents } from './rfq-events';
+import { RfqReadService } from './rfq-read.service';
+import { InvitationsController, RfqController } from './rfq.controller';
+import { RfqService } from './rfq.service';
 
 /**
  * Owner: Hưng Phan — docs/brd/04-quotation
@@ -7,7 +17,16 @@ import { Module } from '@nestjs/common';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  controllers: [],
-  providers: [],
+  imports: [AssetsModule],
+  controllers: [RfqController, InvitationsController, CustomOrdersController],
+  providers: [
+    RfqEvents,
+    RfqReadService,
+    RfqService,
+    InvitationsService,
+    QuotationScheduler,
+    CustomOrdersService,
+    CustomOrdersScheduler,
+  ],
 })
 export class QuotationModule {}

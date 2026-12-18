@@ -4,8 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Post,
   Query,
 } from '@nestjs/common';
@@ -16,6 +14,7 @@ import {
   CurrentUser,
   RequireAdminPermissions,
 } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
 import { AdminApplicationsService } from './admin-applications.service';
 import { ApplicationDecisionDto, ListApplicationsQueryDto } from './dto/application-decision.dto';
 
@@ -37,7 +36,7 @@ export class AdminApplicationsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Chi tiết hồ sơ, minh chứng riêng tư và lịch sử xử lý (UC-02)' })
-  detail(@Param('id', ParseUUIDPipe) id: string) {
+  detail(@UuidParam('id') id: string) {
     return this.applications.detail(id);
   }
 
@@ -45,7 +44,7 @@ export class AdminApplicationsController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Duyệt, yêu cầu chỉnh sửa hoặc từ chối hẳn hồ sơ (UC-02)' })
   decide(
-    @Param('id', ParseUUIDPipe) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ApplicationDecisionDto,
   ) {

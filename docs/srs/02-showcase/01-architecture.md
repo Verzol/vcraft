@@ -69,6 +69,8 @@ Trả giá, ảnh và lô được liệt kê. Hành động mua dùng giỏ UC-
 
 `GET /admin/categories` · `POST /admin/categories` · `PATCH /admin/categories/{id}`
 
+Tham số `id` sai định dạng UUID trả [`422 ERR-SYS-07`](../../design/api.md#1-quy-ước-chung).
+
 Ba thao tác quản trị yêu cầu Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục. Sai quyền trả ERR-UC12-03. Danh sách quản trị phân trang, gồm cả phân loại đã ẩn và số sản phẩm đang hiển thị (`productCount`).
 
 Phân loại mới mặc định hiển thị. Khi thêm hoặc đổi tên, chỉ mục duy nhất trên `LOWER(name)` bảo đảm không trùng tên kể cả khi có hai yêu cầu đồng thời (ERR-UC12-01). Admin có thể đổi thứ tự, ẩn và hiện lại, không xóa. Khi ẩn, backend kiểm tra không còn sản phẩm `PUBLISHED` trong chính câu lệnh cập nhật, không dựa vào số đếm trên giao diện (ERR-UC12-02). Các liên kết lịch sử được giữ nguyên. Xem [hợp đồng API](../../design/api.md) mục 2.3.

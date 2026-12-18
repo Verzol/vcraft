@@ -4,8 +4,6 @@ import {
   Controller,
   Get,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -14,6 +12,7 @@ import {
 import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { PermissionGroup } from '@prisma/client';
 import { Public, RequireAdminPermissions } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { AuthError } from '../../common/exceptions/error-codes';
 import { GlobalHttpExceptionFilter } from '../../common/filters/http-exception.filter';
@@ -72,7 +71,7 @@ export class AdminCategoriesController {
 
   @Patch(':id')
   @ApiOperation({ summary: 'Đổi tên, thứ tự hoặc trạng thái phân loại (UC-12)' })
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCategoryDto) {
+  update(@UuidParam('id') id: string, @Body() dto: UpdateCategoryDto) {
     return this.categories.update(id, dto);
   }
 }

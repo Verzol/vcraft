@@ -15,7 +15,7 @@ export const SysError = {
   FORBIDDEN: 'ERR-SYS-05',
   /** 404 — not found or outside the caller's scope. */
   NOT_FOUND: 'ERR-SYS-06',
-  /** 422 — request body / query failed validation (details.errors lists each field). */
+  /** 422 — body, query or route parameter failed validation (details.errors lists each field). */
   VALIDATION: 'ERR-SYS-07',
   /** 422 — uploaded file has an unsupported type, mismatched content or is too large. */
   INVALID_FILE: 'ERR-SYS-08',

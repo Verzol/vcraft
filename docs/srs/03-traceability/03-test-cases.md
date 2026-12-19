@@ -9,7 +9,7 @@ date: 2026-11-18
 
 # 03 — Truy xuất nguồn gốc — Ca nghiệm thu
 
-[BRD 0.1.0](../../brd/03-traceability/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
+[BRD 0.1.2](../../brd/03-traceability/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
 
 Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc API tương ứng khi có ứng dụng.
 
@@ -17,7 +17,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 
 | TC | AC và quy tắc | Chuẩn bị | Thao tác | Kết quả mong đợi |
 |---|---|---|---|---|
-| TC-14.1 | UC-14-AC-01 · Main Flow | Artisan đã đăng nhập, có sản phẩm | Chọn sản phẩm, nhập tên, số lượng, ngày bắt đầu rồi Tạo lô | Lô ở Đang thực hiện; có mã lô, QR, URL; mở trang lô |
+| TC-14.1 | UC-14-AC-01 · Main Flow | Artisan đã đăng nhập, có sản phẩm đã có phân loại | Chọn sản phẩm, nhập tên, số lượng, ngày bắt đầu rồi Tạo lô | Lô ở Đang thực hiện; có mã lô, QR, URL; mở trang lô |
 | TC-14.2 | UC-14-AC-02 · Alt-01 | Để trống tên lô | Chọn Tạo lô | Hiển thị ERR-UC14-01; dữ liệu giữ nguyên; không tạo lô |
 | TC-14.3 | UC-14-AC-03 · Alt-02, BR-9 | Chọn đơn Đã hủy; hoặc đơn còn Chờ sản xuất vì Buyer chưa đặt cọc; hoặc đơn đã Đang giao | Chọn Tạo lô | Hiển thị ERR-UC14-02 trong cả ba trường hợp; không tạo lô |
 | TC-14.4 | UC-14-AC-04 · Alt-03, BR-4 | Sinh QR thất bại | Tạo lô | Lô vẫn được tạo; hiện ERR-UC14-06 và nút Sinh lại; sinh lại thì URL không đổi |
@@ -33,13 +33,17 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-14.14 | UC-14-AC-14 · BR-2 | Đơn đặt riêng X đang Đang sản xuất | Tạo hai lô cho đơn X | Cả hai lô tạo được |
 | TC-14.15 | UC-14-AC-15 · BR-3 | Lô đã tạo | Tìm thao tác xóa lô | Không có chức năng xóa lô |
 | TC-14.16 | UC-14-AC-16 · BR-4 | Một lô 200 sản phẩm | Kiểm tra QR của lô | Cả lô dùng chung một QR và một URL |
-| TC-14.17 | UC-14-AC-17 · BR-10 | Sản phẩm đang Nháp | Tạo lô cho sản phẩm | Tạo được |
+| TC-14.17 | UC-14-AC-17 · BR-10 | Sản phẩm đang Nháp, đã có phân loại | Tạo lô cho sản phẩm | Tạo được |
 | TC-14.18 | UC-14-AC-18 · Main Flow, BR-12 | Đơn đặt riêng Đang sản xuất; có phân loại Hiển thị | Tạo lô, chọn phân loại "Giỏ và làn", nhập tên lô, số lượng, ngày bắt đầu | Lô tạo được và mang phân loại "Giỏ và làn"; để trống phân loại thì hiển thị ERR-UC14-01 và không tạo lô |
 | TC-14.19 | UC-14-AC-19 · Alt-04, BR-12 | Lô đặt riêng đang Đang thực hiện | Sửa phân loại rồi Lưu | Phân loại mới hiển thị; mã lô, QR, URL không đổi |
 | TC-14.20 | UC-14-AC-20 · Alt-12, BR-12 | Đơn đặt riêng; không có phân loại phù hợp hoặc chưa có phân loại Hiển thị nào | Tạo lô, mở ô Phân loại | Hiển thị ERR-UC14-08; không có chỗ nhập phân loại mới; có phân loại thì chọn gần nhất được, chưa có thì chưa tạo được lô |
 | TC-14.21 | UC-14-AC-21 · BR-12 | Lô đặt riêng đã tạo; Admin Ẩn phân loại đó | Mở trang nguồn gốc của lô | Phân loại vẫn hiện trên trang nguồn gốc |
 | TC-14.22 | UC-14-AC-22 · BR-13, BR-8 | Lô Đang thực hiện, rồi lô Hoàn thành | Chọn Hoàn thành, rồi chọn Đã xuất xưởng | Hộp thoại Hoàn thành nhắc đã sản xuất xong toàn bộ số lượng; hộp thoại Đã xuất xưởng nhắc hàng đã rời xưởng; hệ thống chỉ chặn khi lô chưa có mốc |
 | TC-14.23 | UC-14-AC-23 · BR-9 | Lô của đơn tạo khi đơn Đang sản xuất; sau đó đơn chuyển Đang giao | Artisan thêm mốc, hoàn thành, xuất xưởng lô đó | Thao tác trên lô đã tạo vẫn làm được; chỉ không tạo được lô mới cho đơn |
+| TC-14.24 | UC-14-AC-24 · Alt-13, BR-10 | Nhập thông tin lô; sản phẩm Nháp chưa có phân loại | Chọn sản phẩm, thử gửi form rồi gọi trực tiếp API tạo lô | Form báo ERR-UC14-09 ngay tại ô Đối tượng của lô, giữ dữ liệu và không gửi. API trả 422 ERR-UC14-09, không ghi lô |
+| TC-14.25 | UC-14-AC-25 · BR-10, BR-12 | Bổ sung phân loại cho chính sản phẩm ở TC-14.24, vẫn để Nháp | Tạo lô cho sản phẩm đó | Tạo được lô mang đúng phân loại vừa bổ sung |
+| TC-14.26 | UC-14-AC-17 · BR-10, BR-12 | Admin Ẩn phân loại đã gắn với sản phẩm Nháp | Tạo lô cho sản phẩm | Tạo được lô mang đúng phân loại đã bị Ẩn |
+| TC-14.27 | UC-14-AC-24 · Alt-13 | Chọn sản phẩm Nháp đang có phân loại | Gỡ phân loại trước khi gửi form rồi chọn Tạo lô | API trả 422 ERR-UC14-09, không ghi lô. Form báo lỗi tại ô Đối tượng của lô và giữ dữ liệu |
 
 ## UC-15 — Ghi nhật ký sản xuất, ghi chú đính chính
 

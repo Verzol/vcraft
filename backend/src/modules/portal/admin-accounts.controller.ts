@@ -4,8 +4,6 @@ import {
   Get,
   HttpCode,
   HttpStatus,
-  Param,
-  ParseUUIDPipe,
   Patch,
   Post,
   Query,
@@ -16,6 +14,7 @@ import {
   CurrentUser,
   RequireSuperAdmin,
 } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
 import { AdminAccountsService } from './admin-accounts.service';
 import {
   CreateAdminDto,
@@ -52,7 +51,7 @@ export class AdminAccountsController {
   @ApiOperation({ summary: 'Cập nhật thông tin và nhóm quyền quản trị viên' })
   @ApiOkResponse({ description: 'Tài khoản quản trị viên đã cập nhật' })
   update(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: UpdateAdminDto,
   ) {
@@ -64,7 +63,7 @@ export class AdminAccountsController {
   @ApiOperation({ summary: 'Khóa hoặc mở khóa tài khoản quản trị viên' })
   @ApiOkResponse({ description: 'Tài khoản quản trị viên sau khi đổi trạng thái' })
   lock(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: LockAdminDto,
   ) {
@@ -76,7 +75,7 @@ export class AdminAccountsController {
   @ApiOperation({ summary: 'Đặt lại mật khẩu quản trị viên và thu hồi toàn bộ phiên' })
   @ApiOkResponse({ description: 'Kết quả đặt lại mật khẩu và số phiên bị thu hồi' })
   resetPassword(
-    @Param('id', new ParseUUIDPipe()) id: string,
+    @UuidParam('id') id: string,
     @CurrentUser() actor: AuthenticatedUser,
     @Body() dto: ResetAdminPasswordDto,
   ) {

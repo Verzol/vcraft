@@ -1,9 +1,15 @@
 import type { Metadata } from 'next';
-import { ApplicationsList } from '@/components/portal/moderation/applications-list';
+import { Suspense } from 'react';
+import { LoadingState } from '@/components/layout/loading-state';
+import { ModerationHub } from '@/components/portal/moderation/moderation-hub';
 
-export const metadata: Metadata = { title: 'Duyệt hồ sơ xưởng · Ban Quản lý' };
+export const metadata: Metadata = { title: 'Kiểm duyệt · Ban Quản lý' };
 
-/** UC-02 — Kiểm duyệt hồ sơ bán hàng (danh sách). Owner: Giang Tuấn Minh. */
+/** UC-02 — Kiểm duyệt: hồ sơ bán hàng, đổi thông tin xưởng, chứng nhận. Owner: Giang Tuấn Minh. */
 export default function AdminModerationPage() {
-  return <ApplicationsList />;
+  return (
+    <Suspense fallback={<LoadingState size="section" label="Đang tải..." />}>
+      <ModerationHub />
+    </Suspense>
+  );
 }

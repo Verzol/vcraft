@@ -2,7 +2,10 @@
  * Notification centre data (UC-29). Shapes follow docs/design/data-dictionary.md (`notifications`)
  * and the endpoints in docs/design/api.md §2.8. Owner: Hưng Phan.
  */
+import type { CurrentUserProfile } from '@/components/providers/auth-provider';
 import { buildAreaUrl } from '@/lib/area-url';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type NotificationArea = 'BUYER' | 'SELLER' | 'ADMIN';
 export type NotificationTargetType =
@@ -20,12 +23,53 @@ export interface AppNotification {
   area: NotificationArea;
   targetType: NotificationTargetType;
   targetId: string;
-  /** Human code of the target when the API sends one (MH-2026-0042, YC-…, DR-…). */
-  targetCode?: string;
   title: string;
   body: string;
   readAt: string | null;
   createdAt: string;
+}
+
+export interface NotificationListResponse {
+  items: AppNotification[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export interface UnreadCountResponse {
+  count: number;
+}
+
+export interface ReadAllResponse {
+  updated: number;
+}
+
+/** Exact BRD / error-codes.md messages for UC-29. */
+export const NOTIFICATION_ERROR_LOAD = 'Không tải được thông báo. Vui lòng thử lại.';
+export const NOTIFICATION_ERROR_READ_ALL = 'Chưa đánh dấu đã đọc được. Vui lòng thử lại.';
+export const NOTIFICATION_ERROR_NOT_FOUND =
+  'Không tìm thấy thông báo này hoặc bạn không có quyền xem.';
+
+/** Window event dispatched after read/count updates so the bell and Notifications page stay in sync. */
+export const NOTIFICATIONS_CHANGED_EVENT = 'vcraft:notifications-changed';
+
+export type NotificationChange =
+  | { type: 'read'; id: string; readAt: string }
+  | { type: 'read-all'; readAt: string }
+  | { type: 'count'; count: number; error: boolean }
+  | { type: 'refresh'; failedReadId?: string };
+
+export type NotificationsChangedDetail = NotificationChange & { userId: string };
+
+export function notifyNotificationsChanged(detail: NotificationsChangedDetail): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<NotificationsChangedDetail>(NOTIFICATIONS_CHANGED_EVENT, { detail }),
+  );
+}
+
+/** Validates a notification UUID before calling `/me/notifications/:id` (Alt-09). */
+export function isNotificationUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
 }
 
 /** BR-8: each row carries the area of its target, so an artisan can tell buying from selling. */
@@ -35,50 +79,109 @@ export const AREA_LABEL: Record<NotificationArea, string> = {
   ADMIN: 'Quản trị',
 };
 
-/** Where clicking a notification goes. Routes follow the Plan's page list; adjust when pages land. */
+/** Full Notifications page route for the current account. */
+export function notificationsPageHref(
+  user?: Pick<CurrentUserProfile, 'accountType'> | null,
+): string {
+  if (user && (user.accountType === 'ADMIN' || user.accountType === 'SUPER_ADMIN')) {
+    return buildAreaUrl('ADMIN', '/notifications');
+  }
+  return '/notifications';
+}
+
+/**
+ * Direct notification link (`/notifications/{id}` or `/admin/notifications/{id}`).
+ * Bell and Notifications page clicks go here so session expiry preserves the chosen notification (AC-12).
+ */
+export function notificationDetailHref(
+  id: string,
+  user?: Pick<CurrentUserProfile, 'accountType'> | null,
+): string {
+  const encoded = encodeURIComponent(id);
+  if (user && (user.accountType === 'ADMIN' || user.accountType === 'SUPER_ADMIN')) {
+    return buildAreaUrl('ADMIN', `/notifications/${encoded}`);
+  }
+  return `/notifications/${encoded}`;
+}
+
+/**
+ * Target screen after opening a notification ("Danh mục thông báo", BR-3, BR-8).
+ * Routes for pages owned by other modules that are not implemented yet stay at their planned paths.
+ */
 export function notificationHref(n: AppNotification): string {
   const id = encodeURIComponent(n.targetId);
   switch (n.targetType) {
     case 'READY_ORDER':
-      return n.area === 'SELLER' ? `/seller/orders/${id}` : `/orders/${id}`;
+      return n.area === 'SELLER'
+        ? buildAreaUrl('SELLER', `/orders/${id}`)
+        : buildAreaUrl('BUYER', `/orders/${id}`);
     case 'CUSTOM_ORDER':
-      return n.area === 'SELLER' ? `/seller/custom-orders/${id}` : `/custom-orders/${id}`;
+      return n.area === 'SELLER'
+        ? buildAreaUrl('SELLER', `/custom-orders/${id}`)
+        : buildAreaUrl('BUYER', `/custom-orders/${id}`);
     case 'RFQ':
-      return n.area === 'SELLER' ? `/seller/invitations/${id}` : `/rfqs/${id}`;
+      return n.area === 'SELLER'
+        ? buildAreaUrl('SELLER', `/invitations/${id}`)
+        : buildAreaUrl('BUYER', `/rfqs/${id}`);
     case 'APPLICATION':
-      return n.area === 'ADMIN' ? buildAreaUrl('ADMIN', `/moderation/applications/${id}`) : '/become-seller';
+      return n.area === 'ADMIN'
+        ? buildAreaUrl('ADMIN', `/moderation/applications/${id}`)
+        : buildAreaUrl('BUYER', '/become-seller');
     case 'SHOP':
-      return n.area === 'ADMIN' ? buildAreaUrl('ADMIN', `/moderation/shop-changes/${id}`) : '/seller/shop';
+      return n.area === 'ADMIN'
+        ? buildAreaUrl('ADMIN', `/moderation/shop-changes/${id}`)
+        : buildAreaUrl('SELLER', '/shop');
     case 'ARTICLE':
-      return n.area === 'SELLER' ? `/seller/news/${id}` : `/news/${id}`;
+      return n.area === 'SELLER'
+        ? buildAreaUrl('SELLER', `/news/${id}`)
+        : buildAreaUrl('BUYER', `/news/${id}`);
     default:
-      return '/notifications';
+      return notificationsPageHref(n.area === 'ADMIN' ? { accountType: 'ADMIN' } : null);
   }
 }
 
-const rtf = new Intl.RelativeTimeFormat('vi', { numeric: 'auto' });
-const timeFmt = new Intl.DateTimeFormat('vi-VN', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'Asia/Ho_Chi_Minh',
-});
-const dateFmt = new Intl.DateTimeFormat('vi-VN', {
+/** Panel body preview: max 100 characters, appending "…" when truncated (BRD Data Fields). */
+export function truncateNotificationBody(body: string, max = 100): string {
+  const chars = Array.from(body);
+  if (chars.length <= max) return body;
+  return `${chars.slice(0, Math.max(1, max - 1)).join('').trimEnd()}…`;
+}
+
+const fullDateTimeParts = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
   month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
   timeZone: 'Asia/Ho_Chi_Minh',
 });
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
 
-/** "Vừa xong", "12 phút trước", "3 giờ trước", then "Hôm qua 14:20", then "26/11". Times in UTC+7. */
+function formatVietnamDateTime(time: number): string {
+  const parts = fullDateTimeParts.formatToParts(time);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
+}
+
+/**
+ * BRD Data Fields:
+ * - < 1 min: "Vừa xong"
+ * - < 60 min: "{n} phút trước"
+ * - < 24 h: "{n} giờ trước"
+ * - >= 24 h: dd/MM/yyyy HH:mm in Asia/Ho_Chi_Minh
+ */
 export function formatNotificationTime(iso: string, now = Date.now()): string {
   const time = Date.parse(iso);
-  const minutes = Math.round((now - time) / 60_000);
-  if (minutes < 1) return 'Vừa xong';
-  if (minutes < 60) return rtf.format(-minutes, 'minute');
-  const group = dayGroup(iso, now);
-  if (group === 'today') return rtf.format(-Math.round(minutes / 60), 'hour');
-  if (group === 'yesterday') return `Hôm qua ${timeFmt.format(time)}`;
-  return dateFmt.format(time);
+  if (Number.isNaN(time)) return '';
+  const diffMs = Math.max(0, now - time);
+  const diffMinutes = Math.floor(diffMs / 60_000);
+  if (diffMinutes < 1) return 'Vừa xong';
+  if (diffMinutes < 60) return `${diffMinutes} phút trước`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  return formatVietnamDateTime(time);
 }
 
 export type DayGroup = 'today' | 'yesterday' | 'earlier';
@@ -93,63 +196,4 @@ export function dayGroup(iso: string, now = Date.now()): DayGroup {
   if (day === dayKey.format(now)) return 'today';
   if (day === dayKey.format(now - 86_400_000)) return 'yesterday';
   return 'earlier';
-}
-
-/**
- * DEVELOPMENT ONLY. Used while GET /me/notifications is not implemented yet (the API answers 404),
- * so the panel can be reviewed with realistic content. Titles follow the NT-UC* catalogue.
- */
-export function demoNotifications(areas: NotificationArea[], now = Date.now()): AppNotification[] {
-  const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
-  const all: AppNotification[] = [
-    {
-      id: 'demo-1', template: 'NT-UC31-01', area: 'SELLER', targetType: 'READY_ORDER', targetId: 'demo-order-42',
-      targetCode: 'MH-2026-0042', title: 'Có đơn mua hàng mới',
-      body: 'Nguyễn Minh An đặt 2 × Đèn thả mây đan mắt cáo D40, thanh toán ZaloPay. Xác nhận trong 72 giờ.',
-      readAt: null, createdAt: ago(6),
-    },
-    {
-      id: 'demo-2', template: 'NT-UC19-01', area: 'BUYER', targetType: 'RFQ', targetId: 'demo-rfq-7',
-      targetCode: 'YC-2026-0007', title: 'Có báo giá mới cho yêu cầu của bạn',
-      body: 'Xưởng Giỏ Cói Mai báo 1.850.000 ₫ cho 10 giỏ cói có nắp, làm trong 12 ngày.',
-      readAt: null, createdAt: ago(48),
-    },
-    {
-      id: 'demo-3', template: 'NT-UC01-01', area: 'ADMIN', targetType: 'APPLICATION', targetId: 'demo-app-3',
-      title: 'Có hồ sơ bán hàng mới',
-      body: 'Xưởng Đan Lục Bình Hùng Phát gửi hồ sơ kèm 3 ảnh minh chứng, đang chờ duyệt.',
-      readAt: null, createdAt: ago(95),
-    },
-    {
-      id: 'demo-4', template: 'NT-UC20-05', area: 'SELLER', targetType: 'CUSTOM_ORDER', targetId: 'demo-dr-3',
-      targetCode: 'DR-2026-0003', title: 'Đã nhận tiền cọc',
-      body: 'Đơn đặt riêng ghế bành mây đã cọc 30%. Bạn có thể bắt đầu sản xuất và tạo lô QR.',
-      readAt: null, createdAt: ago(60 * 20),
-    },
-    {
-      id: 'demo-5', template: 'NT-UC32-01', area: 'BUYER', targetType: 'READY_ORDER', targetId: 'demo-order-38',
-      targetCode: 'MH-2026-0038', title: 'Xưởng đã xác nhận đơn',
-      body: 'Xưởng Phú Vinh Gia Truyền đang chuẩn bị Khay trà mây guột viền cuốn của bạn.',
-      readAt: ago(60 * 22), createdAt: ago(60 * 26),
-    },
-    {
-      id: 'demo-6', template: 'NT-UC07-01', area: 'ADMIN', targetType: 'SHOP', targetId: 'demo-change-2',
-      title: 'Xưởng xin đổi tên hoặc địa chỉ',
-      body: 'Xưởng Giỏ Cói Mai đề nghị dời ghim bản đồ sang Xóm Bãi, Phú Vinh.',
-      readAt: ago(60 * 30), createdAt: ago(60 * 31),
-    },
-    {
-      id: 'demo-7', template: 'NT-UC27-01', area: 'SELLER', targetType: 'ARTICLE', targetId: 'demo-news-1',
-      title: 'Có tin mới từ Ban Quản lý',
-      body: 'Lịch hội chợ làng nghề tháng 12 và hướng dẫn đăng ký gian trưng bày.',
-      readAt: ago(60 * 50), createdAt: ago(60 * 60),
-    },
-    {
-      id: 'demo-8', template: 'NT-UC31-03', area: 'BUYER', targetType: 'READY_ORDER', targetId: 'demo-order-31',
-      targetCode: 'MH-2026-0031', title: 'Đơn đã tự hủy do quá hạn thanh toán',
-      body: 'Đơn không được thanh toán trong 15 phút nên đã hủy và trả hàng về kho. Bạn có thể mua lại.',
-      readAt: ago(60 * 70), createdAt: ago(60 * 75),
-    },
-  ];
-  return all.filter((n) => areas.includes(n.area));
 }

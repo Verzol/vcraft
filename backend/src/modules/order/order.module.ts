@@ -4,9 +4,12 @@ import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { OrderManagementService } from './order-management.service';
 import { OrderPaymentService } from './order-payment.service';
+import { OrdersController } from './orders.controller';
 import { OrderScheduler } from './order.scheduler';
 import { PaymentWebhookController } from './payment-webhook.controller';
+import { RefundService } from './refund.service';
 
 /**
  * Owner: Giang Tuấn Minh — docs/brd/08-order
@@ -16,7 +19,14 @@ import { PaymentWebhookController } from './payment-webhook.controller';
  */
 @Module({
   imports: [AssetsModule],
-  controllers: [CartController, CheckoutController, PaymentWebhookController],
-  providers: [CartService, CheckoutService, OrderPaymentService, OrderScheduler],
+  controllers: [CartController, CheckoutController, OrdersController, PaymentWebhookController],
+  providers: [
+    CartService,
+    CheckoutService,
+    OrderPaymentService,
+    OrderManagementService,
+    RefundService,
+    OrderScheduler,
+  ],
 })
 export class OrderModule {}

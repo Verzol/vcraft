@@ -20,6 +20,7 @@
 ```
 
 - **Mã HTTP chuẩn:** `200` (OK), `201` (Created), `204` (No Content), `301` (redirect slug chuẩn hóa, chỉ áp dụng khi tài nguyên thuộc phạm vi xem), `401` (chưa đăng nhập / hết phiên `ERR-UC04-05`), `403` (thiếu quyền), `404` (không tìm thấy hoặc ngoài phạm vi công khai), `409` (xung đột phiên bản / trạng thái đã thay đổi / khóa đồng thời), `422` (dữ liệu không hợp lệ).
+- **UUID trên đường dẫn quản trị (UC-02, UC-12, UC-34)** — Khi `id` sai định dạng UUID, API trả `422 ERR-SYS-07` với tên trường `id` trong `details.errors`. UUID hợp lệ nhưng không tìm thấy bản ghi vẫn theo quy định của từng endpoint.
 - **Chống gửi lặp (Idempotency):** Các thao tác tạo đơn (`POST /checkout`, `POST /rfqs/{id}/accept`) và hoàn tiền bắt buộc truyền header `Idempotency-Key`.
 - **Khóa lạc quan (Optimistic Locking):** Các thao tác sửa/duyệt có cạnh tranh (`certificates`, `articles`, `shops` trạng thái) truyền `version` hiện tại; lệch phiên bản trả `409`.
 - **Phân trang:**
@@ -36,7 +37,7 @@
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
 | `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03` | Dùng chung |
-| `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 27, 28 |
+| `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, ảnh mẫu RFQ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 18, 19, 21, 27, 28 |
 
 ### 2.2 Nhóm `01-account` (UC-01 → UC-05)
 
@@ -55,10 +56,11 @@
 | `GET` | `/admin/applications` | Admin (`MODERATION_CATALOG`) | Query `status` (`PENDING` mặc định, `NEEDS_REVISION`, `APPROVED`, `REJECTED`), `page`, `limit` (≤ 50). `PENDING` sắp `submitted_at` sớm nhất trước; trạng thái khác sắp `decided_at` mới nhất trước. Trả `items[]` (kèm `revision`, `isResubmission`), `counts` theo trạng thái, `total`, `totalPages` | UC-02 |
 | `GET` | `/admin/applications/{id}` | Admin (`MODERATION_CATALOG`) | Chi tiết hồ sơ: người nộp, `proofs[]` (ảnh riêng tư), `photos[]`, `shop` (khi đã duyệt), `history[]` từ `application_events` (`action`, `revision`, `reason`, `actor`, `occurredAt`). Hồ sơ `DRAFT` hoặc không tồn tại trả 404 | UC-02 |
 | `POST` | `/admin/applications/{id}/decisions` | Admin (`MODERATION_CATALOG`) | Body `decision` (`APPROVE` \| `REQUEST_REVISION` \| `REJECT`), `reason` (10–500 ký tự sau khi bỏ khoảng trắng, bắt buộc trừ `APPROVE`, sai trả `ERR-UC02-01`). Chỉ áp dụng khi hồ sơ còn `PENDING`, nếu không trả `ERR-UC02-02` (409). Duyệt: tài khoản thành Artisan, tạo `shops` `PREPARING` điền sẵn tên, slug, địa chỉ, năm, giới thiệu trong cùng giao dịch; sau đó sao chép ảnh xưởng sang gian hàng. Ghi `application_events`, phát `NT-UC02-01`/`02`/`03`. Trả chi tiết như `GET` | UC-02 |
-| `GET` | `/admin/shop-changes` | Admin (`MODERATION_CATALOG`) | Danh sách yêu cầu đổi tên/địa chỉ xưởng (kèm ghim đề nghị) | UC-02 |
-| `POST` | `/admin/shop-changes/{id}/decisions` | Admin (`MODERATION_CATALOG`) | Duyệt (cập nhật đồng thời địa chỉ + tọa độ ghim) hoặc Từ chối | UC-02 |
-| `GET` | `/admin/certificates` | Admin (`MODERATION_CATALOG`) | Danh sách chứng nhận xưởng chờ đối chiếu | UC-02 |
-| `POST` | `/admin/certificates/{id}/verify` | Admin (`MODERATION_CATALOG`) | Xác minh chứng nhận (kiểm tra `version` chống race) | UC-02 |
+| `GET` | `/admin/shop-changes` | Admin (`MODERATION_CATALOG`) | Query `status` (`PENDING` mặc định, `APPROVED`, `REJECTED`). `PENDING` sắp `created_at` sớm nhất trước, trạng thái khác theo `decided_at` mới nhất. Trả `items[]` (`kinds`: `NAME` \| `ADDRESS`, `shop`, `owner`, `createdAt`, `decidedAt`) và `counts` theo trạng thái | UC-02 |
+| `GET` | `/admin/shop-changes/{id}` | Admin (`MODERATION_CATALOG`) | `current` và `proposed` (`name`, `address`, `latitude`, `longitude`; trường không đổi là `null` trong `proposed`), `reason`, `reviewer`, `history[]` các yêu cầu trước của cùng xưởng | UC-02 |
+| `POST` | `/admin/shop-changes/{id}/decisions` | Admin (`MODERATION_CATALOG`) | Body `decision` (`APPROVE` \| `REJECT`), `reason` (10–500 ký tự, bắt buộc khi `REJECT`, sai trả `ERR-UC02-01`). Duyệt cập nhật tên, địa chỉ và tọa độ ghim của xưởng trong một transaction (`slug` giữ nguyên); yêu cầu không còn `PENDING` trả `ERR-UC02-02`. Phát `NT-UC02-04`/`05` cho chủ xưởng | UC-02 |
+| `GET` | `/admin/certificates` | Admin (`MODERATION_CATALOG`) | Query `verification` (`SELF_PROVIDED` mặc định, `VERIFIED`). Trả `items[]` (`title`, `version`, `shop`, `images[]`, `verifier`, `verifiedAt`, `updatedAt`) và `counts` | UC-02 |
+| `POST` | `/admin/certificates/{id}/verify` | Admin (`MODERATION_CATALOG`) | Body `version` Admin đang xem. Chỉ gắn `VERIFIED` khi `version` còn khớp và chứng nhận còn `SELF_PROVIDED`, không thì trả `ERR-UC02-02` (AC-12). Không phát thông báo | UC-02 |
 
 ### 2.3 Nhóm `02-showcase` (UC-06 → UC-13)
 
@@ -87,6 +89,13 @@
 | `GET` | `/products/suggest` | Public | Gợi ý tự động tên sản phẩm (tối đa 8 gợi ý) | UC-10 |
 | `GET` | `/products/{slugOrId}` | Public / Owner | Chi tiết sản phẩm kèm gallery và danh sách lô công khai | UC-11 |
 
+**Phân loại (UC-12).** Cả hai danh sách xếp tăng dần theo `sortOrder`, rồi `name` và `id` khi trùng thứ tự.
+
+- `GET /categories`: mảng phân loại `PUBLISHED` gồm `id`, `name`, `status`, `sortOrder`. Dùng cho bộ lọc và ô chọn phân loại; không trả số sản phẩm.
+- `GET /admin/categories`: phân trang theo mục 1 (`page` từ 1, `limit` từ 1 đến 50, mặc định 20), gồm cả `HIDDEN`. Mỗi phần tử có thêm `productCount`, chỉ đếm sản phẩm `PUBLISHED` thuộc phân loại đó.
+- `POST /admin/categories` nhận `{ name }`, tạo ở trạng thái `PUBLISHED` với `sortOrder` bằng 0. `PATCH /admin/categories/{id}` nhận ít nhất một trong `name`, `sortOrder` (số nguyên 32 bit), `status` (`PUBLISHED` hoặc `HIDDEN`). Hai thao tác trả phân loại đã lưu, không kèm `productCount`.
+- Tên sau khi bỏ khoảng trắng hai đầu phải dài 1–100 ký tự và không trùng, không phân biệt hoa thường, kể cả với phân loại ẩn (`422 ERR-UC12-01`). Không thể ẩn nếu còn sản phẩm hiển thị (`409 ERR-UC12-02`). Người đã đăng nhập nhưng không có quyền quản lý phân loại nhận `403 ERR-UC12-03`.
+
 ### 2.4 Nhóm `03-traceability` (UC-14 → UC-17)
 
 | Method | Path | Vai trò | Mô tả | UC |
@@ -103,11 +112,27 @@
 | `GET` | `/seller/lots/{id}/qr` | Artisan | Xem QR và tải PNG / dữ liệu in tem 1–1000 tem (chặn tải/in nếu chưa `COMPLETED`) | UC-16 |
 | `GET` | `/trace/{qrToken}` | Public | Trang truy xuất nguồn gốc công khai (DTO riêng chống lộ Buyer/đơn DR) | UC-17 |
 
+#### UC-14 — Rules
+
+Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId` từ client. Chi tiết trường và giới hạn theo [từ điển dữ liệu](data-dictionary.md#bảng-lots); điều kiện và lỗi theo [UC-14](../brd/03-traceability/usecase.md#uc-14--quản-lý-lô-sản-xuất-tự-sinh-qr).
+
+| Action | Request | Response |
+|---|---|---|
+| Danh sách | `page` từ 1, `limit` 1–50 (mặc định 20), `state?` (LotState), `source?` (`PRODUCT` hoặc `CUSTOM_ORDER`), `productId?` hoặc `orderId?` (UUID, không kết hợp hai nguồn) | Phân trang theo mục 1, `createdAt DESC, id DESC`. Với `includeSources=true`, thêm `sources` để chọn nguồn khi tạo lô |
+| Tạo lô | `name`, `quantity`, `startDate`, `description?` và đúng một trong hai: `productId` hoặc `orderId` kèm `categoryId` | `201`, cùng DTO với chi tiết lô. Không nhận mã, token hoặc trạng thái do client đặt |
+| Chi tiết | `id` của lô | `200`, thông tin lô, nhật ký, đính chính và QR xem trước |
+| Sửa lô | Ít nhất một trong `name`, `quantity`, `startDate`, `description`, `categoryId` (đơn đặt riêng), `listOnProduct` (sản phẩm). Chỉ khi `IN_PROGRESS` | `200`, bản tóm tắt kèm `description` và `listOnProduct`; không đổi nguồn hoặc QR |
+| Chuyển trạng thái | `{ state }` là trạng thái đích, theo sơ đồ ở bảng trên | `200`, `{ id, state, everCompleted, reopenedAt }` |
+
+- `ERR-UC14-01` (422): `details.errors` là danh sách tên trường sai. Phân loại lô đặt riêng lấy từ `GET /categories`; chỉ kiểm trạng thái hiển thị khi chọn mới hoặc đổi phân loại.
+- `ERR-UC14-06` (500): lưu lô thành công nhưng chưa mã hóa được QR. `details.lot` chứa chi tiết lô, `qrUrl` không đổi và `qrDataUrl: null`. Sinh lại bằng `GET /seller/lots/{id}`, **không** gửi lại `POST`. Tải và in tem thuộc UC-16.
+- `ERR-UC14-09` (422): `POST /seller/lots` không tạo lô khi sản phẩm chưa có phân loại. Với `sources.products[].category` bằng `null`, form báo lỗi ngay và không gửi. Phân loại đã bị Ẩn vẫn được kế thừa.
+
 ### 2.5 Nhóm `04-quotation` (UC-18 → UC-24)
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/rfqs/eligible-shops` | Buyer | Danh sách xưởng đủ điều kiện nhận RFQ theo phân loại (loại xưởng của chính Buyer) | UC-18 |
+| `GET` | `/rfqs/eligible-shops` | Buyer | Xem trước xưởng nhận theo sản phẩm, gian hàng hoặc phân loại; loại xưởng của Buyer | UC-18 |
 | `POST` | `/rfqs` | Buyer | Tạo nháp hoặc gửi RFQ | UC-18 |
 | `PATCH` | `/rfqs/{id}` | Buyer | Sửa bản nháp RFQ hoặc gửi bản nháp | UC-18 |
 | `DELETE` | `/rfqs/{id}` | Buyer | Xóa bản nháp RFQ | UC-18 |
@@ -116,7 +141,7 @@
 | `POST` | `/rfqs/{id}/cancel` | Buyer | Hủy RFQ trước khi chấp nhận (khóa `rfqs`, đóng báo giá) | UC-23 |
 | `GET` | `/rfqs` | Buyer | Danh sách RFQ của Buyer | UC-21 |
 | `GET` | `/rfqs/{id}` | Buyer | Chi tiết RFQ, bảng so sánh báo giá và lịch sử `rfq_events` | UC-20, 21 |
-| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá (`quoteId`, `revision`, `Idempotency-Key`) → tạo đơn DR + chụp `deposit_due_at` + link ZaloPay | UC-20 |
+| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá, tạo đơn DR; chỉ có hạn và link thanh toán khi cọc > 0% (xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies)) | UC-20 |
 | `POST` | `/quotes/{id}/request-update` | Buyer | Gửi Yêu cầu cập nhật giá cho báo giá hết hiệu lực (hạn 3 ngày) | UC-20 |
 | `GET` | `/seller/invitations` | Artisan | Danh sách lời mời RFQ của xưởng | UC-21 |
 | `GET` | `/seller/invitations/{id}` | Artisan | Chi tiết lời mời (che PII Buyer trước khi chốt) và các phiên bản báo giá của xưởng | UC-19, 21 |
@@ -129,6 +154,55 @@
 | `POST` | `/custom-orders/{id}/transitions` | Artisan, Buyer | Chuyển trạng thái sản xuất/giao hàng/xác nhận nhận hàng | UC-22 |
 | `POST` | `/custom-orders/{id}/collect-balance` | Artisan | Xác nhận đã thu phần tiền còn lại (hợp lệ cả sau khi Hoàn tất) | UC-22 |
 | `GET` | `/custom-orders/{id}/lots` | Buyer | Xem danh sách lô và nhật ký sản xuất của đơn đặt riêng của mình | UC-24 |
+
+#### 2.5.1 RFQ (UC-18, UC-23)
+
+Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá). Giới hạn tích hợp thanh toán cọc xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies).
+
+| Action | Request | Response |
+|---|---|---|
+| Xem trước xưởng | `GET /rfqs/eligible-shops` với `sampleProductId`, `targetShopId` hoặc `categoryId` theo nguồn | `{ shops: [{ id, name }], fallbackRequired, sampleProductSnapshot? }` |
+| Tải từng ảnh mẫu | `POST /assets/upload` multipart: `file`, `ownerKind=RFQ`, `purpose=SAMPLE`, không truyền `ownerId` | Dùng `id` trong `sampleAssetIds`; đọc ảnh riêng tư qua `url`, `thumbnailUrl` có kiểm quyền |
+| Lưu nháp hoặc gửi | `POST /rfqs` hoặc `PATCH /rfqs/{id}` với nội dung bên dưới | `201` (POST) hoặc `200` (PATCH), `{ id, code, status }` |
+| Xóa nháp | `DELETE /rfqs/{id}` | `204`, không có body |
+| Gia hạn, nhân bản, hủy | `POST` tương ứng `/extend` với `{ deadline }`, `/clone` với `{}`, `/cancel` với `{ cancelReason? }` trên RFQ | `201 { id, code, status }` của yêu cầu sau thao tác; nhân bản trả nháp mới |
+
+- Body: `{ status?, source?, targetShopId?, sampleProductId?, categoryId?, specifications?, quantity?, unit?, desiredDate?, deliveryMethod?, recipientSnapshot?, deadline?, sampleAssetIds?, confirmBroadcast? }`. Cần `source` khi tạo. Chọn `DRAFT` để lưu một phần, `SENT` để kiểm tra đủ trường và gửi. PATCH giữ các trường không truyền của nháp cùng nguồn. Không sửa nội dung sau khi gửi.
+- Khi `deliveryMethod=SHOP_DELIVERY`, `recipientSnapshot` nhận `{ provinceCode, wardCode, addressDetail, phone }`. Chọn mã theo `GET /address-units` của checkout; phường/xã phải thuộc tỉnh đã chọn, địa chỉ chi tiết 1–150 ký tự, số điện thoại di động Việt Nam 10 chữ số. Backend lấy tên khu vực từ danh mục và họ tên từ tài khoản Buyer. Nháp được lưu thiếu trường; khi gửi, thiếu/sai trả `422 ERR-UC18-01` với `details.errors`. `PICKUP` không lưu địa chỉ giao.
+- `FROM_PRODUCT` dùng `sampleProductId`; `DIRECT_SHOP` dùng `targetShopId`; `BROADCAST_CATEGORY` dùng `categoryId`. Khi `fallbackRequired=true`, chỉ gửi cho toàn bộ xưởng đủ điều kiện nếu Buyer xác nhận `confirmBroadcast=true`. Máy chủ xác định lại nơi nhận, không nhận danh sách xưởng từ client. Hết xưởng khi gửi chung: `409 ERR-UC18-05`, `details.draftId` trỏ đến nháp được giữ lại.
+- Ngày nhập `desiredDate`, `deadline`, `validUntil` dùng `YYYY-MM-DD`. Hai hạn tính đến hết 23:59 giờ Việt Nam, trả về mốc ISO-8601 UTC. Hạn trả lời cập nhật giá và hạn cọc là mốc tính từ thời điểm phát sinh, không làm tròn đến cuối ngày.
+
+#### 2.5.2 Quote (UC-19, UC-20)
+
+| Action | Request | Check |
+|---|---|---|
+| Gửi hoặc cập nhật báo giá | `POST /seller/invitations/{id}/quotes` với `{ revision?, unitPrice, shippingFee, leadTime, depositPercent, depositDeadlineDays?, validUntil, terms? }` | Lần đầu bỏ `revision`; khi cập nhật gửi phiên bản đang xem. Máy chủ sinh phiên bản tiếp theo, tính `amount` và `depositDue` bằng VND nguyên |
+| Không nhận | `POST /seller/invitations/{id}/decline` với `{ declineReason, declineNote? }` | `OTHER` bắt buộc ghi chú |
+| Yêu cầu cập nhật giá | `POST /quotes/{id}/request-update` với `{}` | Dùng ID báo giá đã hết hiệu lực; xem `updateRequestStatus`, `updateDeadline` trên lời mời |
+| Từ chối cập nhật | `POST /seller/invitations/{id}/decline-update` với `{}` | Dùng ID lời mời, không đổi từ Đã báo giá sang Không nhận |
+
+Các lệnh của xưởng trả `201` kèm chi tiết lời mời sau thay đổi, như `GET /seller/invitations/{id}`. Yêu cầu cập nhật của Buyer trả `201 { id, updateRequestStatus: "PENDING", updateDeadline }` với `id` là ID lời mời.
+
+#### 2.5.3 Custom order (UC-20, UC-22)
+
+- `POST /rfqs/{id}/accept`: header `Idempotency-Key` bắt buộc (8–100 ký tự), body `{ quoteId, revision }`. Thành công `201 { orderId, code, state, depositDue, depositDueAt, payUrl }`. Với cọc 0%: `PENDING_PRODUCTION`, `depositDue=0`, `depositDueAt=null`, `payUrl=null`. Cùng Buyer, khóa và nội dung trả lại đơn đã ghi; dùng lại khóa với RFQ, báo giá hoặc phiên bản khác trả `409 ERR-SYS-03`. Thiếu hoặc sai độ dài khóa: `400 ERR-SYS-01`.
+- `POST /custom-orders/{id}/deposit-retry`: không tạo lại đơn, không dời hạn cọc. Đơn không đủ điều kiện thanh toán lại trả `409 ERR-UC20-07`. [Giới hạn tích hợp cọc](../srs/04-quotation/01-architecture.md#dependencies).
+- `POST /custom-orders/{id}/transitions`: `{ state, shippingNote?, balanceCollected? }`. Xưởng gửi `IN_PRODUCTION`, `SHIPPING` (có thể kèm `shippingNote`; bỏ bước này nếu `PICKUP`), `DELIVERED` (bắt buộc `balanceCollected` là boolean). Buyer gửi `COMPLETED`.
+- `POST /custom-orders/{id}/collect-balance`: `{}`. Xưởng xác nhận đã thu sau khi giao, kể cả đơn đã hoàn tất. Hai thao tác cập nhật đơn trả `200 { id, state, paymentState }`.
+
+#### 2.5.4 Query (UC-21)
+
+Danh sách dùng `page` từ 1, `q` tìm mã (tối đa 20 ký tự), `tab` lọc theo bảng. Trả `{ items, page, limit: 10, total, totalPages }`, mới nhất trước. Chi tiết không tồn tại hoặc ngoài phạm vi đọc trả `404 ERR-UC21-01`.
+
+| GET | Tab | Chi tiết |
+|---|---|---|
+| `/rfqs` | `ALL`, `DRAFT`, `PROCESSING` (Đã gửi hoặc Đang nhận báo giá), `ACCEPTED`, `CANCELLED`, `EXPIRED` | `/rfqs/{id}`: nội dung RFQ, `assets`, `events`, `invitations[]` kèm phản hồi và `quotes[]` theo phiên bản mới nhất trước, `orderId` và `orderState` khi đã chốt |
+| `/seller/invitations` | `ALL`, `PENDING`, `QUOTED`, `DECLINED`, `CLOSED` | `/seller/invitations/{id}`: lời mời, `rfq` đã lọc, `shopStatus`, `quotes` chỉ của xưởng. Khi mở thông báo, có thể tra bằng ID RFQ trong phạm vi xưởng hiện tại; dùng ID lời mời để ghi |
+| `/custom-orders?role=buyer` hoặc `?role=seller` | `ALL` hoặc một `CustomOrderState` | `/custom-orders/{id}`: thông tin đơn, `role`, `recipientSnapshot`, `deliverySnapshot`, `shippingNote`, `deliveredAt`, `balanceCollectedAt`, `rfq` và `quote` lúc chốt, `events` |
+
+- Mỗi mục trong danh sách RFQ hoặc lời mời dùng cùng cấu trúc với chi tiết tương ứng. `CLOSED` là bộ lọc, không phải trạng thái lời mời. Xưởng có yêu cầu cập nhật giá còn hạn vẫn thấy mục này trong `QUOTED` kể cả khi RFQ đã hết hạn.
+- Với `SHOP_DELIVERY`, `rfq.recipientSnapshot` trên danh sách, chi tiết và phản hồi thao tác lời mời chỉ gồm `{ provinceName, wardName }`. Sau khi Buyer chấp nhận, chỉ xưởng có đơn được xem đủ `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; xưởng được mời khác vẫn nhận bản đã che. Thông báo không chứa địa chỉ hoặc liên hệ.
+- Mỗi đơn trong danh sách trả `{ id, code, state, paymentState, shopName, deliveryMethod, amount, depositDue, depositDueAt, createdAt, rfqCode, quantity, unit }`. Không có thông tin liên hệ. `role` bắt buộc khi lấy danh sách; với chi tiết, máy chủ xác định `role` từ quan hệ với đơn.
 
 ### 2.6 Nhóm `05-village-map` (UC-25 → UC-26)
 
@@ -159,11 +233,11 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `GET` | `/me/notifications/unread-count` | Đã đăng nhập | Trả số thông báo chưa đọc (dùng cho polling 60 giây) | UC-29 |
-| `GET` | `/me/notifications` | Đã đăng nhập | Danh sách thông báo phân trang cursor (20 dòng/lần, mới nhất trước) | UC-29 |
-| `GET` | `/me/notifications/{id}` | Đã đăng nhập | Mở trực tiếp thông báo (trả cùng `ERR-UC29-03` nếu không tồn tại hoặc của người khác) | UC-29 |
-| `POST` | `/me/notifications/{id}/read` | Đã đăng nhập | Đánh dấu đã đọc (idempotent) | UC-29 |
-| `POST` | `/me/notifications/read-all` | Đã đăng nhập | Đánh dấu tất cả là đã đọc | UC-29 |
+| `GET` | `/me/notifications/unread-count` | Đã đăng nhập | Trả `{ count }` (số dòng `readAt IS NULL` của tài khoản đang đăng nhập; dùng cho polling 60 giây). Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `GET` | `/me/notifications` | Đã đăng nhập | Query `cursor?` (UUID của bản ghi cuối trang trước `nextCursor`; bỏ trống hoặc chỉ gồm khoảng trắng thì lấy trang đầu; giá trị khác sai định dạng UUID trả `ERR-SYS-07` 422; UUID không tồn tại hoặc của tài khoản khác trả trang rỗng `{ items: [], nextCursor: null, hasMore: false }`), `limit?` (`1..20`, mặc định `20`), `filter?` (`all` mặc định \| `unread`). Xếp `createdAt DESC, id DESC`, phạm vi `userId` hiện tại. Trả `{ items, nextCursor, hasMore }`; mỗi phần tử chỉ gồm `id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`. Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `GET` | `/me/notifications/{id}` | Đã đăng nhập | Mở trực tiếp một thông báo, trả đúng 1 phần tử (`id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`). Không tồn tại, thuộc tài khoản khác hoặc `id` không phải UUID đều trả cùng `ERR-UC29-03` (404), không đổi trạng thái. Lỗi hệ thống trả `ERR-UC29-01` (500) | UC-29 |
+| `POST` | `/me/notifications/{id}/read` | Đã đăng nhập | Đánh dấu đã đọc (`200`, idempotent: chỉ ghi `readAt = now()` khi đang `null`), trả phần tử sau cập nhật (`id`, `template`, `area`, `targetType`, `targetId`, `title`, `body`, `readAt`, `createdAt`). Không tồn tại, thuộc tài khoản khác hoặc `id` không phải UUID đều trả cùng `ERR-UC29-03` (404), không tác động dòng khác | UC-29 |
+| `POST` | `/me/notifications/read-all` | Đã đăng nhập | Đánh dấu tất cả thông báo chưa đọc của tài khoản (`readAt IS NULL`, kể cả dòng chưa tải) là đã đọc trong một lệnh cập nhật (`200`), trả `{ updated }`. Lỗi DB trả `ERR-UC29-02` (500), không đổi trạng thái | UC-29 |
 
 ### 2.9 Nhóm `08-order` (UC-30 → UC-33)
 
@@ -181,9 +255,9 @@
 | `POST` | `/orders/{id}/payment-retry` | Buyer | Tra giao dịch cũ với cổng trước; đã thành công thì trả `payUrl: null`, chưa thì tạo giao dịch mới trong hạn 15 phút (hạn không đổi). Đơn không còn Chờ thanh toán hoặc quá hạn trả `ERR-UC31-09`; cổng lỗi trả `ERR-UC31-06` | UC-31 |
 | `GET` | `/orders/{id}/payment-status` | Buyer | Tra trạng thái giao dịch đang mở với cổng, áp dụng kết quả và trả đơn (`payment.status`, `minutesLeft`) | UC-31 |
 | `POST` | `/payments/webhooks/{provider}` | Payment Gateway | Webhook callback ZaloPay/VNPay (xác minh chữ ký & số tiền, idempotent, tự hoàn nếu đến muộn). `provider` khớp `PAYMENT_DRIVER` (`mock` \| `zalopay`). ZaloPay: body `{ data, mac, type }`, MAC HMAC-SHA256 bằng key2 trên `data`; trả `{ return_code: 1 }` khi hợp lệ, `{ return_code: -1 }` khi sai chữ ký. Spec ZaloPay: [vendor/zalopay-openapi.yaml](vendor/README.md) | UC-31, 20, 33 |
-| `GET` | `/orders` | Buyer, Artisan | Danh sách đơn mua hàng lọc theo 8 trạng thái, mã đơn (`?role=buyer\|seller`) | UC-32 |
-| `GET` | `/orders/{id}` | Buyer, Artisan | Chi tiết đơn mua hàng, thanh toán và lịch sử `order_events`. Hiện trả cho Buyer chủ đơn (trang kết quả UC-31); phía xưởng và lịch sử làm ở UC-32 | UC-31, 32 |
-| `POST` | `/orders/{id}/transitions` | Artisan, Buyer | Xác nhận, từ chối, chuẩn bị, giao hàng, xác nhận nhận hàng / thu COD | UC-32 |
+| `GET` | `/orders` | Buyer, Artisan | Query `role` (`buyer` \| `seller`, bắt buộc), `state` (1 trong 8 trạng thái), `q` (tối đa 50 ký tự, khớp một phần, không phân biệt hoa thường và dấu qua `f_unaccent`: mã đơn, tên sản phẩm trong `order_lines.product_snapshot`; `seller` thêm tên và số điện thoại người nhận, `buyer` thêm tên xưởng), `cursor` (id đơn cuối trang trước). Mới nhất trước, 20 đơn mỗi trang, trả `items[]` (`code`, `createdAt`, `itemCount`, `amount`, `deliveryMethod`, `paymentMethod`, `state`, `paymentState`, `confirmDueAt` khi Chờ xác nhận, `shop`, `firstItem` (`name`, `image` theo bản chụp), `otherItemCount`, `updatedAt` = thời điểm bước lịch sử gần nhất; riêng `role=seller` thêm `recipientName`, `area` (phường, tỉnh khi xưởng tự giao) và `hasNote`) và `nextCursor`. Admin, hoặc `seller` khi tài khoản không có xưởng, trả `ERR-UC32-05` | UC-32 |
+| `GET` | `/orders/{id}` | Buyer, Artisan | Chi tiết đơn cho Buyer chủ đơn hoặc xưởng của đơn; người khác trả `ERR-UC32-05` (404, không lộ đơn có tồn tại). Món theo bản chụp lúc đặt, `slug` là `null` khi sản phẩm không còn công khai. Kèm `history[]` từ `order_events` (mới nhất trước, `actor` = `BUYER` \| `SHOP` \| `SYSTEM`), `refund` (`state`, `amount`) khi có hoàn tiền, `role` và `allowedActions[]` của người xem | UC-31, 32 |
+| `POST` | `/orders/{id}/transitions` | Artisan, Buyer | Body `action`: xưởng dùng `CONFIRM`, `REJECT` (kèm `reason` 10–500 ký tự, sai trả `ERR-UC32-02`), `START_DELIVERY` (không dùng cho Nhận tại xưởng), `MARK_DELIVERED` (đơn COD kèm `cashCollected: true`, thiếu trả `ERR-UC32-04`); Buyer dùng `CONFIRM_RECEIVED`. `fromState` là trạng thái người dùng đang thấy; khác trạng thái hiện tại trả `ERR-UC32-01`. Sai thứ tự trả `ERR-UC32-03` (`details.from`, `details.to`); thao tác của bên kia trả `ERR-UC32-05`. Từ chối hoàn số lượng và xếp hàng hoàn tiền nếu đã thanh toán online. Trả đơn như `GET /orders/{id}` | UC-32 |
 | `POST` | `/orders/{id}/cancel` | Buyer, Artisan | Hủy trực tiếp đơn MH hoặc đơn DR (xưởng hủy `Đang chuẩn bị` truyền `restocked_qty` từng dòng) | UC-33 |
 | `POST` | `/orders/{id}/cancel-requests` | Buyer | Gửi yêu cầu hủy đơn DR đang sản xuất kèm lý do | UC-33 |
 | `POST` | `/orders/{id}/cancel-requests/{reqId}/withdraw` | Buyer | Rút yêu cầu hủy đang chờ xưởng | UC-33 |

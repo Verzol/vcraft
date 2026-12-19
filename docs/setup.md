@@ -45,6 +45,38 @@ Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Đ�
 
 Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraft.vn"}`, copy `token`, bấm **Authorize**, dán vào ô Bearer.
 
+### Seed orders (UC-32)
+
+Đơn mua hàng COD của `buyer@vcraft.vn` tại xưởng của `artisan@vcraft.vn`, mã `MH-2025-01xx` để không trùng mã đơn thật. Mỗi lần `npm run db:seed` xóa các đơn này, trả lại số lượng đã giữ rồi tạo lại với mốc thời gian tính từ lúc chạy.
+
+| Code | State | Delivery | Use for |
+|---|---|---|---|
+| `MH-2025-0101` | Chờ xác nhận, có ghi chú | Xưởng tự giao | Xác nhận, Bắt đầu giao, Đã giao; hoặc Từ chối |
+| `MH-2025-0102` | Chờ xác nhận | Nhận tại xưởng | Xác nhận rồi Đã bàn giao tại xưởng |
+| `MH-2025-0103` | Chờ xác nhận, đã quá hạn | Nhận tại xưởng | Job `order.expire-unconfirmed` hủy đơn (job chạy mỗi 15 phút) |
+| `MH-2025-0104` | Đang chuẩn bị | Xưởng tự giao | Bắt đầu giao |
+| `MH-2025-0105` | Đang chuẩn bị | Nhận tại xưởng | Bắt đầu giao bị chặn (`ERR-UC32-03`), Đã bàn giao |
+| `MH-2025-0106` | Đang giao | Xưởng tự giao | Đã giao khi chưa tích đã thu tiền (`ERR-UC32-04`) |
+| `MH-2025-0107` | Đã giao 1 ngày | Nhận tại xưởng | Buyer bấm Đã nhận hàng |
+| `MH-2025-0108` | Đã giao 8 ngày | Xưởng tự giao | Job `order.auto-complete` hoàn tất đơn |
+| `MH-2025-0109` | Hoàn tất | Nhận tại xưởng | Lịch sử đủ bước |
+| `MH-2025-0110` | Bị từ chối | Xưởng tự giao | Lý do từ chối, Mua lại |
+| `MH-2025-0111` | Đã hủy (quá 3 ngày) | Nhận tại xưởng | Lý do hủy, Mua lại |
+| `MH-2025-0112` | Chờ xác nhận, của `buyer2@vcraft.vn` | Nhận tại xưởng | `buyer@vcraft.vn` mở đơn này bị chặn (`ERR-UC32-05`) |
+
+Chạy job ngay không cần chờ: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`.
+
+### Seed moderation (UC-02 Alt-05, Alt-06)
+
+Mỗi lần `npm run db:seed` đặt lại tên, địa chỉ, ghim của 2 xưởng mẫu và tạo lại dữ liệu dưới. Mở bằng `moderator@vcraft.vn` ở `/admin/moderation`.
+
+| Data | State | Use for |
+|---|---|---|
+| Xưởng Mây Tre Đan Phú Vinh Gia Truyền: đổi địa chỉ sang Xóm Đình kèm ghim mới | Chờ duyệt | Duyệt (địa chỉ và ghim đổi cùng lúc) hoặc Từ chối |
+| Xưởng Đan Lục Bình Hùng Phát: đổi tên | Chờ duyệt | Duyệt hoặc Từ chối, lý do 10–500 ký tự |
+| Xưởng Mây Tre Đan Phú Vinh Gia Truyền: đổi tên có năm 1990 | Bị từ chối | Lịch sử "Yêu cầu trước của xưởng" |
+| 3 chứng nhận của Xưởng Mây Tre Đan Phú Vinh Gia Truyền, mỗi cái 1 ảnh trong MinIO | 2 Do xưởng cung cấp, 1 BQL đã xác minh | Xác minh (Alt-06) |
+
 ## 4. URLs & commands
 
 | URL | Use for |

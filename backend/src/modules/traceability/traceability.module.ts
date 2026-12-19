@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { LotsController } from './lots.controller';
+import { LotsService } from './lots.service';
 
 /**
  * Owner: Hưng Phan — docs/brd/03-traceability
@@ -7,7 +9,7 @@ import { Module } from '@nestjs/common';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  controllers: [],
-  providers: [],
+  controllers: [LotsController],
+  providers: [LotsService],
 })
 export class TraceabilityModule {}

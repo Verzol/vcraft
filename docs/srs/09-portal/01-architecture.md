@@ -17,6 +17,8 @@ API dùng tiền tố `/api`. Backend lấy danh tính từ phiên và kiểm qu
 
 `GET, POST /admin/admins` · `PATCH /admin/admins/{id}/permissions` · `PUT /admin/admins/{id}/status` · `POST /admin/admins/{id}/reset-password`
 
+Tham số `id` sai định dạng UUID trả [`422 ERR-SYS-07`](../../design/api.md#1-quy-ước-chung).
+
 Chỉ Trưởng BQL được tạo Admin, sửa quyền, khóa, mở khóa và đặt lại mật khẩu. Kiểm tra quyền hiện hành ở Backend trước mỗi lệnh. Thay tập quyền nguyên tử và yêu cầu ít nhất một nhóm. Khóa hoặc đặt lại mật khẩu thu hồi mọi phiên trong cùng giao dịch. Bảo vệ tài khoản Trưởng BQL duy nhất cả khi gọi API trực tiếp.
 
 ## UC-35 — Theo dõi và thống kê giao dịch, đơn hàng toàn hệ thống

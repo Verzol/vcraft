@@ -33,9 +33,15 @@ Giữ hàng nguyên tử cho đúng một xưởng: khóa `products` theo thứ 
 
 Tra cứu toàn sàn thuộc UC-35. Admin không được chuyển trạng thái đơn.
 
-`GET /orders/{id}` · `POST /orders/{id}/transitions`
+`GET /orders` · `GET /orders/{id}` · `POST /orders/{id}/transitions`
 
-Kiểm quyền Buyer/xưởng từng bước. Xử lý nhận tại xưởng và giao hàng theo luồng khác nhau. Tác vụ hết hạn kiểm tra lại trạng thái.
+| Phần | Cách làm |
+|---|---|
+| Quyền | Đơn chỉ trả cho Buyer chủ đơn hoặc xưởng của đơn; người khác nhận `ERR-UC32-05` (BR-10). Buyer chỉ dùng `CONFIRM_RECEIVED`, xưởng dùng các thao tác còn lại (BR-2) |
+| Chuyển trạng thái | Một bảng thao tác theo trạng thái (BR-1, BR-5) dùng chung cho nút trên màn hình (`allowedActions`) và kiểm tra ở backend. Khóa dòng đơn (`SELECT … FOR UPDATE`) rồi mới đọc trạng thái, nên hai thao tác cùng lúc không chồng nhau (Alt-07) |
+| Từ chối, tự hủy | Cùng transaction: đổi trạng thái, hoàn số lượng (`order_lines.restocked_qty`), tạo dòng `refunds` nếu đơn đã thanh toán online, ghi `order_events`, phát thông báo qua outbox |
+| Hoàn tiền | `RefundService` (UC-33 Alt-08): job mỗi phút gọi cổng với `idempotency_key` = `payment_id:reason`; lỗi thì thử lại sau 1p → 5p → 15p → 1h → 6h, hết lượt thì `FAILED`. Chỉ khi cổng xác nhận mới chuyển `payment_state = REFUNDED` |
+| Job | `order.expire-unconfirmed` (15 phút): Chờ xác nhận quá `confirm_due_at` thì hủy (Alt-03). `order.auto-complete` (02:00): Đã giao quá 7 ngày thì Hoàn tất (Alt-04). Mỗi job kiểm tra lại trạng thái và hạn trên dòng đơn trước khi đổi |
 
 **Dữ liệu liên quan** `orders`, `order_lines`, `order_events`, `payment_attempts`, `events`.
 

@@ -17,6 +17,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAuth } from '@/components/providers/auth-provider';
 import { useNotifications } from '@/hooks/use-notifications';
 import { cn } from '@/lib/cn';
 import {
@@ -24,7 +25,10 @@ import {
   DAY_GROUP_LABEL,
   dayGroup,
   formatNotificationTime,
-  notificationHref,
+  NOTIFICATION_ERROR_LOAD,
+  notificationDetailHref,
+  notificationsPageHref,
+  truncateNotificationBody,
   type AppNotification,
   type DayGroup,
   type NotificationArea,
@@ -48,18 +52,27 @@ const AREA_TEXT: Record<NotificationArea, string> = {
   ADMIN: 'text-[var(--status-info-fg)]',
 };
 
-type Filter = 'all' | 'unread' | NotificationArea;
-
 /**
  * Notification centre (UC-29) — owner: Hưng Phan.
- * Bell with unread count → 360px panel (look A · Gọn, same as the account menu and dropdowns): latest 10, filters (unread / by area when the account has
- * more than one), grouped by day, each row with kind icon, area label (BR-8), time and target code.
- * Opening the panel does not mark anything read; clicking a row does.
+ * Bell with unread count → 360px panel (BRD Main Flow step 2): header with unread count + "Đọc hết",
+ * latest 10 rows grouped by day (each row with kind icon, area label BR-8, ≤ 100-char body preview, time),
+ * and "Xem tất cả". Opening the panel never marks anything read; clicking a row goes through `/notifications/{id}`.
  */
 export function NotificationBell() {
-  const { items, unread, loading, error, source, areas, reload, markRead, markAllRead } = useNotifications();
+  const { user } = useAuth();
+  const {
+    items,
+    unread,
+    loading,
+    loaded,
+    error,
+    markingAll,
+    loadPanel,
+    reload,
+    markReadOptimistic,
+    markAllRead,
+  } = useNotifications();
   const [open, setOpen] = useState(false);
-  const [filter, setFilter] = useState<Filter>('all');
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const [ringKey, setRingKey] = useState(0);
@@ -74,7 +87,11 @@ export function NotificationBell() {
   useEffect(() => {
     if (!open) return;
     const close = (event: MouseEvent | KeyboardEvent) => {
-      if (event instanceof KeyboardEvent ? event.key === 'Escape' : !root.current?.contains(event.target as Node)) {
+      if (
+        event instanceof KeyboardEvent
+          ? event.key === 'Escape'
+          : !root.current?.contains(event.target as Node)
+      ) {
         setOpen(false);
       }
     };
@@ -86,33 +103,26 @@ export function NotificationBell() {
     };
   }, [open]);
 
-  const visible = useMemo(
-    () =>
-      items.filter((n) =>
-        filter === 'all' ? true : filter === 'unread' ? !n.readAt : n.area === filter,
-      ),
-    [items, filter],
-  );
-
   const groups = useMemo(() => {
     const map = new Map<DayGroup, AppNotification[]>();
-    for (const n of visible) {
+    for (const n of items) {
       const g = dayGroup(n.createdAt);
       map.set(g, [...(map.get(g) ?? []), n]);
     }
     return [...map.entries()];
-  }, [visible]);
+  }, [items]);
 
-  const filters: { value: Filter; label: string; count?: number }[] = [
-    { value: 'all', label: 'Tất cả' },
-    { value: 'unread', label: 'Chưa đọc', count: unread },
-    ...(areas.length > 1 ? areas.map((a) => ({ value: a as Filter, label: AREA_LABEL[a] })) : []),
-  ];
+  const allNotificationsHref = notificationsPageHref(user);
+  const unreadBadgeLabel = unread > 99 ? '99+' : String(unread);
 
   return (
     <div ref={root} className="relative">
       <IconButton
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (next) void loadPanel();
+        }}
         aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'}
         aria-expanded={open}
         aria-haspopup="dialog"
@@ -142,17 +152,19 @@ export function NotificationBell() {
             className="fixed inset-x-3 top-[76px] z-50 flex max-h-[min(520px,calc(100dvh-96px))] flex-col overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] shadow-[var(--shadow-md)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[360px]"
           >
             {/* Header */}
-            <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-3">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
               <div className="flex items-baseline gap-2">
                 <h2 className="font-display text-[15px] font-semibold">Thông báo</h2>
                 {unread > 0 && (
-                  <span className="text-[12.5px] font-medium text-[var(--brand-rattan)]">{unread} mới</span>
+                  <span className="text-[12.5px] font-medium text-[var(--brand-rattan)]">
+                    {unreadBadgeLabel} mới
+                  </span>
                 )}
               </div>
               <button
                 type="button"
                 onClick={() => void markAllRead()}
-                disabled={unread === 0}
+                disabled={items.length === 0 || unread === 0 || markingAll}
                 className="-mr-1.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[12.5px] font-medium text-[var(--brand-bamboo)] transition-colors hover:bg-[var(--bg-subtle)] disabled:text-[var(--text-muted)] disabled:hover:bg-transparent"
               >
                 <CheckCheck className="h-[15px] w-[15px]" strokeWidth={1.75} />
@@ -160,98 +172,87 @@ export function NotificationBell() {
               </button>
             </div>
 
-            {/* Filters */}
-            <div role="group" aria-label="Lọc thông báo" className="flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-4 pb-2.5 [scrollbar-width:none]">
-              {filters.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  aria-pressed={filter === f.value}
-                  onClick={() => setFilter(f.value)}
-                  className={cn(
-                    'inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[12.5px] transition-colors',
-                    filter === f.value
-                      ? 'bg-[var(--cta-bg)] font-medium text-[var(--cta-fg)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]',
-                  )}
-                >
-                  {f.label}
-                  {!!f.count && (
-                    <span
-                      className={cn(
-                        'rounded-full px-1.5 text-[11px] font-semibold leading-[18px]',
-                        filter === f.value ? 'bg-white/20' : 'bg-[var(--bg-surface)] text-[var(--brand-rattan)]',
-                      )}
-                    >
-                      {f.count}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
-
             {/* List */}
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {loading ? (
+              {loading && !loaded ? (
                 <ListSkeleton />
-              ) : error ? (
+              ) : error && items.length === 0 ? (
                 <PanelMessage
                   icon={<RefreshCw className="h-5 w-5" strokeWidth={1.6} />}
-                  title="Chưa tải được thông báo"
+                  title={NOTIFICATION_ERROR_LOAD}
                   description="Kiểm tra kết nối mạng rồi thử lại."
                   action={
                     <button
                       type="button"
                       onClick={() => void reload()}
-                      className="rounded-full bg-[var(--cta-bg)] px-4 py-2 text-[13px] font-medium text-[var(--cta-fg)]"
+                      className="rounded-full bg-[var(--cta-bg)] px-4 py-2 text-[13px] font-medium text-[var(--cta-fg)] transition-colors hover:bg-[var(--cta-hover)]"
                     >
                       Thử lại
                     </button>
                   }
                 />
-              ) : visible.length === 0 ? (
-                <PanelMessage
-                  icon={<BellOff className="h-5 w-5" strokeWidth={1.6} />}
-                  title={filter === 'unread' ? 'Bạn đã đọc hết thông báo' : 'Chưa có thông báo'}
-                  description="Khi đơn hàng, báo giá hay hồ sơ xưởng có thay đổi, thông báo sẽ hiện ở đây."
-                />
               ) : (
-                groups.map(([group, rows]) => (
-                  <section key={group} aria-label={DAY_GROUP_LABEL[group]}>
-                    <h3 className="sticky top-0 z-[1] bg-[var(--bg-surface)]/95 px-4 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)] backdrop-blur">
-                      {DAY_GROUP_LABEL[group]}
-                    </h3>
-                    <ul className="space-y-0.5 px-1.5 pb-1">
-                      {rows.map((n) => (
-                        <NotificationRow
-                          key={n.id}
-                          n={n}
-                          onOpen={() => {
-                            void markRead(n.id);
-                            setOpen(false);
-                          }}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                ))
+                <>
+                  {error && (
+                    <div
+                      role="alert"
+                      className="mx-3 mt-2.5 flex items-center justify-between gap-2 rounded-[var(--radius-sm)] border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-[12.5px] text-[var(--status-danger-fg)]"
+                    >
+                      <span>{NOTIFICATION_ERROR_LOAD}</span>
+                      <button
+                        type="button"
+                        onClick={() => void reload()}
+                        className="shrink-0 font-semibold underline underline-offset-2"
+                      >
+                        Thử lại
+                      </button>
+                    </div>
+                  )}
+
+                  {items.length === 0 ? (
+                    <PanelMessage
+                      icon={<BellOff className="h-5 w-5" strokeWidth={1.6} />}
+                      title="Bạn chưa có thông báo nào"
+                      description="Khi đơn hàng, báo giá hay hồ sơ xưởng có thay đổi, thông báo sẽ hiện ở đây."
+                    />
+                  ) : (
+                    groups.map(([group, rows]) => (
+                      <section key={group} aria-label={DAY_GROUP_LABEL[group]}>
+                        <h3 className="sticky top-0 z-[1] bg-[var(--bg-surface)]/95 px-4 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)] backdrop-blur">
+                          {DAY_GROUP_LABEL[group]}
+                        </h3>
+                        <ul className="space-y-0.5 px-1.5 pb-1">
+                          {rows.map((n) => (
+                            <NotificationRow
+                              key={n.id}
+                              n={n}
+                              href={notificationDetailHref(n.id, user)}
+                              onOpen={() => {
+                                markReadOptimistic(n.id);
+                                setOpen(false);
+                              }}
+                            />
+                          ))}
+                        </ul>
+                      </section>
+                    ))
+                  )}
+                </>
               )}
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] px-4 py-2.5">
-              {source === 'demo' ? (
-                <span className="text-[11px] text-[var(--text-muted)]">Dữ liệu mẫu · chờ API UC-29</span>
-              ) : (
-                <span />
-              )}
+            <div className="flex items-center justify-end gap-3 border-t border-[var(--border-subtle)] px-4 py-2.5">
               <Link
-                href="/notifications"
+                href={allNotificationsHref}
                 onClick={() => setOpen(false)}
                 className="group inline-flex items-center gap-1 text-[13px] font-medium text-[var(--brand-bamboo)]"
               >
                 Xem tất cả
-                <ArrowRight className="h-[15px] w-[15px] transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
+                <ArrowRight
+                  className="h-[15px] w-[15px] transition-transform group-hover:translate-x-0.5"
+                  strokeWidth={1.75}
+                />
               </Link>
             </div>
           </motion.div>
@@ -261,43 +262,56 @@ export function NotificationBell() {
   );
 }
 
-function NotificationRow({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
+function NotificationRow({
+  n,
+  href,
+  onOpen,
+}: {
+  n: AppNotification;
+  href: string;
+  onOpen: () => void;
+}) {
   const kind = KIND[n.targetType] ?? KIND.ARTICLE;
   const Icon = kind.icon;
   const unread = !n.readAt;
   return (
     <li>
       <Link
-        href={notificationHref(n)}
+        href={href}
         onClick={onOpen}
         className="group relative flex gap-2.5 rounded-[var(--radius-sm)] px-2.5 py-2.5 transition-colors hover:bg-[var(--bg-subtle)]"
       >
-        <Icon className={cn('mt-px h-[18px] w-[18px] shrink-0', kind.color)} strokeWidth={1.75} aria-hidden="true" />
+        <Icon
+          className={cn('mt-px h-[18px] w-[18px] shrink-0', kind.color)}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-3">
             <span
               className={cn(
                 'text-[14px] leading-snug',
-                unread ? 'font-semibold text-[var(--text-primary)]' : 'font-medium text-[var(--text-secondary)]',
+                unread
+                  ? 'font-semibold text-[var(--text-primary)]'
+                  : 'font-medium text-[var(--text-secondary)]',
               )}
             >
               {n.title}
             </span>
             {unread && (
-              <span aria-label="Chưa đọc" className="mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--brand-rattan)]" />
+              <span
+                aria-label="Chưa đọc"
+                className="mt-1.5 h-[7px] w-[7px] shrink-0 rounded-full bg-[var(--brand-rattan)]"
+              />
             )}
           </span>
-          <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[var(--text-secondary)]">{n.body}</span>
+          <span className="mt-0.5 block text-[13px] leading-snug text-[var(--text-secondary)]">
+            {truncateNotificationBody(n.body, 100)}
+          </span>
           <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-[var(--text-muted)]">
             <span className={cn('font-semibold', AREA_TEXT[n.area])}>{AREA_LABEL[n.area]}</span>
             <span aria-hidden="true">·</span>
             <time dateTime={n.createdAt}>{formatNotificationTime(n.createdAt)}</time>
-            {n.targetCode && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono-code text-[11px]">{n.targetCode}</span>
-              </>
-            )}
           </span>
         </span>
       </Link>
@@ -322,7 +336,9 @@ function PanelMessage({
         {icon}
       </span>
       <p className="mt-2.5 text-[14.5px] font-semibold">{title}</p>
-      <p className="mt-1 max-w-[280px] text-[13px] leading-relaxed text-[var(--text-secondary)]">{description}</p>
+      <p className="mt-1 max-w-[280px] text-[13px] leading-relaxed text-[var(--text-secondary)]">
+        {description}
+      </p>
       {action && <div className="mt-4">{action}</div>}
     </div>
   );

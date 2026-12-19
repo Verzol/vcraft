@@ -1,14 +1,35 @@
-import { Prisma } from '@prisma/client';
+import { Prisma, ProductVisibility, ShopStatus } from '@prisma/client';
 
-/** Ready-order states (orders.state for kind READY), BRD 08 Terms. */
+/** Ready-order states (orders.state for kind READY), data-dictionary `ReadyOrderState`. */
 export const ReadyState = {
   PENDING_PAYMENT: 'PENDING_PAYMENT',
   PENDING_CONFIRM: 'PENDING_CONFIRM',
+  PREPARING: 'PREPARING',
+  SHIPPING: 'SHIPPING',
+  DELIVERED: 'DELIVERED',
+  COMPLETED: 'COMPLETED',
+  REJECTED: 'REJECTED',
   CANCELLED: 'CANCELLED',
 } as const;
+export type ReadyStateValue = (typeof ReadyState)[keyof typeof ReadyState];
+export const READY_STATES = Object.values(ReadyState);
+
+/** Vietnamese state names for messages such as ERR-UC32-03. */
+export const READY_STATE_LABEL: Record<string, string> = {
+  PENDING_PAYMENT: 'Chờ thanh toán',
+  PENDING_CONFIRM: 'Chờ xác nhận',
+  PREPARING: 'Đang chuẩn bị',
+  SHIPPING: 'Đang giao',
+  DELIVERED: 'Đã giao',
+  COMPLETED: 'Hoàn tất',
+  REJECTED: 'Bị từ chối',
+  CANCELLED: 'Đã hủy',
+};
 
 export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
 export const CONFIRM_WINDOW_MS = 72 * 60 * 60 * 1000;
+/** UC-32 BR-7: a delivered order completes by itself after 7 days. */
+export const AUTO_COMPLETE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export const DELIVERY_LABEL: Record<string, string> = {
   PICKUP: 'Nhận tại xưởng',
@@ -40,10 +61,17 @@ export interface ProductSnapshot {
 }
 
 export const orderInclude = {
-  lines: true,
+  lines: {
+    include: {
+      product: { select: { visibility: true, shop: { select: { status: true } } } },
+    },
+  },
   shop: { select: { id: true, name: true, slug: true, address: true, ownerId: true } },
-  paymentAttempts: { orderBy: { createdAt: 'desc' }, take: 1 },
-  events: { where: { toState: ReadyState.CANCELLED }, orderBy: { occurredAt: 'desc' }, take: 1 },
+  paymentAttempts: {
+    orderBy: { createdAt: 'desc' },
+    include: { refunds: { orderBy: { createdAt: 'desc' }, take: 1 } },
+  },
+  events: { orderBy: { occurredAt: 'desc' } },
 } satisfies Prisma.OrderInclude;
 
 export type OrderWithDetails = Prisma.OrderGetPayload<{ include: typeof orderInclude }>;
@@ -54,10 +82,53 @@ export function minutesLeft(order: { state: string; paymentDueAt: Date | null },
   return Math.max(0, Math.ceil((order.paymentDueAt.getTime() - now.getTime()) / 60000));
 }
 
-/** Buyer view of a ready order: everything was snapshotted at checkout (UC-31 BR-4). */
-export function toOrderView(order: OrderWithDetails) {
+/** Who did a history step (UC-32 Data Fields): the buyer, the workshop, or the system. */
+export type OrderActor = 'BUYER' | 'SHOP' | 'SYSTEM';
+
+/** Buttons the viewer may use (UC-32 Alt-05 step 2); the backend checks again on every action. */
+export type OrderAction =
+  'CONFIRM' | 'REJECT' | 'START_DELIVERY' | 'MARK_DELIVERED' | 'CONFIRM_RECEIVED';
+
+/** UC-32 BR-1, BR-2, BR-5: what each side may do from each state. */
+export function allowedActions(
+  order: { state: string; deliveryMethod: string },
+  role: 'buyer' | 'seller',
+): OrderAction[] {
+  if (role === 'buyer') return order.state === ReadyState.DELIVERED ? ['CONFIRM_RECEIVED'] : [];
+  switch (order.state) {
+    case ReadyState.PENDING_CONFIRM:
+      return ['CONFIRM', 'REJECT'];
+    case ReadyState.PREPARING:
+      return order.deliveryMethod === 'PICKUP' ? ['MARK_DELIVERED'] : ['START_DELIVERY'];
+    case ReadyState.SHIPPING:
+      return ['MARK_DELIVERED'];
+    default:
+      return [];
+  }
+}
+
+/** A product link only while the product is still public (UC-32 BR-13, AC-26). */
+function isPublic(product: OrderWithDetails['lines'][number]['product']) {
+  return (
+    !!product &&
+    product.visibility === ProductVisibility.PUBLISHED &&
+    product.shop.status !== ShopStatus.PREPARING
+  );
+}
+
+/**
+ * View of a ready order for its buyer or its workshop (UC-31 result page, UC-32 detail). Everything
+ * comes from the snapshot taken at checkout (UC-31 BR-4); recipient data goes only to these two sides.
+ */
+export function toOrderView(order: OrderWithDetails, role: 'buyer' | 'seller' = 'buyer') {
   const delivery = order.deliverySnapshot as unknown as DeliverySnapshot;
   const attempt = order.paymentAttempts[0];
+  const refund = order.paymentAttempts.flatMap((a) => a.refunds)[0];
+  const closing = order.events.find(
+    (e) => e.toState === ReadyState.CANCELLED || e.toState === ReadyState.REJECTED,
+  );
+  const actorOf = (actorId: string | null): OrderActor =>
+    actorId === null ? 'SYSTEM' : actorId === order.buyerId ? 'BUYER' : 'SHOP';
   return {
     id: order.id,
     code: order.code,
@@ -81,7 +152,7 @@ export function toOrderView(order: OrderWithDetails) {
       return {
         productId: l.productId,
         name: p.name,
-        slug: p.slug,
+        slug: isPublic(l.product) ? p.slug : null,
         image: p.image,
         unitPrice: Number(l.unitPrice),
         quantity: l.quantity,
@@ -90,10 +161,26 @@ export function toOrderView(order: OrderWithDetails) {
     }),
     createdAt: order.createdAt,
     paymentDueAt: order.paymentDueAt,
-    confirmDueAt: order.confirmDueAt,
+    confirmDueAt: order.state === ReadyState.PENDING_CONFIRM ? order.confirmDueAt : null,
+    deliveredAt: order.deliveredAt,
+    autoCompleteAt:
+      order.state === ReadyState.DELIVERED && order.deliveredAt
+        ? new Date(order.deliveredAt.getTime() + AUTO_COMPLETE_MS)
+        : null,
     payment: attempt ? { status: attempt.status, createdAt: attempt.createdAt } : null,
+    refund: refund ? { state: refund.state, amount: Number(refund.amount) } : null,
     minutesLeft: minutesLeft(order),
-    cancelReason: order.events[0]?.reason ?? null,
+    cancelReason: closing?.reason ?? null,
+    history: order.events.map((e) => ({
+      action: e.action,
+      fromState: e.fromState,
+      toState: e.toState,
+      actor: actorOf(e.actorId),
+      reason: e.reason,
+      occurredAt: e.occurredAt,
+    })),
+    role,
+    allowedActions: allowedActions(order, role),
   };
 }
 

@@ -229,7 +229,7 @@ export function ApplicationReview({ id }: { id: string }) {
 
       <Dialog open={zoom !== null} onOpenChange={(open) => !open && setZoom(null)}>
         {zoom && (
-          <DialogContent title={zoom.originalFilename} className="!max-w-[min(960px,92vw)]">
+          <DialogContent title={zoom.originalFilename} className="!w-[min(960px,92vw)]">
             {/* eslint-disable-next-line @next/next/no-img-element -- private image served by the session-checked content route */}
             <img
               src={zoom.url}

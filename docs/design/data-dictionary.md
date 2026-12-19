@@ -471,7 +471,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `size` | `size` | `INT` | NOT NULL | `1..10_485_760` bytes (≤ 10 MB) | Theo chủ thể |
 | `owner_kind` | `ownerKind` | `VARCHAR(40)` | NOT NULL | `APPLICATION`, `SHOP`, `CERTIFICATE`, `PRODUCT`, `RFQ`, `LOT_STEP`, `ARTICLE` | Theo chủ thể |
 | `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể: tin chưa lưu nháp, ảnh hồ sơ bán hàng trước khi lưu nháp hoặc ảnh bị bỏ khỏi hồ sơ (job dọn orphan) | Theo chủ thể |
-| `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE` | Theo chủ thể |
+| `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE`. `SHOP`: `AVATAR` (0–1), `GALLERY` (0–10); `CERTIFICATE`: `GALLERY` (1–3) (UC-07) | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
 | `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Dùng job dọn tệp mồ côi `owner_id IS NULL` | `Internal` |

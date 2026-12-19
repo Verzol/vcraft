@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '../assets/assets.module';
+import { SellerShopController } from './seller-shop.controller';
+import { SellerShopService } from './seller-shop.service';
 
 /**
  * Owner: Lê Chi (UC-06..11, 13) · Hưng Phan (UC-12 categories) — docs/brd/02-showcase
@@ -7,7 +10,8 @@ import { Module } from '@nestjs/common';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  controllers: [],
-  providers: [],
+  imports: [AssetsModule],
+  controllers: [SellerShopController],
+  providers: [SellerShopService],
 })
 export class ShowcaseModule {}

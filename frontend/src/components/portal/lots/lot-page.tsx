@@ -1,13 +1,12 @@
 'use client';
 
-import { ArrowLeft, BookOpen, Check, LockKeyhole, Pencil, RotateCcw, Truck } from 'lucide-react';
+import { ArrowLeft, Check, LockKeyhole, Pencil, RotateCcw, Truck } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog';
-import { EmptyState } from '@/components/arc/empty-state/empty-state';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { LoadingState } from '@/components/layout/loading-state';
 import { ApiError, apiFetch } from '@/lib/api-client';
@@ -23,6 +22,7 @@ import {
   panel,
   qrFailure,
   subtext,
+  timeText,
   type LotDetail,
   type LotState,
 } from './lot-ui';
@@ -40,85 +40,6 @@ function confirmation(state: LotState, lot: LotDetail) {
     case 'SHIPPED':
       return 'Xác nhận toàn bộ hàng của lô đã rời xưởng. Không thể mở lại lô, sửa thông tin hoặc thay đổi các mốc. Sau đó chỉ có thể thêm ghi chú đính chính.';
   }
-}
-
-function timeText(iso: string) {
-  return new Intl.DateTimeFormat('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Asia/Ho_Chi_Minh',
-  }).format(new Date(iso));
-}
-
-function Journal({ lot }: { lot: LotDetail }) {
-  return (
-    <section className={panel + ' min-w-0 p-5'}>
-      <h2 className={heading}>Nhật ký sản xuất</h2>
-      {!lot.steps.length ? (
-        <EmptyState
-          icon={<BookOpen size={20} />}
-          title="Chưa có mốc sản xuất"
-          description="Cần ít nhất một mốc để hoàn thành lô."
-        />
-      ) : (
-        <ol className="mt-5 space-y-5">
-          {lot.steps.map((step) => (
-            <li
-              key={step.id}
-              className="border-l-2 border-[var(--border)] pl-4 [overflow-wrap:anywhere]"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <time dateTime={step.stepDate} className={subtext}>
-                  {dateText(step.stepDate)}
-                </time>
-                {step.isEdited && (
-                  <Badge tone="warning" size="sm">
-                    Đã chỉnh sửa
-                  </Badge>
-                )}
-              </div>
-              <h3 className="my-1 font-semibold">{step.title}</h3>
-              <p className="whitespace-pre-wrap text-sm leading-relaxed">{step.body}</p>
-              {!!step.images.length && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {step.images.map(({ url, thumbnailUrl }, i) => (
-                    <Image
-                      key={url}
-                      unoptimized
-                      src={thumbnailUrl ?? url}
-                      alt={`${step.title}, ảnh ${i + 1}`}
-                      width={112}
-                      height={112}
-                      className="size-24 rounded-[var(--radius-sm)] object-cover"
-                    />
-                  ))}
-                </div>
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
-      {!!lot.corrections.length && (
-        <div className="mt-5 space-y-3 border-t border-[var(--border)] pt-4">
-          <h3 className="font-semibold">Ghi chú đính chính</h3>
-          {lot.corrections.map((note) => (
-            <article key={note.id} className="text-sm [overflow-wrap:anywhere]">
-              <p className={subtext}>
-                {timeText(note.createdAt)}
-                {note.stepId &&
-                  ' · ' +
-                    (lot.steps.find((step) => step.id === note.stepId)?.title ?? 'Mốc sản xuất')}
-              </p>
-              <p className="mt-1 whitespace-pre-wrap">{note.body}</p>
-            </article>
-          ))}
-        </div>
-      )}
-    </section>
-  );
 }
 
 function Summary({ lot }: { lot: LotDetail }) {
@@ -291,7 +212,7 @@ export function LotPage({ id }: { id: string }) {
         <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <LotQr key={lot.state} lot={lot} busy={busy} reload={reload} onDenied={setError} />
         </div>
-        <Journal lot={lot} />
+        <LotJournal lot={lot} busy={busy} reload={reload} onDenied={setError} />
       </div>
       {editing && (
         <LotForm lot={lot} onClose={() => setEditing(false)} onSaved={reload} onDenied={setError} />

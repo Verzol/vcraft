@@ -29,9 +29,17 @@ API dùng tiền tố `/api/v1`. Backend lấy danh tính từ phiên và kiểm
 
 ## UC-15 — Ghi nhật ký sản xuất, ghi chú đính chính
 
-`POST /seller/lots/{id}/steps` · `POST /seller/lots/{id}/corrections`
+[API UC-15](../../design/api.md#uc-15--nhật-ký-sản-xuất-và-đính-chính) dùng tiền tố `/api/v1`. Mỗi thao tác ghi mốc hoặc đính chính kiểm tra xưởng từ phiên và khóa hàng lô trước khi kiểm tra trạng thái, cùng cách khóa với UC-14.
 
-Khóa lô trước khi sửa/xóa mốc. Đang thực hiện cho sửa, Hoàn thành cần mở lại, Đã xuất xưởng chỉ ghi đính chính theo BRD.
+| Action | Check |
+|---|---|
+| `POST /assets/upload` | Tải từng ảnh minh chứng, nhận ID ảnh và ảnh thu nhỏ. Ảnh chưa gắn với mốc nào. |
+| `POST /seller/lots/{id}/steps` | Lô đang thực hiện. Kiểm tra ngày mốc và quyền sở hữu 1–10 ảnh trước khi gắn vào mốc mới. |
+| `PATCH /seller/lots/{id}/steps/{stepId}` | Mốc thuộc đúng lô đang thực hiện. Khi thêm hoặc sửa mốc sau khi mở lại lô, đặt `isEdited` theo `everCompleted`. |
+| `DELETE /seller/lots/{id}/steps/{stepId}` | Chủ xưởng xác nhận xóa. Gỡ liên kết ảnh và xóa mốc trong cùng giao dịch khi lô đang thực hiện. |
+| `POST /seller/lots/{id}/corrections` | Chỉ thêm đính chính ở cấp lô đã xuất xưởng. Giữ nguyên các mốc cũ. |
+
+Sau khi ghi, đọc lại chi tiết lô. Đọc mốc và ảnh trong cùng giao dịch `REPEATABLE READ`. Sắp xếp mốc theo ngày sản xuất, thời điểm ghi rồi ID. Nếu mất phản hồi, đối chiếu dữ liệu đã lưu trước khi thử lại.
 
 **Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `assets`.
 

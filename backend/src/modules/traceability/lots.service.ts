@@ -237,10 +237,15 @@ export class LotsService {
 
   private async withQr(
     { shop, ...lot }: LotDetail,
-    images: { ownerId: string | null; objectKey: string; thumbnailKey: string | null }[],
+    images: {
+      id: string;
+      ownerId: string | null;
+      objectKey: string;
+      thumbnailKey: string | null;
+    }[],
   ) {
     const qrUrl = this.qrUrl(lot.qrToken);
-    const byStep = new Map<string, { url: string; thumbnailUrl: string | null }[]>();
+    const byStep = new Map<string, { id: string; url: string; thumbnailUrl: string | null }[]>();
     for (const image of images) {
       if (!image.ownerId) continue;
       const urls = byStep.get(image.ownerId) ?? [];

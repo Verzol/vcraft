@@ -1,16 +1,15 @@
 'use client';
 
 import { ArrowLeft, Check, LockKeyhole, Pencil, RotateCcw, Truck } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { Dialog, DialogContent } from '@/components/arc/dialog/dialog';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
 import { LoadingState } from '@/components/layout/loading-state';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { LotForm } from './lot-form';
+import { LotJournal } from './lot-journal';
 import { LotQr } from './lot-qr';
 import {
   dateText,

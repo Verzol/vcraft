@@ -4,6 +4,7 @@ import { CustomOrdersController } from './custom-orders.controller';
 import { CustomOrdersScheduler } from './custom-orders.scheduler';
 import { CustomOrdersService } from './custom-orders.service';
 import { InvitationsService } from './invitations.service';
+import { OrderJournalService } from './order-journal.service';
 import { QuotationScheduler } from './quotation.scheduler';
 import { RfqEvents } from './rfq-events';
 import { RfqReadService } from './rfq-read.service';
@@ -26,6 +27,7 @@ import { RfqService } from './rfq.service';
     InvitationsService,
     QuotationScheduler,
     CustomOrdersService,
+    OrderJournalService,
     CustomOrdersScheduler,
   ],
 })

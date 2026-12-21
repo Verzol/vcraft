@@ -6,8 +6,9 @@ import { GlobalHttpExceptionFilter } from '../../common/filters/http-exception.f
 import { IdempotencyInterceptor } from '../../common/interceptors/idempotency.interceptor';
 import { CustomOrdersController } from './custom-orders.controller';
 import { CustomOrdersService } from './custom-orders.service';
+import { OrderJournalService } from './order-journal.service';
 
-describe('UC-20–22 custom order HTTP contract', () => {
+describe('UC-20–24 custom order HTTP contract', () => {
   const id = 'd7e8c145-f147-4a30-9275-8331cab98458';
   const quoteId = '009f7056-7887-4aca-9ba2-e2870c6aee4e';
   const buyer = { id: 'buyer', accountType: 'BUYER' };
@@ -17,13 +18,17 @@ describe('UC-20–22 custom order HTTP contract', () => {
     list: jest.fn().mockResolvedValue({ items: [] }),
     transition: jest.fn().mockResolvedValue({ id }),
   };
+  const journal = { read: jest.fn().mockResolvedValue({ lots: [] }) };
   let app: INestApplication;
   let base: string;
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       controllers: [CustomOrdersController],
-      providers: [{ provide: CustomOrdersService, useValue: service }],
+      providers: [
+        { provide: CustomOrdersService, useValue: service },
+        { provide: OrderJournalService, useValue: journal },
+      ],
     }).compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api/v1');
@@ -95,6 +100,22 @@ describe('UC-20–22 custom order HTTP contract', () => {
       body: { code: 'ERR-UC21-01' },
     });
     expect(service.detail).not.toHaveBeenCalled();
+  });
+
+  it('routes the owner and a valid order UUID to the read-only journal', async () => {
+    await expect(request('/custom-orders/' + id + '/lots')).resolves.toEqual({
+      status: 200,
+      body: { lots: [] },
+    });
+    expect(journal.read).toHaveBeenCalledWith(buyer, id);
+  });
+
+  it('rejects a malformed journal order ID before service access', async () => {
+    await expect(request('/custom-orders/not-an-id/lots')).resolves.toMatchObject({
+      status: 422,
+      body: { code: 'ERR-SYS-07', details: { errors: [expect.stringContaining('id')] } },
+    });
+    expect(journal.read).not.toHaveBeenCalled();
   });
 
   it('requires an explicit Boolean for delivery, never coercing a string to true', async () => {

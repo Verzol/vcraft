@@ -227,7 +227,7 @@ Buyer xem các lô và nhật ký sản xuất xưởng ghi cho đơn đặt ri�
 
 **Quyền và điều kiện** Đã đăng nhập, là chủ đơn
 
-Kiểm Buyer của đơn trước khi đọc toàn bộ lô gắn order_id. Mốc và đính chính do UC-14/15 quản lý.
+Trong chi tiết đơn của Buyer, chọn Nhật ký sản xuất rồi chọn một lô để xem mốc và đính chính. Không có thao tác ghi. Đơn chưa có lô hoặc lô chưa có mốc cùng hiện “Xưởng chưa cập nhật nhật ký sản xuất”; khi tải lỗi, giữ nguyên chi tiết đơn và cho Thử lại ngay trong mục nhật ký. Xem [hợp đồng dữ liệu](../../design/api.md#255-nhật-ký-sản-xuất-của-đơn-đặt-riêng-uc-24).
 
 | Field | Format | Validation | Required | Ghi chú |
 |---|---|---|---|---|

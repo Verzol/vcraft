@@ -1,18 +1,19 @@
-import { ArrowRight, CalendarDays, QrCode, Store } from 'lucide-react';
+import { ArrowRight, QrCode, Store } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar } from '@/components/arc/avatar/avatar';
-import { Badge } from '@/components/arc/badge/badge';
-import { TracePhoto, type TraceImage } from './trace-photo';
+import {
+  JournalCorrections,
+  JournalSteps,
+  LotStateBadge,
+  journalDay,
+  type JournalEntries,
+  type JournalLotState,
+} from './production-journal';
+import type { TraceImage } from './trace-photo';
 
-const states = {
-  IN_PROGRESS: { title: 'Đang thực hiện', tone: 'info' },
-  COMPLETED: { title: 'Hoàn thành', tone: 'success' },
-  SHIPPED: { title: 'Đã xuất xưởng', tone: 'neutral' },
-} as const;
-
-export type PublicTrace = {
+export type PublicTrace = JournalEntries & {
   code: string;
-  state: keyof typeof states;
+  state: JournalLotState;
   startDate: string;
   quantity: number;
   reopenedAt: string | null;
@@ -20,30 +21,9 @@ export type PublicTrace = {
     | { kind: 'PRODUCT'; name: string; slug: string | null }
     | { kind: 'CUSTOM_ORDER'; name: string; categoryName: string };
   shop: { name: string; slug: string; story: string | null; avatar: TraceImage | null };
-  steps: {
-    stepDate: string;
-    title: string;
-    body: string;
-    isEdited: boolean;
-    images: TraceImage[];
-  }[];
-  corrections: { body: string; createdAt: string }[];
 };
 
-const dateOptions = {
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-  timeZone: 'Asia/Ho_Chi_Minh',
-} as const;
-const day = new Intl.DateTimeFormat('vi-VN', dateOptions);
-const timestamp = new Intl.DateTimeFormat('vi-VN', {
-  ...dateOptions,
-  hour: '2-digit',
-  minute: '2-digit',
-});
 const muted = 'text-sm text-[var(--text-secondary)]';
-const paragraph = 'whitespace-pre-line leading-relaxed text-[var(--text-secondary)]';
 const link =
   'inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--brand-bamboo)] hover:underline';
 
@@ -55,9 +35,7 @@ function LotHeader({ trace }: { trace: PublicTrace }) {
         <p className="flex items-center gap-2 text-sm font-medium text-[var(--brand-bamboo)]">
           <QrCode size={18} aria-hidden="true" /> Nguồn gốc sản phẩm
         </p>
-        <Badge tone={states[state].tone} dot>
-          {states[state].title}
-        </Badge>
+        <LotStateBadge state={state} />
       </div>
       <div className="space-y-2">
         {source.kind === 'CUSTOM_ORDER' && (
@@ -81,7 +59,7 @@ function LotHeader({ trace }: { trace: PublicTrace }) {
         <div>
           <dt className={muted}>Ngày bắt đầu</dt>
           <dd className="mt-1 font-medium tabular-nums">
-            <time dateTime={startDate}>{day.format(new Date(startDate))}</time>
+            <time dateTime={startDate}>{journalDay.format(new Date(startDate))}</time>
           </dd>
         </div>
         <div>
@@ -107,38 +85,10 @@ function Journal({ steps, reopenedAt }: Pick<PublicTrace, 'steps' | 'reopenedAt'
       {reopenedAt && (
         <p className="mt-2 text-sm text-[var(--text-secondary)]">
           Nhật ký được cập nhật lại ngày{' '}
-          <time dateTime={reopenedAt}>{day.format(new Date(reopenedAt))}</time>
+          <time dateTime={reopenedAt}>{journalDay.format(new Date(reopenedAt))}</time>
         </p>
       )}
-      {!steps.length ? (
-        <p className="mt-4 text-[var(--text-secondary)]">Xưởng chưa cập nhật nhật ký sản xuất</p>
-      ) : (
-        <ol className="mt-6 space-y-8">
-          {steps.map((step, index) => (
-            <li key={index} className="space-y-3">
-              <div className="flex flex-wrap items-center gap-3">
-                <time
-                  dateTime={step.stepDate}
-                  className="flex items-center gap-2 text-sm font-semibold tabular-nums text-[var(--brand-bamboo)]"
-                >
-                  <CalendarDays size={16} aria-hidden="true" />{' '}
-                  {day.format(new Date(step.stepDate))}
-                </time>
-                {step.isEdited && <Badge tone="neutral">đã chỉnh sửa</Badge>}
-              </div>
-              <h3 className="text-xl font-semibold">{step.title}</h3>
-              <p className={paragraph}>{step.body}</p>
-              {step.images.map((image, i) => (
-                <TracePhoto
-                  key={image.url}
-                  image={image}
-                  label={step.title + ' · Ảnh ' + (i + 1)}
-                />
-              ))}
-            </li>
-          ))}
-        </ol>
-      )}
+      <JournalSteps steps={steps} />
     </section>
   );
 }
@@ -149,24 +99,7 @@ export function TraceView({ trace }: { trace: PublicTrace }) {
     <article className="mx-auto max-w-[720px] space-y-8 px-4 pt-6 text-[var(--text-primary)] [overflow-wrap:anywhere] sm:px-5 sm:pt-10">
       <LotHeader trace={trace} />
       <Journal steps={trace.steps} reopenedAt={trace.reopenedAt} />
-      {corrections.length > 0 && (
-        <section
-          aria-labelledby="corrections-heading"
-          className="space-y-4 border-t border-[var(--border-strong)] pt-6"
-        >
-          <h2 id="corrections-heading" className="text-xl font-semibold">
-            Ghi chú đính chính
-          </h2>
-          {corrections.map(({ createdAt, body }, index) => (
-            <div key={index}>
-              <time dateTime={createdAt} className={muted}>
-                {timestamp.format(new Date(createdAt))}
-              </time>
-              <p className="mt-1 whitespace-pre-line leading-relaxed">{body}</p>
-            </div>
-          ))}
-        </section>
-      )}
+      <JournalCorrections corrections={corrections} />
       <section
         aria-labelledby="shop-heading"
         className="space-y-4 rounded-[var(--radius-md)] bg-[var(--band-bg)] p-5 sm:p-6"

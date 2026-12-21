@@ -164,6 +164,18 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 
 Lỗi theo [bảng mã](error-codes.md#33-nhóm-03-traceability-uc-14--uc-17): `ERR-UC16-04` (403) nếu không có quyền bán hoặc không tìm được lô trong xưởng; `ERR-UC16-01` (409) khi tải/in lô đang thực hiện; `ERR-UC16-02` (422, `details.errors: ["count"]`) nếu thiếu/sai số tem khi in hoặc truyền `count` ngoài thao tác in; `ERR-UC16-03` (500) nếu mã hóa ảnh thất bại. UUID, `action` hoặc trường truy vấn không hợp lệ trả `ERR-SYS-07` (422).
 
+#### UC-17 — Truy xuất nguồn gốc
+
+`GET /trace/{qrToken}` công khai, không cần phiên, không có query hay body. Tra đúng token trên [mã QR của lô](../brd/03-traceability/usecase.md#uc-17--xem-nguồn-gốc-qua-qr), không tra theo mã lô. Trang mua hàng dùng cùng đường dẫn, không có tiền tố `/api/v1`.
+
+| HTTP | Response                                                                                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 200  | [DTO công khai](data-dictionary.md#bảng-lots) gồm `code`, `state`, `startDate`, `quantity`, `reopenedAt`, `source`, `shop`, `steps[]`, `corrections[]`. Không dùng DTO chủ xưởng |
+| 404  | `ERR-UC17-01` nếu token không khớp; `ERR-UC17-02` nếu gian hàng còn `PREPARING`. Chỉ trả `code`, `message`, không trả dữ liệu lô                                                 |
+| 500  | `ERR-UC17-03` nếu không đọc được dữ liệu. Khi tải lỗi, trang cho thử lại cùng URL                                                                                                |
+
+Gian hàng `ACTIVE` hoặc `PAUSED` vẫn có link `/shops/{slug}`. Chỉ tạo link `/products/{slug}` khi sản phẩm `PUBLISHED` ([UC-09 BR-2](../brd/02-showcase/usecase.md#uc-09--quản-lý-sản-phẩm)). `listOnProduct` chỉ chi phối danh sách ở UC-11, không chặn truy xuất.
+
 ### 2.5 Nhóm `04-quotation` (UC-18 → UC-24)
 
 | Method | Path | Vai trò | Mô tả | UC |

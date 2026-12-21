@@ -307,6 +307,16 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 
 **Ảnh mốc (UC-15)** — Trong chi tiết lô dành cho chủ xưởng, mỗi phần tử `steps[].images[]` trả thêm `id` của ảnh để giữ hoặc sắp xếp lại ảnh khi [sửa mốc](api.md#uc-15--nhật-ký-sản-xuất-và-đính-chính). Đây là ID trong `assets`, không phải khóa lưu trữ.
 
+**DTO công khai (UC-17)** — [API truy xuất](api.md#uc-17--truy-xuất-nguồn-gốc). Không trả ID nội bộ, token, thông tin Buyer, đơn, giá, yêu cầu báo giá hoặc sản phẩm mẫu.
+
+| Field           | Format                                                                                     | Rules                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Đầu trang       | `code`, `state`, `startDate` (YYYY-MM-DD), `quantity`, `reopenedAt` (ISO 8601 hoặc `null`) | Giữ ngày mở lại cả khi lô đã hoàn thành lần nữa                                                         |
+| `source`        | `{ kind: "PRODUCT", name, slug }` hoặc `{ kind: "CUSTOM_ORDER", name, categoryName }`      | Sản phẩm: tên sản phẩm, `slug` bằng `null` nếu không công khai. Đơn riêng: tên lô, tên phân loại của lô |
+| `shop`          | `{ name, slug, story, avatar }`                                                            | `story` và `avatar` có thể `null`. Chỉ lấy ảnh đại diện của xưởng                                       |
+| `steps[]`       | `{ stepDate, title, body, isEdited, images[] }`                                            | Ngày YYYY-MM-DD, thứ tự như UC-15. Ảnh mốc và ảnh đại diện chỉ có `url`, `thumbnailUrl` (có thể `null`) |
+| `corrections[]` | `{ body, createdAt }`                                                                      | Thời điểm ISO 8601 tăng dần. Mảng rỗng nếu chưa xuất xưởng                                              |
+
 #### Bảng `lot_steps` & `corrections`
 
 **`lot_steps`**

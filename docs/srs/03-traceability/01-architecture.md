@@ -57,11 +57,15 @@ Sau khi ghi, đọc lại chi tiết lô. Đọc mốc và ảnh trong cùng gia
 
 ## UC-17 — Xem nguồn gốc qua QR
 
-`GET /trace/{token}`
+[`GET /trace/{qrToken}`](../../design/api.md#uc-17--truy-xuất-nguồn-gốc) không đọc phiên. Trang `/trace/[token]` dùng [DTO công khai](../../design/data-dictionary.md#bảng-lots), không đọc API chủ xưởng.
 
-Tra token độc lập với trạng thái niêm yết sản phẩm. Xuất dữ liệu truy xuất theo UC-17, loại liên hệ Buyer và giá đơn.
+| Step | Action                                                                                  | Check                                                                                                      |
+| ---- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1    | Tra `qrToken` và kiểm trạng thái gian hàng trong giao dịch `REPEATABLE READ`            | Không tìm thấy hoặc `PREPARING`: dừng trước khi đọc nhật ký, không trả thông tin lô                        |
+| 2    | Đọc lô, mốc, ảnh, đính chính từ cùng ảnh chụp dữ liệu                                   | Thứ tự như UC-15; không truy vấn đơn, Buyer, báo giá hay sản phẩm mẫu                                      |
+| 3    | Hiển thị theo [UC-17](../../brd/03-traceability/usecase.md#uc-17--xem-nguồn-gốc-qua-qr) | Ảnh thu nhỏ tải dần, chạm để xem ảnh gốc. Hiện ngày mở lại và nhãn theo `isEdited`. Định dạng giờ Việt Nam |
 
-**Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `shops`.
+**Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `shops`, `products`, `categories`, `assets`.
 
 ## Liên kết với Trang quản trị
 

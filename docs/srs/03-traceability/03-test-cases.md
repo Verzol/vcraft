@@ -65,6 +65,9 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-15.14 | UC-15-AC-14 · Alt-11, BR-4 | Lô Đã xuất xưởng | Sửa hoặc xóa một mốc | Hiển thị ERR-UC15-08 gợi ý ghi chú đính chính; mốc không đổi |
 | TC-15.15 | UC-15-AC-15 · BR-7, BR-1 | Mốc ngày 03/11 thêm sau mốc ngày 05/11; hai mốc cùng ngày | Xem timeline | Mốc 03/11 trước mốc 05/11; mốc cùng ngày theo thời điểm ghi |
 | TC-15.16 | UC-15-AC-16 · BR-8 | Artisan tải ảnh hợp lệ | Xem trang nguồn gốc | Dùng ảnh đã thu nhỏ |
+| TC-15.17 | UC-15-AC-06 · Alt-05 | Backend đã ghi mốc nhưng mất phản hồi | Chọn Thử lại | Đọc lại lô để đối chiếu; chỉ có một mốc, không tải lại ảnh đã nhận |
+| TC-15.18 | UC-15-AC-04, AC-12 · BR-2, BR-9 | Ảnh thuộc mốc khác hoặc do Artisan khác tải lên | Gửi ID ảnh khi tạo hoặc sửa mốc | Trả 422 ERR-UC15-03, không đổi mốc hay liên kết ảnh |
+| TC-15.19 | UC-15-AC-07 · BR-3 | Mốc có nhiều ảnh, lô đang thực hiện | Đổi thứ tự và bỏ một ảnh, lưu rồi tải lại | Giữ đúng ID và thứ tự ảnh đã chọn, gỡ liên kết ảnh bị bỏ |
 
 ## UC-16 — Xem, tải, in QR
 

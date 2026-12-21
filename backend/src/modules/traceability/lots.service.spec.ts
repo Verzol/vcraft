@@ -391,7 +391,7 @@ describe('UC-14 lots', () => {
     const corrections = [{ id, stepId: id, body: 'Đính chính' }];
     tx.lot.findFirst.mockResolvedValueOnce({ ...row, steps, corrections });
     tx.asset.findMany.mockResolvedValueOnce([
-      { ownerId: id, objectKey: 'pic', thumbnailKey: 'thumb' },
+      { id: 'image-1', ownerId: id, objectKey: 'pic', thumbnailKey: 'thumb' },
     ]);
     const result = await service.detail(shopId, id);
     expect(tx.asset.findMany.mock.calls[0][0].where).toEqual({
@@ -405,8 +405,23 @@ describe('UC-14 lots', () => {
     ]);
     expect(result.steps[0]).toMatchObject({
       isEdited: true,
-      images: [{ url: 'https://assets.example/pic', thumbnailUrl: 'https://assets.example/thumb' }],
+      images: [
+        {
+          id: 'image-1',
+          url: 'https://assets.example/pic',
+          thumbnailUrl: 'https://assets.example/thumb',
+        },
+      ],
     });
+    expect(tx.lot.findFirst.mock.calls[0][0].select.corrections.orderBy).toEqual([
+      { createdAt: 'asc' },
+      { id: 'asc' },
+    ]);
+    expect(tx.asset.findMany.mock.calls[0][0].orderBy).toEqual([
+      { position: 'asc' },
+      { id: 'asc' },
+    ]);
+    expect(tx.asset.findMany.mock.calls[0][0].select.id).toBe(true);
     expect(result.corrections).toEqual(corrections);
     expect(result.category).toEqual(row.category);
   });

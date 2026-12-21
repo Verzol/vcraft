@@ -81,6 +81,10 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-16.6 | UC-16-AC-06 · Alt-05, BR-5 | Artisan khác | Mở trang lô này | Hiển thị ERR-UC16-04 |
 | TC-16.7 | UC-16-AC-07 · BR-1, BR-4 | Hai lần in cùng một lô | So sánh QR | Cả hai bản in cùng URL; không giới hạn số lần in lại |
 | TC-16.8 | UC-16-AC-08 · BR-3 | Bản in | Kiểm tra nội dung tem | Có QR, tên sản phẩm hoặc mã đơn, mã lô, tên xưởng |
+| TC-16.9 | UC-16-AC-01 · BR-2, BR-3 | Lô Đã xuất xưởng của đơn đặt riêng | Tải PNG, in 1 và 1000 tem | Cho phép cả hai giới hạn; bản in dùng mã đơn, không có dữ liệu người mua |
+| TC-16.10 | UC-16-AC-02 · BR-2 | Trang đang hiển thị lô Hoàn thành; lô vừa được mở lại ở tab khác | Tải hoặc in theo trạng thái cũ | API kiểm lại và trả 409 ERR-UC16-01, không tải/in; trang cập nhật trạng thái |
+| TC-16.11 | UC-16-AC-03 · Alt-02, BR-4 | Lô có số lượng trên 1000 | Thử in mặc định rồi nhập lại số tem hợp lệ | Giữ mặc định bằng số lượng lô, báo lỗi nội tuyến khi vượt giới hạn; cho in lại từng đợt |
+| TC-16.12 | UC-16-AC-06 · Alt-05, BR-5 | Chưa có quyền bán hoặc truy cập lô xưởng khác | Gọi API xem, tải, in | 403 ERR-UC16-04, không trả ảnh hoặc dữ liệu lô |
 
 ## UC-17 — Xem nguồn gốc qua QR
 

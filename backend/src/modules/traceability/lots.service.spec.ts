@@ -19,6 +19,7 @@ const row = {
   categoryId,
   code: 'LO-2026-0012',
   qrToken: 'stable-token',
+  shop: { status: 'ACTIVE' },
   startDate: new Date(fields.startDate),
   state: LotState.IN_PROGRESS,
   everCompleted: false,
@@ -424,5 +425,168 @@ describe('UC-14 lots', () => {
     expect(tx.asset.findMany.mock.calls[0][0].select.id).toBe(true);
     expect(result.corrections).toEqual(corrections);
     expect(result.category).toEqual(row.category);
+  });
+});
+
+describe('UC-16 lot QR', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const lot = {
+    ...row,
+    state: LotState.COMPLETED,
+    shop: { name: 'Mây tre Phú Vinh', status: 'ACTIVE' },
+    product: { name: 'Giỏ mây đan tay' },
+    order: null,
+  };
+
+  it('TC-16.1: shares the UC-14 preview and downloads the same PNG for a completed lot', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue(lot);
+    const preview = await service.detail(shopId, id);
+    expect(preview).toMatchObject({ canExport: true, shopStatus: 'ACTIVE' });
+    const result = await service.qr(shopId, id, { action: 'download' });
+    expect(result).toEqual({
+      code: lot.code,
+      state: 'COMPLETED',
+      quantity: 200,
+      shopName: lot.shop.name,
+      shopStatus: 'ACTIVE',
+      productName: lot.product.name,
+      orderCode: null,
+      canExport: true,
+      qrUrl: 'https://vcraft.example/trace/stable-token',
+      qrDataUrl: preview.qrDataUrl,
+    });
+    expect(result.qrDataUrl).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+  });
+
+  it('TC-16.2/10: still previews a reopened lot but rechecks state on both exports', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValueOnce(lot).mockResolvedValue({
+      ...lot,
+      state: 'IN_PROGRESS',
+      everCompleted: true,
+    });
+    const before = await service.qr(shopId, id, {});
+    expect(before.canExport).toBe(true);
+    await expect(service.qr(shopId, id, { action: 'view' })).resolves.toMatchObject({
+      canExport: false,
+      qrUrl: before.qrUrl,
+      qrDataUrl: before.qrDataUrl,
+    });
+    const encode = jest.spyOn(QRCode, 'toDataURL');
+    const denied = { code: 'ERR-UC16-01', status: 409 };
+    await expect(service.qr(shopId, id, { action: 'download' })).rejects.toMatchObject(denied);
+    await expect(service.qr(shopId, id, { action: 'print', count: '1' })).rejects.toMatchObject(
+      denied,
+    );
+    expect(encode).not.toHaveBeenCalled();
+  });
+
+  it.each(
+    [undefined, '', '0', '1500', '-2', '1.5', '1e2', '0x10', ' 1', ['1', '2']].map((count) => ({
+      count,
+    })),
+  )('TC-16.3: rejects invalid print count %j before encoding', async ({ count }) => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue(lot);
+    const encode = jest.spyOn(QRCode, 'toDataURL');
+    await expect(service.qr(shopId, id, { action: 'print', count })).rejects.toMatchObject({
+      status: 422,
+      code: 'ERR-UC16-02',
+      details: { errors: ['count'] },
+    });
+    expect(encode).not.toHaveBeenCalled();
+  });
+
+  it('does not let a count on a view request bypass print validation', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue(lot);
+    await expect(service.qr(shopId, id, { count: '1' })).rejects.toMatchObject({
+      status: 422,
+      code: 'ERR-UC16-02',
+    });
+  });
+
+  it('TC-16.4: maps failed encoding to a retryable error and keeps the saved URL', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue(lot);
+    jest.spyOn(QRCode, 'toDataURL').mockImplementationOnce(() => {
+      throw new Error('encoding failed');
+    });
+    await expect(service.qr(shopId, id, { action: 'download' })).rejects.toMatchObject({
+      status: 500,
+      code: 'ERR-UC16-03',
+    });
+    await expect(service.qr(shopId, id, { action: 'download' })).resolves.toMatchObject({
+      qrUrl: 'https://vcraft.example/trace/stable-token',
+    });
+  });
+
+  it('TC-16.5/11: exposes PREPARING, keeps the lot quantity, and allows smaller print runs', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue({
+      ...lot,
+      shop: { ...lot.shop, status: 'PREPARING' },
+      quantity: 1500,
+    });
+    await expect(service.detail(shopId, id)).resolves.toMatchObject({
+      shopStatus: 'PREPARING',
+      canExport: true,
+      quantity: 1500,
+    });
+    await expect(service.qr(shopId, id, { action: 'download' })).resolves.toMatchObject({
+      shopStatus: 'PREPARING',
+      canExport: true,
+    });
+    await expect(service.qr(shopId, id, { action: 'print', count: '500' })).resolves.toMatchObject({
+      quantity: 1500,
+      count: 500,
+    });
+  });
+
+  it.each(['view', 'download', 'print'] as const)(
+    'TC-16.6/12: scopes %s to the session shop before encoding',
+    async (action) => {
+      const { service, tx } = setup();
+      tx.lot.findFirst.mockResolvedValue(null);
+      const encode = jest.spyOn(QRCode, 'toDataURL');
+      await expect(
+        service.qr(shopId, id, { action, count: action === 'print' ? '1' : undefined }),
+      ).rejects.toMatchObject({
+        status: 403,
+        code: 'ERR-UC16-04',
+      });
+      expect(tx.lot.findFirst.mock.calls[0][0].where).toEqual({ id, shopId });
+      expect(encode).not.toHaveBeenCalled();
+    },
+  );
+
+  it('TC-16.7/8/9: reprints the same URL at both limits with order code and no buyer data', async () => {
+    const { service, tx } = setup();
+    tx.lot.findFirst.mockResolvedValue({
+      ...lot,
+      state: 'SHIPPED',
+      product: null,
+      order: { code: 'DH-2026-0014', buyerId: 'private' },
+    });
+    const encode = jest.spyOn(QRCode, 'toDataURL');
+    const first = await service.qr(shopId, id, { action: 'print', count: '1' });
+    const last = await service.qr(shopId, id, { action: 'print', count: '1000' });
+    expect(first).toMatchObject({
+      count: 1,
+      code: lot.code,
+      productName: null,
+      orderCode: 'DH-2026-0014',
+      shopName: lot.shop.name,
+      canExport: true,
+      state: 'SHIPPED',
+    });
+    expect(last).toEqual({ ...first, count: 1000 });
+    expect(encode).toHaveBeenCalledTimes(2);
+    expect(encode.mock.calls.map(([url]) => url)).toEqual([first.qrUrl, first.qrUrl]);
+    expect(tx.lot.findFirst.mock.calls[0][0].select.order).toEqual({ select: { code: true } });
+    expect(JSON.stringify(first)).not.toContain('private');
+    expect(tx.lot.update).not.toHaveBeenCalled();
   });
 });

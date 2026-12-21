@@ -109,7 +109,7 @@
 | `PATCH` | `/seller/lots/{id}/steps/{stepId}` | Artisan | Sửa mốc (đánh dấu `is_edited = true` nếu `ever_completed = true`) | UC-15 |
 | `DELETE` | `/seller/lots/{id}/steps/{stepId}` | Artisan | Xóa mốc (khi lô đang `IN_PROGRESS`) | UC-15 |
 | `POST` | `/seller/lots/{id}/corrections` | Artisan | Thêm ghi chú đính chính bất biến ở mức lô | UC-15 |
-| `GET` | `/seller/lots/{id}/qr` | Artisan | Xem QR và tải PNG / dữ liệu in tem 1–1000 tem (chặn tải/in nếu chưa `COMPLETED`) | UC-16 |
+| `GET` | `/seller/lots/{id}/qr` | Artisan | Xem mã QR; chỉ tải PNG hoặc in 1–1000 tem khi lô `COMPLETED` hoặc `SHIPPED` | UC-16 |
 | `GET` | `/trace/{qrToken}` | Public | Trang truy xuất nguồn gốc công khai (DTO riêng chống lộ Buyer/đơn DR) | UC-17 |
 
 #### UC-14 — Rules
@@ -128,21 +128,25 @@ Mọi thao tác dùng xưởng của Artisan trong phiên. Không nhận `shopId
 - `ERR-UC14-06` (500): lưu lô thành công nhưng chưa mã hóa được QR. `details.lot` chứa chi tiết lô, `qrUrl` không đổi và `qrDataUrl: null`. Sinh lại bằng `GET /seller/lots/{id}`, **không** gửi lại `POST`. Tải và in tem thuộc UC-16.
 - `ERR-UC14-09` (422): `POST /seller/lots` không tạo lô khi sản phẩm chưa có phân loại. Với `sources.products[].category` bằng `null`, form báo lỗi ngay và không gửi. Phân loại đã bị Ẩn vẫn được kế thừa.
 
-#### UC-15 — Nhật ký sản xuất và đính chính
+#### UC-16 — Rules
 
-[Quy tắc UC-15](../brd/03-traceability/usecase.md#uc-15--ghi-nhật-ký-sản-xuất-ghi-chú-đính-chính). Các thao tác dưới đây dùng tiền tố `/seller/lots/{id}`. Lấy xưởng từ phiên, kiểm tra mốc thuộc đúng lô. Khóa hàng lô như UC-14 trước khi kiểm tra trạng thái và ghi.
+[`GET /seller/lots/{id}/qr`](../srs/03-traceability/01-architecture.md#uc-16--xem-tải-in-qr) dùng `id` (UUID) và xưởng trong phiên, không nhận `shopId`. Điều kiện theo [UC-16](../brd/03-traceability/usecase.md#uc-16--xem-tải-in-qr).
 
-| Action | Request | Response |
+| Action | Request (query) | Response (200, JSON) |
 |---|---|---|
-| `POST /steps` | `stepDate` (YYYY-MM-DD), `title`, `body`, `imageIds` | `201 { id }` của mốc |
-| `PATCH /steps/{stepId}` | Ít nhất một trường như khi tạo. Bỏ qua trường không gửi. Nếu có `imageIds` thì gửi toàn bộ danh sách cần giữ theo thứ tự mới | `200 { id }` của mốc |
-| `DELETE /steps/{stepId}` | Không có body | `204`, gỡ liên kết ảnh khi xóa mốc |
-| `POST /corrections` | Chỉ `body` (1–1.000 ký tự sau khi cắt khoảng trắng hai đầu) | `201 { id }` của ghi chú ở mức lô, không sửa hoặc xóa |
+| Xem | `action=view` (mặc định) | Mã QR và thông tin lô ở mọi trạng thái |
+| Tải PNG | `action=download` | Cùng dữ liệu sau khi kiểm lại trạng thái; lưu ảnh từ `qrDataUrl` |
+| In | `action=print&count=200` | Cùng dữ liệu và `count` (số nguyên 1–1000, bắt buộc khi in). Trình duyệt lặp một mẫu theo số tem |
 
-- Ảnh: mỗi lần `POST /assets/upload` gửi một `file` JPG/PNG/WebP tối đa 10 MB, `ownerKind=LOT_STEP`, `purpose=GALLERY`, **không gửi** `ownerId`. Backend sinh ảnh thu nhỏ WebP tối đa 640 px chiều rộng. `imageIds` gồm 1–10 UUID khác nhau của ảnh do chính Artisan tải lên, chưa gắn hoặc thuộc mốc đang sửa.
-- Chỉ ghi mốc ở `IN_PROGRESS`. Ngày mốc từ ngày bắt đầu lô đến hôm nay (giờ Việt Nam). `title` dài 1–100, `body` dài 1–1.000 ký tự sau khi cắt khoảng trắng hai đầu. Backend đặt `isEdited` theo `everCompleted` khi thêm hoặc sửa. Chỉ ghi đính chính ở `SHIPPED`; không nhận `stepId`.
-- Sau khi ghi, lấy lại `GET /seller/lots/{id}` để hiển thị theo [DTO chủ xưởng](data-dictionary.md#bảng-lots). Thời điểm ghi do hệ thống cấp. Mốc xếp theo `stepDate, createdAt, id` tăng dần, ghi chú theo `createdAt, id` tăng dần.
-- [Lỗi UC-15](error-codes.md): `422` cho trường sai (`ERR-UC15-01`, `details.errors` liệt kê tên trường), thiếu ảnh (`02`), ảnh không hợp lệ (`03`); `409` cho mốc đã khóa (`04` hoặc `08`) hoặc đính chính trước khi xuất xưởng (`07`); `403` ngoài quyền (`06`); `500` khi không lưu được (`05`). Frontend hiển thị `ERR-UC15-03` khi lớp tải ảnh từ chối tệp quá lớn (`ERR-SYS-08` hoặc HTTP 413).
+| Field | Format | Rules |
+|---|---|---|
+| `qrUrl`, `qrDataUrl` | URL, PNG dạng `data:image/png;base64,…` | Mã hóa `{PUBLIC_WEB_URL}/trace/{qrToken}` theo token đã lưu. Không tạo token mới khi in lại |
+| `code`, `quantity`, `state` | Chuỗi, số nguyên, LotState | Mã lô, số lượng mặc định trên hộp thoại in và trạng thái hiện tại. Nếu số lượng vượt 1000, chọn số tem hợp lệ cho mỗi lần in |
+| `productName`, `orderCode` | Chuỗi hoặc `null` | Một trong hai có giá trị, theo nguồn lô. Không trả thông tin người mua |
+| `shopName`, `shopStatus` | Chuỗi, ShopStatus | Tên xưởng trên bản in. Chỉ `PREPARING` hiện cảnh báo Alt-04, không chặn tải/in |
+| `canExport` | Boolean | `true` khi `COMPLETED` hoặc `SHIPPED`. Chi tiết lô UC-14 cũng trả `canExport` và `shopStatus` để dùng ngay với ảnh xem trước |
+
+Lỗi theo [bảng mã](error-codes.md#33-nhóm-03-traceability-uc-14--uc-17): `ERR-UC16-04` (403) nếu không có quyền bán hoặc không tìm được lô trong xưởng; `ERR-UC16-01` (409) khi tải/in lô đang thực hiện; `ERR-UC16-02` (422, `details.errors: ["count"]`) nếu thiếu/sai số tem khi in hoặc truyền `count` ngoài thao tác in; `ERR-UC16-03` (500) nếu mã hóa ảnh thất bại. UUID, `action` hoặc trường truy vấn không hợp lệ trả `ERR-SYS-07` (422).
 
 ### 2.5 Nhóm `04-quotation` (UC-18 → UC-24)
 

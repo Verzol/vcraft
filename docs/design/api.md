@@ -189,7 +189,7 @@ Gian hàng `ACTIVE` hoặc `PAUSED` vẫn có link `/shops/{slug}`. Chỉ tạo 
 | `POST` | `/rfqs/{id}/cancel` | Buyer | Hủy RFQ trước khi chấp nhận (khóa `rfqs`, đóng báo giá) | UC-23 |
 | `GET` | `/rfqs` | Buyer | Danh sách RFQ của Buyer | UC-21 |
 | `GET` | `/rfqs/{id}` | Buyer | Chi tiết RFQ, bảng so sánh báo giá và lịch sử `rfq_events` | UC-20, 21 |
-| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá, tạo đơn DR; chỉ có hạn và link thanh toán khi cọc > 0% (xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies)) | UC-20 |
+| `POST` | `/rfqs/{id}/accept` | Buyer | Chấp nhận báo giá, tạo đơn DR; chỉ có hạn và link thanh toán khi cọc > 0% | UC-20 |
 | `POST` | `/quotes/{id}/request-update` | Buyer | Gửi Yêu cầu cập nhật giá cho báo giá hết hiệu lực (hạn 3 ngày) | UC-20 |
 | `GET` | `/seller/invitations` | Artisan | Danh sách lời mời RFQ của xưởng | UC-21 |
 | `GET` | `/seller/invitations/{id}` | Artisan | Chi tiết lời mời (che PII Buyer trước khi chốt) và các phiên bản báo giá của xưởng | UC-19, 21 |
@@ -199,13 +199,14 @@ Gian hàng `ACTIVE` hoặc `PAUSED` vẫn có link `/shops/{slug}`. Chỉ tạo 
 | `GET` | `/custom-orders` | Buyer, Artisan | Danh sách đơn đặt riêng theo vai trò (`?role=buyer\|seller`) | UC-21 |
 | `GET` | `/custom-orders/{id}` | Buyer, Artisan | Chi tiết đơn đặt riêng, thanh toán cọc và lịch sử | UC-21 |
 | `POST` | `/custom-orders/{id}/deposit-retry` | Buyer | Tạo lại giao dịch cọc ZaloPay trong hạn `deposit_due_at` | UC-20 |
+| `GET` | `/custom-orders/{id}/deposit-status` | Buyer | Tra kết quả đặt cọc với cổng rồi trả chi tiết đơn, dùng khi quay về từ cổng | UC-20 |
 | `POST` | `/custom-orders/{id}/transitions` | Artisan, Buyer | Chuyển trạng thái sản xuất/giao hàng/xác nhận nhận hàng | UC-22 |
 | `POST` | `/custom-orders/{id}/collect-balance` | Artisan | Xác nhận đã thu phần tiền còn lại (hợp lệ cả sau khi Hoàn tất) | UC-22 |
 | `GET` | `/custom-orders/{id}/lots` | Người đặt (Buyer hoặc Artisan) | Xem danh sách lô và nhật ký sản xuất của đơn đặt riêng của mình | UC-24 |
 
 #### 2.5.1 RFQ (UC-18, UC-23)
 
-Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá). Giới hạn tích hợp thanh toán cọc xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies).
+Giới hạn trường, giá trị enum và phạm vi đọc theo [từ điển dữ liệu](data-dictionary.md#34-nhóm-04-quotation-yêu-cầu-báo-giá-lời-mời-báo-giá).
 
 | Action | Request | Response |
 |---|---|---|
@@ -233,8 +234,9 @@ Các lệnh của xưởng trả `201` kèm chi tiết lời mời sau thay đ�
 
 #### 2.5.3 Custom order (UC-20, UC-22)
 
-- `POST /rfqs/{id}/accept`: header `Idempotency-Key` bắt buộc (8–100 ký tự), body `{ quoteId, revision }`. Thành công `201 { orderId, code, state, depositDue, depositDueAt, payUrl }`. Với cọc 0%: `PENDING_PRODUCTION`, `depositDue=0`, `depositDueAt=null`, `payUrl=null`. Cùng Buyer, khóa và nội dung trả lại đơn đã ghi; dùng lại khóa với RFQ, báo giá hoặc phiên bản khác trả `409 ERR-SYS-03`. Thiếu hoặc sai độ dài khóa: `400 ERR-SYS-01`.
-- `POST /custom-orders/{id}/deposit-retry`: không tạo lại đơn, không dời hạn cọc. Đơn không đủ điều kiện thanh toán lại trả `409 ERR-UC20-07`. [Giới hạn tích hợp cọc](../srs/04-quotation/01-architecture.md#dependencies).
+- `POST /rfqs/{id}/accept`: header `Idempotency-Key` bắt buộc (8–100 ký tự), body `{ quoteId, revision }`. Thành công `201 { orderId, code, state, depositDue, depositDueAt, payUrl, paymentError }`. Cọc > 0%: chuyển Buyer sang `payUrl`; không mở được cổng thì đơn vẫn được tạo, `payUrl=null` và `paymentError={ code: "ERR-UC20-04", message }`. Cọc 0%: `PENDING_PRODUCTION`, `depositDue=0`, `depositDueAt=null`, `payUrl=null`, `paymentError=null`. Cùng Buyer, khóa và nội dung trả lại đơn đã ghi; dùng lại khóa với RFQ, báo giá hoặc phiên bản khác trả `409 ERR-SYS-03`. Thiếu hoặc sai độ dài khóa: `400 ERR-SYS-01`.
+- `POST /custom-orders/{id}/deposit-retry`: không tạo lại đơn, không dời hạn cọc. Tra giao dịch cũ với cổng trước, rồi trả `200 { payUrl }`; `payUrl=null` khi giao dịch cũ đã thành công. Đơn không đủ điều kiện trả `409 ERR-UC20-07`; không mở được cổng trả `502 ERR-UC20-04`.
+- `GET /custom-orders/{id}/deposit-status`: chỉ Buyer của đơn. Tra giao dịch đang mở với cổng, trả như `GET /custom-orders/{id}`. Cổng chuyển Buyer về `/custom-orders/{id}?deposit=return`.
 - `POST /custom-orders/{id}/transitions`: `{ state, shippingNote?, balanceCollected? }`. Xưởng gửi `IN_PRODUCTION`, `SHIPPING` (có thể kèm `shippingNote`; bỏ bước này nếu `PICKUP`), `DELIVERED` (bắt buộc `balanceCollected` là boolean). Buyer gửi `COMPLETED`.
 - `POST /custom-orders/{id}/collect-balance`: `{}`. Xưởng xác nhận đã thu sau khi giao, kể cả đơn đã hoàn tất. Hai thao tác cập nhật đơn trả `200 { id, state, paymentState }`.
 

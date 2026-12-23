@@ -71,6 +71,15 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 
 Chạy job ngay không cần chờ: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`.
 
+### Seed deposit quotes (UC-20, UC-33)
+
+Yêu cầu báo giá của `buyer@vcraft.vn` đã có báo giá từ xưởng của `artisan@vcraft.vn`. Mỗi lần `npm run db:seed` xóa các yêu cầu này cùng đơn và lô tạo từ chúng, rồi tạo lại.
+
+| Code | Quote | Use for |
+|---|---|---|
+| `YC-2025-0101` | 1.700.000 đồng, cọc 30%, hạn cọc 3 ngày | Chấp nhận, đặt cọc, xưởng bắt đầu sản xuất |
+| `YC-2025-0102` | 1.800.000 đồng, cọc 50%, hạn cọc 3 ngày | Đóng cổng rồi thanh toán lại; lùi `deposit_due_at` rồi chạy job `order.expire-deposits` để đơn tự hủy |
+
 ### Seed moderation (UC-02 Alt-05, Alt-06)
 
 Mỗi lần `npm run db:seed` đặt lại tên, địa chỉ, ghim của 2 xưởng mẫu và tạo lại dữ liệu dưới. Mở bằng `moderator@vcraft.vn` ở `/admin/moderation`.

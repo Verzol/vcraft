@@ -8,6 +8,7 @@ function setup(results: RefundResult[], notified = true, lookup: RefundResult['s
   const order = {
     id: 'o1',
     buyerId: 'b1',
+    kind: 'READY',
     code: 'MH-2026-0007',
     state: 'REJECTED',
     paymentState: 'PAID',
@@ -26,6 +27,8 @@ function setup(results: RefundResult[], notified = true, lookup: RefundResult['s
     nextRetryAt: null,
     payment,
   };
+  const held = { count: 0 };
+  const emits: { kind: string; subjectType: string }[] = [];
   const notices: string[] = [];
   const events: string[] = [];
   const db = {
@@ -50,6 +53,10 @@ function setup(results: RefundResult[], notified = true, lookup: RefundResult['s
       }),
       findUniqueOrThrow: jest.fn(() => Promise.resolve(refund)),
     },
+    paymentAttempt: {
+      findFirst: jest.fn(() => Promise.resolve(null)),
+      count: jest.fn(() => Promise.resolve(held.count)),
+    },
     orderEvent: { create: jest.fn(({ data }) => (events.push(data.action), Promise.resolve({}))) },
     order: {
       update: jest.fn(({ data }) => {
@@ -60,8 +67,9 @@ function setup(results: RefundResult[], notified = true, lookup: RefundResult['s
   };
   const prisma = { ...db, $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)) };
   const outbox = {
-    emit: jest.fn((_tx, input: { recipients: { template: string }[] }) => {
-      notices.push(...input.recipients.map((r) => r.template));
+    emit: jest.fn((_tx, input) => {
+      emits.push(input);
+      notices.push(...input.recipients.map((r: { template: string }) => r.template));
       return Promise.resolve();
     }),
   };
@@ -76,7 +84,7 @@ function setup(results: RefundResult[], notified = true, lookup: RefundResult['s
     outbox as unknown as OutboxService,
     gateway,
   );
-  return { service, refund, order, notices, events, gateway, db };
+  return { service, refund, order, notices, events, gateway, db, held, emits };
 }
 
 describe('RefundService (UC-33 Alt-08)', () => {
@@ -187,5 +195,36 @@ describe('RefundService (UC-33 Alt-08)', () => {
     await service.processDue();
     expect(order.paymentState).toBe('PAID');
     expect(notices).toContain('NT-UC33-08');
+  });
+
+  it('a cancelled order still holding another payment is not shown as REFUNDED', async () => {
+    const { service, order, held, refund } = setup([{ state: 'SUCCEEDED' }]);
+    Object.assign(order, { state: 'CANCELLED' });
+    held.count = 1;
+    await service.processDue();
+    expect(refund.state).toBe('SUCCEEDED');
+    expect(order.paymentState).toBe('PAID');
+  });
+
+  it('a refunded deposit is announced as a custom order, also to the workshop', async () => {
+    const { service, order, notices, emits } = setup([{ state: 'SUCCEEDED' }], false);
+    Object.assign(order, { kind: 'CUSTOM', state: 'CANCELLED', paymentState: 'DEPOSIT_PAID' });
+    await service.processDue();
+    expect(order.paymentState).toBe('REFUNDED');
+    expect(notices).toEqual(['NT-UC33-08', 'NT-UC33-09']);
+    expect(emits[0]).toMatchObject({
+      kind: 'CUSTOM_ORDER_REFUNDED',
+      subjectType: 'CUSTOM_ORDER',
+    });
+  });
+
+  it('queue skips payments that already have a refund, unless one payment is meant', async () => {
+    const { service, db } = setup([]);
+    const where = () => (db.paymentAttempt.findFirst.mock.calls.at(-1) as unknown[])[0];
+    await service.queue(db as never, 'o1', 'BUYER_CANCELLED');
+    expect(where()).toMatchObject({ where: { refunds: { none: {} } } });
+    await service.queue(db as never, 'o1', 'LATE_PAYMENT', 'a2');
+    expect(where()).toMatchObject({ where: { id: 'a2' } });
+    expect(where()).not.toHaveProperty('where.refunds');
   });
 });

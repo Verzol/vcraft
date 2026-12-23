@@ -16,12 +16,15 @@ import {
   CustomOrdersQuery,
   CustomOrderTransitionDto,
 } from './dto/custom-orders.dto';
+import { OrderPaymentService } from '../order/order-payment.service';
 import { savedDelivery } from './rfq-address';
 import { fail } from './rfq-errors';
-import { DAY, requireBuyer, requireShop, vnDay } from './rfq-rules';
+import { DAY, depositOf, requireBuyer, requireShop, vnDay } from './rfq-rules';
 
 type Tx = Prisma.TransactionClient;
 const limit = 10;
+/** BR-4: days to pay the deposit when the quote has none. */
+const DEPOSIT_DAYS = 3;
 const progressSelect = { id: true, state: true, paymentState: true };
 const itemSelect = {
   id: true,
@@ -67,12 +70,9 @@ function acceptance(order: Pick<Order, 'id' | 'code' | 'state' | 'depositDue' | 
     state: order.state,
     depositDue: Number(order.depositDue),
     depositDueAt: order.depositDueAt,
-    payUrl: null,
   };
 }
 
-// Checkout currently creates FULL_ORDER attempts only. Fail before creating a DR or
-// contacting a gateway until verified deposit callbacks and late refunds exist.
 function unavailable(): never {
   throw new BusinessException(
     SysError.INTERNAL,
@@ -98,6 +98,7 @@ export class CustomOrdersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly outbox: OutboxService,
+    private readonly payments: OrderPaymentService,
   ) {}
 
   /** A buyer may own a shop, but only the buyer who sent this RFQ can accept. */
@@ -108,7 +109,7 @@ export class CustomOrdersService {
     idempotencyKey: string,
   ) {
     const buyerId = requireBuyer(user, '20-05');
-    return this.prisma.$transaction(
+    const accepted = await this.prisma.$transaction(
       async (tx) => {
         // Use the checkout lock for keys shared across READY and CUSTOM. All invitation
         // mutations, including cancellation and expiry, serialize on the RFQ itself.
@@ -173,7 +174,6 @@ export class CustomOrdersService {
           fail('20-02');
         if (quote.status === 'EXPIRED' || quote.validUntil.getTime() <= Date.now()) fail('20-01');
         if (quote.status !== 'VALID') fail('20-03');
-        if (quote.depositPercent !== 0) unavailable();
         const recipientSnapshot =
           rfq.deliveryMethod === 'SHOP_DELIVERY' ? savedDelivery(rfq.recipientSnapshot) : rfq.buyer;
         if (!recipientSnapshot) unavailable();
@@ -187,6 +187,13 @@ export class CustomOrdersService {
         const code = await nextCode(tx, new Date());
         const now = new Date();
         if (quote.validUntil <= now) fail('20-01');
+        const amount = quote.unitPrice * BigInt(rfq.quantity) + quote.shippingFee;
+        const depositDue = depositOf(amount, quote.depositPercent);
+        // BR-8: the deadline is fixed now; paying again later never moves it.
+        const depositDueAt =
+          depositDue > 0n
+            ? new Date(now.getTime() + (quote.depositDeadlineDays ?? DEPOSIT_DAYS) * DAY)
+            : null;
         const order = await tx.order.create({
           data: {
             buyerId,
@@ -204,8 +211,9 @@ export class CustomOrdersService {
               fee: productSnapshot.quote.shippingFee,
               shopAddress: winner.shop.address,
             },
-            amount: quote.unitPrice * BigInt(rfq.quantity) + quote.shippingFee,
-            depositDue: 0n,
+            amount,
+            depositDue,
+            depositDueAt,
             createdAt: now,
             idempotencyKey,
             lines: {
@@ -264,7 +272,7 @@ export class CustomOrdersService {
               area: 'SELLER',
               template: 'NT-UC20-02',
               title: 'Báo giá được chấp nhận',
-              body: `Buyer đã chấp nhận báo giá cho yêu cầu ${rfq.code}. Đơn ${order.code} ở trạng thái Chờ sản xuất. Tiền cọc: 0 đồng (Chưa thanh toán). Chỉ bắt đầu sản xuất khi Buyer đã đặt cọc (nếu có).`,
+              body: `Buyer đã chấp nhận báo giá cho yêu cầu ${rfq.code}. Đơn ${order.code} ở trạng thái Chờ sản xuất. Tiền cọc: ${Number(depositDue).toLocaleString('vi-VN')} đồng (Chưa thanh toán). Chỉ bắt đầu sản xuất khi Buyer đã đặt cọc (nếu có).`,
             },
           ],
         });
@@ -290,24 +298,41 @@ export class CustomOrdersService {
       },
       { timeout: 15000 },
     );
+    return { ...accepted, ...(await this.openDeposit(accepted)) };
   }
 
+  /** Step 8, after the commit: the order stands even when the gateway cannot be reached (Alt-06). */
+  private async openDeposit(order: { orderId: string; state: string; depositDue: number }) {
+    if (order.depositDue === 0 || order.state !== 'PENDING_PRODUCTION')
+      return { payUrl: null, paymentError: null };
+    try {
+      return { payUrl: await this.payments.startDeposit(order.orderId), paymentError: null };
+    } catch (err) {
+      if (!(err instanceof BusinessException)) throw err;
+      return { payUrl: null, paymentError: { code: err.code, message: err.message } };
+    }
+  }
+
+  /** Alt-06: `payUrl` is null when an earlier transaction turned out to be paid. */
   async retryDeposit(user: AuthenticatedUser, id: string) {
-    const buyerId = requireBuyer(user, '20-05');
+    await this.ownOrder(user, id, '20-05');
+    return { payUrl: await this.payments.startDeposit(id) };
+  }
+
+  /** Back from the gateway: asks it for the result first, then answers like `detail`. */
+  async depositStatus(user: AuthenticatedUser, id: string) {
+    await this.ownOrder(user, id, '21-01');
+    await this.payments.refresh(id);
+    return this.detail(user, id);
+  }
+
+  private async ownOrder(user: AuthenticatedUser, id: string, denied: '20-05' | '21-01') {
+    const buyerId = requireBuyer(user, denied);
     const order = await this.prisma.order.findFirst({
       where: { id, buyerId, kind: 'CUSTOM' },
-      select: { state: true, paymentState: true, depositDue: true, depositDueAt: true },
+      select: { id: true },
     });
-    if (!order) fail('20-05');
-    if (
-      order.depositDue <= 0n ||
-      order.state !== 'PENDING_PRODUCTION' ||
-      order.paymentState !== 'UNPAID' ||
-      !order.depositDueAt ||
-      order.depositDueAt.getTime() <= Date.now()
-    )
-      fail('20-07');
-    unavailable();
+    if (!order) fail(denied);
   }
 
   async list(user: AuthenticatedUser, query: CustomOrdersQuery) {

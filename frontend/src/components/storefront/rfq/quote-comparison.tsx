@@ -143,11 +143,6 @@ export function QuoteComparison({
                           </Button>
                         </div>
                       )}
-                      {actions.valid && !actions.canAccept && (
-                        <p className={hint}>
-                          Chưa hỗ trợ thanh toán cọc. Bạn chưa thể chấp nhận báo giá này.
-                        </p>
-                      )}
                       {actions.canUpdate && (
                         <Button
                           type="button"

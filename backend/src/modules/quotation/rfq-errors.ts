@@ -38,16 +38,8 @@ const codes = {
     'Xưởng vừa cập nhật báo giá này. Vui lòng xem lại phiên bản mới trước khi chấp nhận.',
   ],
   '20-03': [409, 'Yêu cầu này đã được chốt hoặc đã đóng nên không thể chấp nhận báo giá.'],
-  '20-04': [
-    502,
-    'Chưa thanh toán được tiền cọc. Đơn đã được tạo, bạn có thể thanh toán lại trong chi tiết đơn.',
-  ],
   '20-05': [403, forbidden],
   '20-06': [409, 'Không thể yêu cầu cập nhật giá cho báo giá này.'],
-  '20-07': [
-    409,
-    'Không thể thanh toán lại tiền cọc vì đơn đã quá hạn thanh toán, đã đặt cọc hoặc đã bị hủy.',
-  ],
   '21-01': [404, 'Không tìm thấy nội dung này hoặc bạn không có quyền xem.'],
   '21-02': [500, 'Chưa tải được dữ liệu. Vui lòng thử lại.'],
   '22-01': [409, 'Không thể chuyển đơn sang trạng thái này ở bước hiện tại.'],

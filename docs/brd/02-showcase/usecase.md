@@ -3,8 +3,8 @@ title: "02 — Triển lãm số"
 group: 02-showcase
 type: brd
 status: draft
-version: 0.2.0
-date: 2026-11-18
+version: 0.3.0
+date: 2026-12-23
 author: Khánh Chi
 ---
 
@@ -281,6 +281,17 @@ Resume: Kết thúc.
 
 Resume: Quay lại sửa thì về bước 2; Lưu thì tiếp tục bước 5. Muốn xem gian hàng đã lưu, Artisan mở trang gian hàng của mình (UC-08, Alt-05).
 
+##### Alt-08 — Yêu cầu đổi tên hoặc địa chỉ bị từ chối
+
+- At step: 1 · Trigger: Admin từ chối yêu cầu đổi ở UC-02 Alt-05 (NT-UC02-05); Artisan mở mục Gian hàng.
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Frontend | Frontend hiện banner trên mục Thông tin chung: tên hoặc địa chỉ đã đề nghị, ngày từ chối và lý do đầy đủ. | Artisan đọc được lý do mà không cần tìm lại thông báo. |
+| 2 | Artisan | Artisan chọn Sửa và gửi lại, hoặc chọn Đã hiểu. | Sửa và gửi lại: giá trị đề nghị được điền vào form, tiếp tục bước 2. Đã hiểu: banner ẩn trên mọi thiết bị. |
+
+Resume: Quay lại bước 2. Banner chỉ áp dụng cho quyết định gần nhất (BR-11).
+
 #### Data Fields
 
 | Field | Format | Validation | Required | Ghi chú |
@@ -328,6 +339,7 @@ Resume: Quay lại sửa thì về bước 2; Lưu thì tiếp tục bước 5. 
 | BR-8 | Thông tin từ hồ sơ UC-01 được điền sẵn. | Overview 3.2 |
 | BR-9 | Nhãn "BQL đã xác minh" do Admin gắn ở UC-02 (Alt-06); chứng nhận chưa xác minh mang nhãn "Do xưởng cung cấp". Xưởng sửa tên hoặc thay ảnh chứng nhận thì nhãn về "Do xưởng cung cấp". Admin không nhận thông báo khi có chứng nhận mới. | Chốt 2026-11-18 |
 | BR-10 | Liên hệ công khai là danh sách 1–3 số điện thoại do xưởng nhập riêng, không dùng số trong hồ sơ bán hàng (chỉ Admin xem). | Chốt 2026-11-18 |
+| BR-11 | Banner yêu cầu bị từ chối hiện tới khi Artisan chọn Đã hiểu (đồng bộ mọi thiết bị), gửi yêu cầu mới, có yêu cầu sau đó được duyệt, hoặc quá 14 ngày kể từ lúc từ chối. | Nhóm đề xuất 2026-12-23 |
 
 #### Acceptance Criteria
 
@@ -347,6 +359,7 @@ Resume: Quay lại sửa thì về bước 2; Lưu thì tiếp tục bước 5. 
 | UC-07-AC-12 | Chứng nhận đã có nhãn "BQL đã xác minh" | Artisan thay ảnh chứng nhận rồi Lưu | Nhãn về "Do xưởng cung cấp"; chứng nhận chờ Admin xác minh lại | BR-9 |
 | UC-07-AC-13 | Artisan đang sửa thông tin, chưa lưu | Chọn Xem trước, chọn Quay lại sửa, rồi chọn Xem trước và Lưu | Xem trước hiện dữ liệu đang nhập mà chưa lưu hay công khai; Quay lại sửa giữ dữ liệu; Lưu từ xem trước thì lưu như bước 5 | Alt-07 |
 | UC-07-AC-14 | Artisan nhập 4 số điện thoại, hoặc hai số trùng nhau | Chọn Lưu | Hiển thị ERR-UC07-01 tại trường sai; không lưu. Nhập 1–3 số hợp lệ thì lưu được, Guest xem được các số này ở trang gian hàng; số trong hồ sơ bán hàng không hiện | Alt-01, BR-10 |
+| UC-07-AC-15 | Yêu cầu đổi tên hoặc địa chỉ bị Admin từ chối, chưa có yêu cầu mới | Artisan mở mục Gian hàng (kể cả từ NT-UC02-05), chọn Sửa và gửi lại hoặc Đã hiểu | Banner hiện giá trị đề nghị và lý do đầy đủ; Sửa và gửi lại điền giá trị vào form; Đã hiểu ẩn banner trên mọi thiết bị; banner tự ẩn sau 14 ngày, khi gửi yêu cầu mới hoặc khi có yêu cầu được duyệt | Alt-08, BR-11 |
 
 ### UC-08 — Khám phá xưởng
 

@@ -38,6 +38,9 @@ const MAX_CERTIFICATES = 5;
 const MAX_CERTIFICATE_TITLE = 150;
 const MAX_CERTIFICATE_IMAGES = 3;
 const MAX_SHOP_DELIVERY_FEE = 1_000_000;
+/** Alt-08: a rejected name/address change stays on the profile this long unless dismissed. */
+const REJECTION_BANNER_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** Same 10-digit rule as the private phone in UC-01. */
 const VN_PHONE_PATTERN = /^0\d{9}$/;
 
@@ -200,6 +203,32 @@ export class SellerShopService {
     });
 
     return this.toView(shopId);
+  }
+
+  /**
+   * `POST /seller/shop/change-requests/{id}/acknowledge` (Alt-08). Hides the rejection banner on every
+   * device. Only a rejected request of the caller's own shop qualifies; repeating it is harmless.
+   */
+  async acknowledgeChange(user: AuthenticatedUser, changeId: string) {
+    const shop = await this.ownShop(this.prisma, user);
+    const { count } = await this.prisma.shopChange.updateMany({
+      where: {
+        id: changeId,
+        shopId: shop.id,
+        status: ShopChangeStatus.REJECTED,
+        acknowledgedAt: null,
+      },
+      data: { acknowledgedAt: new Date() },
+    });
+    if (!count) {
+      const exists = await this.prisma.shopChange.findFirst({
+        where: { id: changeId, shopId: shop.id, status: ShopChangeStatus.REJECTED },
+        select: { id: true },
+      });
+      // Another shop's request, or one that was not rejected: BR-1, Alt-06.
+      if (!exists) throw shopError(ShopError.FORBIDDEN);
+    }
+    return this.toView(shop.id);
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -535,7 +564,7 @@ export class SellerShopService {
       },
     });
     const certIds = shop.certificates.map((c) => c.id);
-    const [shopImages, certImages, readyListed] = await Promise.all([
+    const [shopImages, certImages, readyListed, lastDecided] = await Promise.all([
       this.prisma.asset.findMany({
         where: { ownerKind: 'SHOP', ownerId: shopId },
         orderBy: { position: 'asc' },
@@ -549,10 +578,23 @@ export class SellerShopService {
       this.prisma.product.count({
         where: { shopId, kind: ProductKind.READY, visibility: ProductVisibility.PUBLISHED },
       }),
+      this.prisma.shopChange.findFirst({
+        where: { shopId, status: { not: ShopChangeStatus.PENDING } },
+        orderBy: { decidedAt: 'desc' },
+      }),
     ]);
 
     const avatar = shopImages.find((a) => a.purpose === AVATAR);
     const pending = shop.shopChanges[0];
+    // Alt-08: only the latest decision counts, so a later approval or a new request hides it.
+    const rejected =
+      !pending &&
+      lastDecided?.status === ShopChangeStatus.REJECTED &&
+      !lastDecided.acknowledgedAt &&
+      lastDecided.decidedAt &&
+      Date.now() - lastDecided.decidedAt.getTime() < REJECTION_BANNER_DAYS * DAY_MS
+        ? lastDecided
+        : null;
     return {
       id: shop.id,
       slug: shop.slug,
@@ -591,6 +633,19 @@ export class SellerShopService {
             proposedLongitude:
               pending.proposedLongitude === null ? null : Number(pending.proposedLongitude),
             createdAt: pending.createdAt,
+          }
+        : null,
+      lastRejectedChange: rejected
+        ? {
+            id: rejected.id,
+            proposedName: rejected.proposedName,
+            proposedAddress: rejected.proposedAddress,
+            proposedLatitude:
+              rejected.proposedLatitude === null ? null : Number(rejected.proposedLatitude),
+            proposedLongitude:
+              rejected.proposedLongitude === null ? null : Number(rejected.proposedLongitude),
+            reason: rejected.reason,
+            decidedAt: rejected.decidedAt,
           }
         : null,
     };

@@ -189,6 +189,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `reason` | `reason` | `VARCHAR(500)` | NULL | Bắt buộc 10–500 ký tự khi `REJECTED` | Owner, Admin |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm gửi yêu cầu | Owner, Admin |
 | `decided_at` | `decidedAt` | `TIMESTAMPTZ` | NULL | Thời điểm Admin xử lý | Owner, Admin |
+| `acknowledged_at` | `acknowledgedAt` | `TIMESTAMPTZ` | NULL | Chỉ khi `REJECTED`. Artisan bấm "Đã hiểu" để ẩn thông báo từ chối trên mọi thiết bị (UC-07 Alt-08) | `Internal` |
 
 #### Bảng `certificates` (Chứng nhận xưởng — UC-07, UC-02)
 

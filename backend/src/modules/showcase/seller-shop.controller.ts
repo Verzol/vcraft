@@ -5,6 +5,7 @@ import {
   CurrentUser,
   RequireSeller,
 } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
 import { ShopChangeRequestDto } from './dto/shop-change-request.dto';
 import { UpdateShopDto } from './dto/update-shop.dto';
 import { SellerShopService } from './seller-shop.service';
@@ -39,5 +40,13 @@ export class SellerShopController {
   })
   requestChange(@CurrentUser() user: AuthenticatedUser, @Body() dto: ShopChangeRequestDto) {
     return this.shops.requestChange(user, dto);
+  }
+
+  @Post('change-requests/:id/acknowledge')
+  @ApiOperation({
+    summary: 'Ẩn thông báo yêu cầu đổi tên hoặc địa chỉ bị từ chối trên mọi thiết bị (UC-07 Alt-08)',
+  })
+  acknowledgeChange(@CurrentUser() user: AuthenticatedUser, @UuidParam('id') id: string) {
+    return this.shops.acknowledgeChange(user, id);
   }
 }

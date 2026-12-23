@@ -90,6 +90,7 @@ describe('SellerShopService (UC-07)', () => {
       shopChange: {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn().mockResolvedValue({ id: 'change-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       certificate: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -476,6 +477,74 @@ describe('SellerShopService (UC-07)', () => {
       );
       await expectCode(service.requestChange(artisan, { proposedName: 'Tên mới' }), 'ERR-UC07-03');
       expect(outbox.emit).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Alt-08: rejected name or address change', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const rejectedRow = (over: Record<string, unknown> = {}) => ({
+      id: 'change-9',
+      status: 'REJECTED',
+      proposedName: 'Tên mới',
+      proposedAddress: null,
+      proposedLatitude: null,
+      proposedLongitude: null,
+      reason: 'Tên chưa khớp giấy đăng ký hộ kinh doanh.',
+      decidedAt: new Date(Date.now() - 2 * DAY),
+      acknowledgedAt: null,
+      ...over,
+    });
+
+    it('returns the latest rejection with its full reason', async () => {
+      db.shopChange.findFirst.mockResolvedValue(rejectedRow());
+      const view = await service.get(artisan);
+      expect(view.lastRejectedChange).toMatchObject({
+        id: 'change-9',
+        proposedName: 'Tên mới',
+        reason: 'Tên chưa khớp giấy đăng ký hộ kinh doanh.',
+      });
+    });
+
+    it('hides it once acknowledged', async () => {
+      db.shopChange.findFirst.mockResolvedValue(rejectedRow({ acknowledgedAt: new Date() }));
+      expect((await service.get(artisan)).lastRejectedChange).toBeNull();
+    });
+
+    it('hides it after 14 days', async () => {
+      db.shopChange.findFirst.mockResolvedValue(
+        rejectedRow({ decidedAt: new Date(Date.now() - 15 * DAY) }),
+      );
+      expect((await service.get(artisan)).lastRejectedChange).toBeNull();
+    });
+
+    it('hides it when the latest decision is an approval', async () => {
+      db.shopChange.findFirst.mockResolvedValue(rejectedRow({ status: 'APPROVED', reason: null }));
+      expect((await service.get(artisan)).lastRejectedChange).toBeNull();
+    });
+
+    it('hides it while a new request is pending', async () => {
+      db.shop.findUniqueOrThrow.mockResolvedValue(shopRow({ shopChanges: [{ id: 'change-10' }] }));
+      db.shopChange.findFirst.mockResolvedValue(rejectedRow());
+      expect((await service.get(artisan)).lastRejectedChange).toBeNull();
+    });
+
+    it("acknowledges only the caller's own rejected request", async () => {
+      await service.acknowledgeChange(artisan, 'change-9');
+      expect(db.shopChange.updateMany).toHaveBeenCalledWith({
+        where: { id: 'change-9', shopId: 'shop-1', status: 'REJECTED', acknowledgedAt: null },
+        data: { acknowledgedAt: expect.any(Date) },
+      });
+    });
+
+    it('acknowledging twice is harmless', async () => {
+      db.shopChange.updateMany.mockResolvedValue({ count: 0 });
+      db.shopChange.findFirst.mockResolvedValueOnce({ id: 'change-9' });
+      await expect(service.acknowledgeChange(artisan, 'change-9')).resolves.toBeDefined();
+    });
+
+    it("another shop's request gets ERR-UC07-05", async () => {
+      db.shopChange.updateMany.mockResolvedValue({ count: 0 });
+      await expectCode(service.acknowledgeChange(artisan, 'change-x'), 'ERR-UC07-05');
     });
   });
 });

@@ -1,28 +1,28 @@
-'use client';
+"use client";
 
-import { ArrowLeft, Eye, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/components/arc/alert/alert';
-import { Badge } from '@/components/arc/badge/badge';
-import { Button } from '@/components/arc/button/button';
+import { ArrowLeft, Eye, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Alert } from "@/components/arc/alert/alert";
+import { Badge } from "@/components/arc/badge/badge";
+import { Button } from "@/components/arc/button/button";
 import {
   FileDropzone,
   type FileDropzoneItem,
   type FileDropzoneUpload,
-} from '@/components/arc/file-dropzone/file-dropzone';
-import { Input } from '@/components/arc/input/input';
-import { MoneyInput } from '@/components/arc/money-input/money-input';
-import { Switch } from '@/components/arc/switch/switch';
-import { Textarea } from '@/components/arc/textarea/textarea';
-import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
-import { LoadingState } from '@/components/layout/loading-state';
-import { MapPinPicker, type LatLng } from '@/components/map/map-pin-picker';
+} from "@/components/arc/file-dropzone/file-dropzone";
+import { Input } from "@/components/arc/input/input";
+import { MoneyInput } from "@/components/arc/money-input/money-input";
+import { Switch } from "@/components/arc/switch/switch";
+import { Textarea } from "@/components/arc/textarea/textarea";
+import { useToastStack } from "@/components/arc/toast-stack/toast-stack";
+import { LoadingState } from "@/components/layout/loading-state";
+import { MapPinPicker, type LatLng } from "@/components/map/map-pin-picker";
 import {
   ShopPublicView,
   type PublicShopData,
   type PublicShopImage,
-} from '@/components/storefront/shop/shop-public-view';
-import { ApiError } from '@/lib/api-client';
+} from "@/components/storefront/shop/shop-public-view";
+import { ApiError } from "@/lib/api-client";
 import {
   DELIVERY_LABEL,
   ERR,
@@ -30,6 +30,7 @@ import {
   IMAGE_ACCEPT,
   LIMITS,
   MESSAGES,
+  acknowledgeShopChange,
   requestShopChange,
   serverFieldErrors,
   STATUS_LABEL,
@@ -43,7 +44,7 @@ import {
   type ShopFormValues,
   type ShopImage,
   type UpdateShopInput,
-} from '@/lib/seller-shop';
+} from "@/lib/seller-shop";
 
 type Image = {
   assetId: string;
@@ -52,8 +53,8 @@ type Image = {
   url: string;
   preview: string;
 };
-type CertForm = ShopFormValues['certificates'][number] & { images: Image[] };
-type Values = Omit<ShopFormValues, 'certificates'> & {
+type CertForm = ShopFormValues["certificates"][number] & { images: Image[] };
+type Values = Omit<ShopFormValues, "certificates"> & {
   avatar: Image | null;
   photos: Image[];
   certificates: CertForm[];
@@ -72,7 +73,7 @@ const dropzoneItems = (list: Image[]): FileDropzoneItem[] =>
     id: img.assetId,
     name: img.name,
     size: img.size,
-    status: 'uploaded',
+    status: "uploaded",
     preview: img.preview,
   }));
 
@@ -81,8 +82,11 @@ const newKey = () => `cert-${(keySeq += 1)}`;
 
 function valuesFrom(shop: SellerShop): Values {
   const delivery = Object.fromEntries(
-    shop.deliveryOptions.map((o) => [o.method, { enabled: o.enabled, fee: o.fee }]),
-  ) as Values['delivery'];
+    shop.deliveryOptions.map((o) => [
+      o.method,
+      { enabled: o.enabled, fee: o.fee },
+    ]),
+  ) as Values["delivery"];
   return {
     name: shop.name,
     address: shop.address,
@@ -90,9 +94,9 @@ function valuesFrom(shop: SellerShop): Values {
       shop.latitude !== null && shop.longitude !== null
         ? { lat: shop.latitude, lng: shop.longitude }
         : null,
-    startedYear: shop.startedYear ? String(shop.startedYear) : '',
-    story: shop.story ?? '',
-    phones: shop.publicPhones.length ? shop.publicPhones : [''],
+    startedYear: shop.startedYear ? String(shop.startedYear) : "",
+    story: shop.story ?? "",
+    phones: shop.publicPhones.length ? shop.publicPhones : [""],
     avatar: shop.avatar ? toImage(shop.avatar) : null,
     photos: shop.photos.map(toImage),
     certificates: shop.certificates.map((c) => ({
@@ -109,14 +113,16 @@ function valuesFrom(shop: SellerShop): Values {
 /** UC-07: the artisan edits the shop profile, previews it (Alt-07) and saves. */
 export function ShopProfileForm() {
   const [shop, setShop] = useState<SellerShop | null>(null);
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     getSellerShop()
       .then(setShop)
       .catch((err: unknown) =>
         setLoadError(
-          err instanceof ApiError ? err.message : 'Không tải được gian hàng. Vui lòng thử lại.',
+          err instanceof ApiError
+            ? err.message
+            : "Không tải được gian hàng. Vui lòng thử lại.",
         ),
       );
   }, []);
@@ -131,7 +137,7 @@ function Editor({ initial }: { initial: SellerShop }) {
   const [shop, setShop] = useState(initial);
   const [values, setValues] = useState<Values>(() => valuesFrom(initial));
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
   const [uploading, setUploading] = useState(0);
   const [saving, setSaving] = useState(false);
   const [previewing, setPreviewing] = useState(false);
@@ -139,23 +145,38 @@ function Editor({ initial }: { initial: SellerShop }) {
   const rowAsset = useRef(new Map<string, string>());
 
   const pending = shop.pendingChange;
+  const rejected = shop.lastRejectedChange;
+  const [acknowledging, setAcknowledging] = useState(false);
+
+  // The NT-UC02-05 link opens /seller/shop#shop-change; the banner renders after the data loads.
+  useEffect(() => {
+    if (window.location.hash === '#shop-change') {
+      document.getElementById('shop-change')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
   const nameChanged = values.name.trim() !== shop.name;
   const addressChanged = values.address.trim() !== shop.address;
 
-  const set = <K extends keyof Values>(key: K, value: Values[K], ...clear: string[]) => {
+  const set = <K extends keyof Values>(
+    key: K,
+    value: Values[K],
+    ...clear: string[]
+  ) => {
     setValues((cur) => ({ ...cur, [key]: value }));
     if (clear.some((k) => errors[k])) {
       setErrors((cur) =>
-        Object.fromEntries(Object.entries(cur).filter(([k]) => !clear.includes(k))),
+        Object.fromEntries(
+          Object.entries(cur).filter(([k]) => !clear.includes(k)),
+        ),
       );
     }
-    setFormError('');
+    setFormError("");
   };
 
   // ---- images -------------------------------------------------------------------------------
 
   const uploadImage = async (
-    target: 'AVATAR' | 'GALLERY' | 'CERTIFICATE',
+    target: "AVATAR" | "GALLERY" | "CERTIFICATE",
     item: FileDropzoneItem,
     signal: AbortSignal,
     onDone: (img: Image) => void,
@@ -166,31 +187,35 @@ function Editor({ initial }: { initial: SellerShop }) {
       const asset = await uploadShopImage(item.file, target, signal);
       rowAsset.current.set(item.id, asset.id);
       onDone({ ...toImage(asset), name: item.name, size: item.size });
-      setFormError('');
+      setFormError("");
     } catch (err) {
       // Alt-02: the row fails with ERR-UC07-02, other images stay.
       throw new Error(
-        err instanceof ApiError && (err.code === ERR.INVALID_IMAGE || err.code === 'ERR-SYS-08')
+        err instanceof ApiError &&
+          (err.code === ERR.INVALID_IMAGE || err.code === "ERR-SYS-08")
           ? MESSAGES[ERR.INVALID_IMAGE]
-          : 'Tải lên không được. Thử lại.',
+          : "Tải lên không được. Thử lại.",
       );
     } finally {
       setUploading((n) => n - 1);
     }
   };
   const uploadAvatar: FileDropzoneUpload = (item, { signal }) =>
-    uploadImage('AVATAR', item, signal, (img) => set('avatar', img, 'avatarAssetId'));
+    uploadImage("AVATAR", item, signal, (img) =>
+      set("avatar", img, "avatarAssetId"),
+    );
   const uploadPhoto: FileDropzoneUpload = (item, { signal }) =>
-    uploadImage('GALLERY', item, signal, (img) =>
+    uploadImage("GALLERY", item, signal, (img) =>
       setValues((cur) => ({ ...cur, photos: [...cur.photos, img] })),
     );
   const uploadCertImage =
     (key: string): FileDropzoneUpload =>
     (item, { signal }) =>
-      uploadImage('CERTIFICATE', item, signal, (img) =>
+      uploadImage("CERTIFICATE", item, signal, (img) =>
         updateCert(key, (c) => ({ ...c, images: [...c.images, img] })),
       );
-  const removeAsset = (item: FileDropzoneItem) => rowAsset.current.get(item.id) ?? item.id;
+  const removeAsset = (item: FileDropzoneItem) =>
+    rowAsset.current.get(item.id) ?? item.id;
 
   const updateCert = (key: string, patch: (c: CertForm) => CertForm) =>
     setValues((cur) => ({
@@ -213,12 +238,14 @@ function Editor({ initial }: { initial: SellerShop }) {
         title: c.title.trim(),
         assetIds: c.images.map((i) => i.assetId),
       })),
-      deliveryOptions: (Object.keys(values.delivery) as DeliveryMethod[]).map((method) => {
-        const option = values.delivery[method];
-        return method === 'SHOP_DELIVERY'
-          ? { method, enabled: option.enabled, fee: option.fee ?? undefined }
-          : { method, enabled: option.enabled };
-      }),
+      deliveryOptions: (Object.keys(values.delivery) as DeliveryMethod[]).map(
+        (method) => {
+          const option = values.delivery[method];
+          return method === "SHOP_DELIVERY"
+            ? { method, enabled: option.enabled, fee: option.fee ?? undefined }
+            : { method, enabled: option.enabled };
+        },
+      ),
     };
   };
 
@@ -226,7 +253,7 @@ function Editor({ initial }: { initial: SellerShop }) {
     setErrors(fields);
     setFormError(message);
     setPreviewing(false);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   /** Steps 4-6. Profile fields save at once; a new name or address goes to BQL review (Alt-03). */
@@ -243,7 +270,8 @@ function Editor({ initial }: { initial: SellerShop }) {
       },
       shop,
     );
-    if (Object.keys(found).length) return fail(MESSAGES[ERR.INVALID_INFO], found);
+    if (Object.keys(found).length)
+      return fail(MESSAGES[ERR.INVALID_INFO], found);
 
     setSaving(true);
     let saved: SellerShop;
@@ -251,10 +279,13 @@ function Editor({ initial }: { initial: SellerShop }) {
       saved = await updateSellerShop(payload());
     } catch (err) {
       setSaving(false);
-      if (!(err instanceof ApiError)) return fail('Hệ thống đang gặp sự cố. Vui lòng thử lại sau.');
+      if (!(err instanceof ApiError))
+        return fail("Hệ thống đang gặp sự cố. Vui lòng thử lại sau.");
       return fail(
         err.message,
-        serverFieldErrors(err.details?.fields as Record<string, string> | undefined),
+        serverFieldErrors(
+          err.details?.fields as Record<string, string> | undefined,
+        ),
       );
     }
 
@@ -265,7 +296,7 @@ function Editor({ initial }: { initial: SellerShop }) {
       setValues(valuesFrom(saved));
       setErrors({});
       setPreviewing(false);
-      toast({ type: 'success', title: 'Đã lưu thông tin gian hàng' });
+      toast({ type: "success", title: "Đã lưu thông tin gian hàng" });
       return;
     }
 
@@ -285,9 +316,9 @@ function Editor({ initial }: { initial: SellerShop }) {
       setErrors({});
       setPreviewing(false);
       toast({
-        type: 'success',
-        title: 'Đã lưu thông tin gian hàng',
-        description: 'Yêu cầu đổi tên hoặc địa chỉ đã gửi BQL duyệt.',
+        type: "success",
+        title: "Đã lưu thông tin gian hàng",
+        description: "Yêu cầu đổi tên hoặc địa chỉ đã gửi BQL duyệt.",
       });
     } catch (err) {
       // The other changes are already saved; keep the typed name/address so the artisan can retry.
@@ -298,15 +329,66 @@ function Editor({ initial }: { initial: SellerShop }) {
         address: cur.address,
         pin: cur.pin,
       }));
-      const message = err instanceof ApiError ? err.message : 'Hệ thống đang gặp sự cố.';
+      const message =
+        err instanceof ApiError ? err.message : "Hệ thống đang gặp sự cố.";
       fail(
         `Các thay đổi khác đã được lưu, nhưng chưa gửi được yêu cầu đổi tên hoặc địa chỉ. ${message}`,
         err instanceof ApiError
-          ? serverFieldErrors(err.details?.fields as Record<string, string> | undefined)
+          ? serverFieldErrors(
+              err.details?.fields as Record<string, string> | undefined,
+            )
           : {},
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  // ---- Alt-08: rejected name or address change ----------------------------------------------
+
+  /** Puts the rejected proposal back into the form so the artisan can fix it and save again. */
+  const editRejected = () => {
+    if (!rejected) return;
+    setValues((cur) => ({
+      ...cur,
+      ...(rejected.proposedName ? { name: rejected.proposedName } : {}),
+      ...(rejected.proposedAddress
+        ? {
+            address: rejected.proposedAddress,
+            pin:
+              rejected.proposedLatitude !== null &&
+              rejected.proposedLongitude !== null
+                ? {
+                    lat: rejected.proposedLatitude,
+                    lng: rejected.proposedLongitude,
+                  }
+                : cur.pin,
+          }
+        : {}),
+    }));
+    document
+      .getElementById("shop-general")
+      ?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  /** Hides the banner on every device (stored on the server). */
+  const acknowledgeRejected = async () => {
+    if (!rejected) return;
+    setAcknowledging(true);
+    try {
+      const next = await acknowledgeShopChange(rejected.id);
+      setShop((cur) => ({
+        ...cur,
+        lastRejectedChange: next.lastRejectedChange,
+      }));
+    } catch (err) {
+      toast({
+        type: "error",
+        title:
+          err instanceof ApiError ? err.message : "Hệ thống đang gặp sự cố.",
+      });
+    } finally {
+      setAcknowledging(false);
     }
   };
 
@@ -317,8 +399,10 @@ function Editor({ initial }: { initial: SellerShop }) {
       <div className="flex flex-col gap-6">
         <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3">
           <p className="text-[14px] text-[var(--text-secondary)]">
-            <span className="font-semibold text-[var(--text-primary)]">Đang xem trước.</span> Thông
-            tin chưa được lưu và chưa công khai.
+            <span className="font-semibold text-[var(--text-primary)]">
+              Đang xem trước.
+            </span>{" "}
+            Thông tin chưa được lưu và chưa công khai.
           </p>
           <div className="flex gap-2">
             <Button
@@ -349,11 +433,11 @@ function Editor({ initial }: { initial: SellerShop }) {
             </h1>
             <Badge
               tone={
-                shop.status === 'ACTIVE'
-                  ? 'success'
-                  : shop.status === 'PAUSED'
-                    ? 'warning'
-                    : 'neutral'
+                shop.status === "ACTIVE"
+                  ? "success"
+                  : shop.status === "PAUSED"
+                    ? "warning"
+                    : "neutral"
               }
               size="sm"
             >
@@ -369,18 +453,66 @@ function Editor({ initial }: { initial: SellerShop }) {
       {formError && <Alert tone="danger" title={formError} />}
 
       {pending && (
-        <Alert tone="info" title="Yêu cầu đổi tên hoặc địa chỉ đang chờ BQL duyệt">
+        <Alert
+          tone="info"
+          title="Yêu cầu đổi tên hoặc địa chỉ đang chờ BQL duyệt"
+        >
           {[
             pending.proposedName && `Tên mới: ${pending.proposedName}`,
-            pending.proposedAddress && `Địa chỉ mới: ${pending.proposedAddress}`,
+            pending.proposedAddress &&
+              `Địa chỉ mới: ${pending.proposedAddress}`,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join(" · ")}
           . Trong lúc chờ, gian hàng vẫn hiện thông tin cũ.
         </Alert>
       )}
 
+      {rejected && (
+        <div id="shop-change" className="scroll-mt-20">
+          <Alert
+            tone="warning"
+            title="Yêu cầu đổi tên hoặc địa chỉ không được duyệt"
+          >
+            <div className="flex flex-col gap-2">
+              <p>
+                {[
+                  rejected.proposedName &&
+                    `Tên đề nghị: ${rejected.proposedName}`,
+                  rejected.proposedAddress &&
+                    `Địa chỉ đề nghị: ${rejected.proposedAddress}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {" · "}
+                {new Date(rejected.decidedAt).toLocaleDateString("vi-VN")}
+              </p>
+              {rejected.reason && (
+                <p className="whitespace-pre-line">
+                  <strong>Lý do: </strong>
+                  {rejected.reason}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Button variant="secondary" size="sm" onClick={editRejected}>
+                  Sửa và gửi lại
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={acknowledgeRejected}
+                  disabled={acknowledging}
+                >
+                  Đã hiểu
+                </Button>
+              </div>
+            </div>
+          </Alert>
+        </div>
+      )}
+
       <Card
+        id="shop-general"
         title="Thông tin chung"
         description="Đổi tên xưởng hoặc địa chỉ cần BQL duyệt trước khi hiện công khai."
       >
@@ -390,7 +522,7 @@ function Editor({ initial }: { initial: SellerShop }) {
           maxLength={LIMITS.name}
           disabled={!!pending}
           error={errors.proposedName}
-          onChange={(e) => set('name', e.target.value, 'proposedName')}
+          onChange={(e) => set("name", e.target.value, "proposedName")}
         />
         <Input
           label="Địa chỉ xưởng"
@@ -398,21 +530,33 @@ function Editor({ initial }: { initial: SellerShop }) {
           maxLength={LIMITS.address}
           disabled={!!pending}
           error={errors.proposedAddress}
-          onChange={(e) => set('address', e.target.value, 'proposedAddress', 'proposedLatitude')}
+          onChange={(e) =>
+            set(
+              "address",
+              e.target.value,
+              "proposedAddress",
+              "proposedLatitude",
+            )
+          }
         />
         {addressChanged && !pending && (
           <div className="flex flex-col gap-2">
             <p className="text-[14px] text-[var(--text-secondary)]">
-              Kiểm tra vị trí xưởng theo địa chỉ mới: bấm lên bản đồ hoặc kéo ghim tới đúng chỗ. Vị
-              trí mới chỉ áp dụng khi BQL duyệt.
+              Kiểm tra vị trí xưởng theo địa chỉ mới: bấm lên bản đồ hoặc kéo
+              ghim tới đúng chỗ. Vị trí mới chỉ áp dụng khi BQL duyệt.
             </p>
             <MapPinPicker
               label="Bản đồ chọn vị trí xưởng"
               value={values.pin}
-              onChange={(pin: LatLng) => set('pin', pin, 'proposedLatitude', 'proposedLongitude')}
+              onChange={(pin: LatLng) =>
+                set("pin", pin, "proposedLatitude", "proposedLongitude")
+              }
             />
             {(errors.proposedLatitude || errors.proposedLongitude) && (
-              <p className="text-[13px] text-[var(--status-danger-fg)]" role="alert">
+              <p
+                className="text-[13px] text-[var(--status-danger-fg)]"
+                role="alert"
+              >
                 {errors.proposedLatitude ?? errors.proposedLongitude}
               </p>
             )}
@@ -425,7 +569,9 @@ function Editor({ initial }: { initial: SellerShop }) {
           value={values.startedYear}
           placeholder="1985"
           error={errors.startedYear}
-          onChange={(e) => set('startedYear', e.target.value.replace(/\D/g, ''), 'startedYear')}
+          onChange={(e) =>
+            set("startedYear", e.target.value.replace(/\D/g, ""), "startedYear")
+          }
           className="sm:max-w-[240px]"
         />
         <Textarea
@@ -435,7 +581,7 @@ function Editor({ initial }: { initial: SellerShop }) {
           rows={6}
           error={errors.story}
           description={`${values.story.length}/${LIMITS.story} · Cần có để mở gian hàng.`}
-          onChange={(e) => set('story', e.target.value, 'story')}
+          onChange={(e) => set("story", e.target.value, "story")}
         />
       </Card>
 
@@ -454,7 +600,7 @@ function Editor({ initial }: { initial: SellerShop }) {
           compactAt={1}
           defaultItems={dropzoneItems(values.avatar ? [values.avatar] : [])}
           onUpload={uploadAvatar}
-          onRemove={() => set('avatar', null, 'avatarAssetId')}
+          onRemove={() => set("avatar", null, "avatarAssetId")}
         />
         <FileDropzone
           label="Ảnh xưởng (không bắt buộc)"
@@ -470,9 +616,9 @@ function Editor({ initial }: { initial: SellerShop }) {
           onUpload={uploadPhoto}
           onRemove={(item) =>
             set(
-              'photos',
+              "photos",
               values.photos.filter((p) => p.assetId !== removeAsset(item)),
-              'photoAssetIds',
+              "photoAssetIds",
             )
           }
         />
@@ -482,7 +628,9 @@ function Editor({ initial }: { initial: SellerShop }) {
         title="Số điện thoại liên hệ công khai"
         description="Hiện trên trang gian hàng. Tách riêng với số trong hồ sơ bán hàng (chỉ BQL xem). Cần ít nhất 1 số để mở gian hàng."
       >
-        {errors.publicPhones && <Alert tone="danger" title={errors.publicPhones} />}
+        {errors.publicPhones && (
+          <Alert tone="danger" title={errors.publicPhones} />
+        )}
         <div className="flex flex-col gap-3">
           {values.phones.map((phone, i) => (
             <div key={i} className="flex items-start gap-2">
@@ -496,8 +644,10 @@ function Editor({ initial }: { initial: SellerShop }) {
                 error={errors[`publicPhones.${i}`]}
                 onChange={(e) =>
                   set(
-                    'phones',
-                    values.phones.map((p, j) => (j === i ? e.target.value.replace(/\D/g, '') : p)),
+                    "phones",
+                    values.phones.map((p, j) =>
+                      j === i ? e.target.value.replace(/\D/g, "") : p,
+                    ),
                     `publicPhones.${i}`,
                   )
                 }
@@ -511,7 +661,7 @@ function Editor({ initial }: { initial: SellerShop }) {
                   aria-label={`Xóa số ${i + 1}`}
                   onClick={() =>
                     set(
-                      'phones',
+                      "phones",
                       values.phones.filter((_, j) => j !== i),
                     )
                   }
@@ -527,7 +677,7 @@ function Editor({ initial }: { initial: SellerShop }) {
             variant="secondary"
             size="sm"
             className="self-start"
-            onClick={() => set('phones', [...values.phones, ''])}
+            onClick={() => set("phones", [...values.phones, ""])}
           >
             <Plus className="h-4 w-4" aria-hidden /> Thêm số
           </Button>
@@ -538,7 +688,9 @@ function Editor({ initial }: { initial: SellerShop }) {
         title="Chứng nhận"
         description={`Tối đa ${LIMITS.certificates} chứng nhận, mỗi chứng nhận 1–${LIMITS.certificateImages} ảnh. Chứng nhận mới hoặc vừa sửa mang nhãn "Do xưởng cung cấp" cho đến khi BQL xác minh.`}
       >
-        {errors.certificates && <Alert tone="danger" title={errors.certificates} />}
+        {errors.certificates && (
+          <Alert tone="danger" title={errors.certificates} />
+        )}
         {values.certificates.map((cert, i) => {
           const original = shop.certificates.find((c) => c.id === cert.id);
           return (
@@ -548,19 +700,27 @@ function Editor({ initial }: { initial: SellerShop }) {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Badge
-                  tone={original?.verification === 'VERIFIED' ? 'success' : 'neutral'}
+                  tone={
+                    original?.verification === "VERIFIED"
+                      ? "success"
+                      : "neutral"
+                  }
                   size="sm"
                 >
-                  {VERIFICATION_LABEL[original?.verification ?? 'SELF_PROVIDED']}
+                  {
+                    VERIFICATION_LABEL[
+                      original?.verification ?? "SELF_PROVIDED"
+                    ]
+                  }
                 </Badge>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() =>
                     set(
-                      'certificates',
+                      "certificates",
                       values.certificates.filter((c) => c.key !== cert.key),
-                      'certificates',
+                      "certificates",
                     )
                   }
                 >
@@ -575,7 +735,7 @@ function Editor({ initial }: { initial: SellerShop }) {
                 error={errors[`certificates.${i}.title`]}
                 onChange={(e) =>
                   set(
-                    'certificates',
+                    "certificates",
                     values.certificates.map((c) =>
                       c.key === cert.key ? { ...c, title: e.target.value } : c,
                     ),
@@ -597,12 +757,17 @@ function Editor({ initial }: { initial: SellerShop }) {
                 onRemove={(item) =>
                   updateCert(cert.key, (c) => ({
                     ...c,
-                    images: c.images.filter((x) => x.assetId !== removeAsset(item)),
+                    images: c.images.filter(
+                      (x) => x.assetId !== removeAsset(item),
+                    ),
                   }))
                 }
               />
               {errors[`certificates.${i}.assetIds`] && (
-                <p className="text-[13px] text-[var(--status-danger-fg)]" role="alert">
+                <p
+                  className="text-[13px] text-[var(--status-danger-fg)]"
+                  role="alert"
+                >
                   {errors[`certificates.${i}.assetIds`]}
                 </p>
               )}
@@ -615,9 +780,9 @@ function Editor({ initial }: { initial: SellerShop }) {
             size="sm"
             className="self-start"
             onClick={() =>
-              set('certificates', [
+              set("certificates", [
                 ...values.certificates,
-                { key: newKey(), title: '', assetIds: [], images: [] },
+                { key: newKey(), title: "", assetIds: [], images: [] },
               ])
             }
           >
@@ -630,8 +795,8 @@ function Editor({ initial }: { initial: SellerShop }) {
         title="Phương thức giao"
         description={
           shop.hasListedReadyProducts
-            ? 'Gian hàng đang bán hàng có sẵn nên cần bật ít nhất Nhận tại xưởng hoặc Xưởng tự giao.'
-            : 'Bật ít nhất một phương thức trước khi bán hàng có sẵn.'
+            ? "Gian hàng đang bán hàng có sẵn nên cần bật ít nhất Nhận tại xưởng hoặc Xưởng tự giao."
+            : "Bật ít nhất một phương thức trước khi bán hàng có sẵn."
         }
       >
         <DeliveryRow
@@ -639,7 +804,7 @@ function Editor({ initial }: { initial: SellerShop }) {
           hint="Miễn phí. Người mua xem đường đi trên bản đồ làng nghề."
           checked={values.delivery.PICKUP.enabled}
           onChange={(on) =>
-            set('delivery', {
+            set("delivery", {
               ...values.delivery,
               PICKUP: { ...values.delivery.PICKUP, enabled: on },
             })
@@ -651,7 +816,7 @@ function Editor({ initial }: { initial: SellerShop }) {
           checked={values.delivery.SHOP_DELIVERY.enabled}
           onChange={(on) =>
             set(
-              'delivery',
+              "delivery",
               {
                 ...values.delivery,
                 SHOP_DELIVERY: {
@@ -659,7 +824,7 @@ function Editor({ initial }: { initial: SellerShop }) {
                   enabled: on,
                 },
               },
-              'deliveryOptions.SHOP_DELIVERY.fee',
+              "deliveryOptions.SHOP_DELIVERY.fee",
             )
           }
         >
@@ -668,18 +833,18 @@ function Editor({ initial }: { initial: SellerShop }) {
               label="Phí giao mỗi đơn"
               value={values.delivery.SHOP_DELIVERY.fee}
               currency="VND"
-              currencies={['VND']}
+              currencies={["VND"]}
               locale="vi-VN"
               step={1000}
               min={0}
               max={LIMITS.shopDeliveryFee}
               quickAdd={[10000, 20000, 50000]}
-              error={errors['deliveryOptions.SHOP_DELIVERY.fee']}
+              error={errors["deliveryOptions.SHOP_DELIVERY.fee"]}
               onValueChange={(fee) =>
                 set(
-                  'delivery',
+                  "delivery",
                   { ...values.delivery, SHOP_DELIVERY: { enabled: true, fee } },
-                  'deliveryOptions.SHOP_DELIVERY.fee',
+                  "deliveryOptions.SHOP_DELIVERY.fee",
                 )
               }
               className="sm:max-w-[320px]"
@@ -697,9 +862,16 @@ function Editor({ initial }: { initial: SellerShop }) {
 
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-[var(--border)] bg-[var(--bg-surface)] px-4 py-3 sm:mx-0 sm:rounded-[var(--radius-md)] sm:border">
         {uploading > 0 && (
-          <p className="mr-auto text-[14px] text-[var(--text-muted)]">Đang tải ảnh lên…</p>
+          <p className="mr-auto text-[14px] text-[var(--text-muted)]">
+            Đang tải ảnh lên…
+          </p>
         )}
-        <Button variant="secondary" size="md" onClick={() => setPreviewing(true)} disabled={saving}>
+        <Button
+          variant="secondary"
+          size="md"
+          onClick={() => setPreviewing(true)}
+          disabled={saving}
+        >
           <Eye className="h-4 w-4" aria-hidden /> Xem trước
         </Button>
         <Button
@@ -732,19 +904,22 @@ function previewData(values: Values, shop: SellerShop): PublicShopData {
     startedYear: year ? Number(year) : null,
     story: values.story.trim() || null,
     publicPhones: values.phones.map((p) => p.trim()).filter(Boolean),
-    avatar: values.avatar ? img(values.avatar, `Ảnh đại diện ${values.name}`) : null,
+    avatar: values.avatar
+      ? img(values.avatar, `Ảnh đại diện ${values.name}`)
+      : null,
     photos: values.photos.map((p, i) => img(p, `Ảnh xưởng ${i + 1}`)),
     certificates: values.certificates.map((c) => {
       const original = shop.certificates.find((o) => o.id === c.id);
       const unchanged =
         original &&
         original.title === c.title.trim() &&
-        original.images.map((i) => i.id).join() === c.images.map((i) => i.assetId).join();
+        original.images.map((i) => i.id).join() ===
+          c.images.map((i) => i.assetId).join();
       return {
         id: c.key,
-        title: c.title.trim() || 'Chứng nhận',
+        title: c.title.trim() || "Chứng nhận",
         // BR-9: an edited certificate loses its verified label once saved.
-        verification: unchanged ? original.verification : 'SELF_PROVIDED',
+        verification: unchanged ? original.verification : "SELF_PROVIDED",
         images: c.images.map((i) => img(i, c.title)),
       };
     }),
@@ -755,22 +930,29 @@ function previewData(values: Values, shop: SellerShop): PublicShopData {
 }
 
 function Card({
+  id,
   title,
   description,
   children,
 }: {
+  id?: string;
   title: string;
   description?: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] px-5 py-6 sm:px-7">
+    <section
+      id={id}
+      className="flex scroll-mt-20 flex-col gap-5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)] px-5 py-6 sm:px-7"
+    >
       <div>
         <h2 className="font-display text-[18px] font-semibold text-[var(--text-primary)]">
           {title}
         </h2>
         {description && (
-          <p className="mt-1 text-[14px] text-[var(--text-secondary)]">{description}</p>
+          <p className="mt-1 text-[14px] text-[var(--text-secondary)]">
+            {description}
+          </p>
         )}
       </div>
       {children}

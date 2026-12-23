@@ -402,6 +402,8 @@ model ShopChange {
   reason            String?          @db.VarChar(500)
   createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
   decidedAt         DateTime?        @map("decided_at") @db.Timestamptz(6)
+  /// UC-07 Alt-08: the artisan dismissed the rejection banner (synced across devices).
+  acknowledgedAt    DateTime?        @map("acknowledged_at") @db.Timestamptz(6)
 
   shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
   reviewer Account? @relation("ShopChangeReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)

@@ -6,3 +6,4 @@ Lịch sử thay đổi của `usecase.md` và SRS liên kết.
 |---|---|---|---|---|
 | 2026-11-18 | [usecase.md](usecase.md) | 0.1.0 | Khởi tạo BRD: UC-06 đến UC-13 (trang chủ, gian hàng, khám phá xưởng, sản phẩm, tìm kiếm, chi tiết sản phẩm, phân loại, trạng thái gian hàng). UC-06 có mục Tin tức ở menu và nút Xem tất cả ở khối tin công khai dẫn tới danh sách tin phân trang. | Khánh Chi |
 | 2026-11-18 | [usecase.md](usecase.md) | 0.2.0 | Đồng bộ với `09-portal`: bổ sung liên kết `BRD-09`, UC-12 BR-1 và Alt-06 dẫn chiếu nhóm quyền `Kiểm duyệt & Danh mục` (UC-34 BR-4); chốt G-01 — NT-UC07-01 chỉ gửi Trưởng BQL và Admin có quyền Kiểm duyệt & Danh mục. | Khánh Chi |
+| 2026-12-23 | [usecase.md](usecase.md) | 0.3.0 | UC-07: thêm Alt-08, BR-11, UC-07-AC-15. Mục Gian hàng hiện yêu cầu đổi tên hoặc địa chỉ bị từ chối kèm lý do đầy đủ, nút Sửa và gửi lại và Đã hiểu (ẩn trên mọi thiết bị, tự ẩn sau 14 ngày). | Khánh Chi |

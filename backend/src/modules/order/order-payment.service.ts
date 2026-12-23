@@ -180,6 +180,8 @@ export class OrderPaymentService {
     if (status === 'PENDING') return;
 
     await this.prisma.$transaction(async (tx) => {
+      // Order row first, like every cancel path, so a webhook racing a cancel cannot deadlock.
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${attempt.orderId}::uuid FOR UPDATE`;
       const changed = await tx.paymentAttempt.updateMany({
         // The gateway has the last word on money: a success also overrides an attempt we expired,
         // so a late payment is on record for the refund (UC-31 AC-09, UC-33 Alt-09).
@@ -194,10 +196,30 @@ export class OrderPaymentService {
       if (changed.count === 0 || status !== 'SUCCEEDED') return;
       const paid = await this.markPaid(tx, attempt.orderId);
       if (!paid) {
-        // Paid after the order was cancelled (expired or by the buyer): refund per UC-33 Alt-09.
+        // Paid after the order was cancelled, or a second payment of a live order: refund exactly
+        // this transaction (UC-33 Alt-09).
         this.logger.warn(`Late payment ${reference} for an order no longer awaiting payment`);
-        await this.refunds.queue(tx, attempt.orderId, 'LATE_PAYMENT');
+        await this.recordLatePayment(tx, attempt.orderId);
+        await this.refunds.queue(tx, attempt.orderId, 'LATE_PAYMENT', attempt.id);
       }
+    });
+  }
+
+  /**
+   * UC-33 Alt-09, BR-15: a cancelled order shows the money it received (PAID until the refund is
+   * confirmed) and its history says so. A live order is already PAID and only gets the refund.
+   */
+  private async recordLatePayment(tx: Prisma.TransactionClient, orderId: string) {
+    const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
+    if (order.state !== ReadyState.CANCELLED) return;
+    await tx.order.update({ where: { id: orderId }, data: { paymentState: PaymentState.PAID } });
+    await tx.orderEvent.create({
+      data: {
+        orderId,
+        action: 'LATE_PAYMENT',
+        fromState: order.state,
+        toState: order.state,
+      },
     });
   }
 

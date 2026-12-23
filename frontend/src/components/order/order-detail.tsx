@@ -46,6 +46,7 @@ import {
   ERR_INVALID_REASON,
   ERR_INVALID_TRANSITION,
   ERR_ORDER_NOT_FOUND,
+  ERR_NOT_CANCELLABLE,
   ERR_STATE_CHANGED,
   formatDate,
   listHref,
@@ -56,16 +57,51 @@ import {
   timeLeft,
   type OrderRole,
 } from '@/lib/orders';
+import { OrderCancelSlot } from './order-cancel-slot';
 import { OrderProgress } from './order-progress';
 
-const REFUND_NOTE: Record<string, { tone: 'info' | 'success' | 'danger'; text: string }> = {
-  PENDING: { tone: 'info', text: 'Đang xử lý hoàn tiền về nguồn thanh toán ban đầu.' },
-  SUCCEEDED: { tone: 'success', text: 'Đã hoàn tiền về nguồn thanh toán ban đầu.' },
-  FAILED: {
-    tone: 'danger',
-    text: 'Hoàn tiền chưa thành công. Vui lòng liên hệ Ban quản lý làng nghề kèm mã đơn.',
-  },
-};
+/** UC-33 Alt-08, Alt-10: ERR-UC33-06 while the refund retries, ERR-UC33-08 once it stopped. */
+function refundNote(
+  order: OrderView,
+  role: OrderRole,
+): { tone: 'info' | 'success' | 'danger'; text: string } | null {
+  const amount = order.refund ? formatVnd(order.refund.amount) : '';
+  // The workshop only follows the refund; the contact advice is for the buyer (Alt-10 step 3).
+  if (role === 'seller') {
+    switch (order.refund?.state) {
+      case 'PENDING':
+        return { tone: 'info', text: `Khoản hoàn ${amount} cho người mua đang được xử lý.` };
+      case 'SUCCEEDED':
+        return { tone: 'success', text: `Đã hoàn ${amount} cho người mua.` };
+      case 'FAILED':
+        return {
+          tone: 'danger',
+          text: `Hoàn ${amount} cho người mua chưa thành công. Ban quản lý làng nghề đang theo dõi khoản này.`,
+        };
+      default:
+        return null;
+    }
+  }
+  switch (order.refund?.state) {
+    case 'PENDING':
+      return {
+        tone: 'info',
+        text: `Khoản hoàn ${formatVnd(order.refund.amount)} đang được xử lý. Chúng tôi sẽ cập nhật khi tiền được hoàn.`,
+      };
+    case 'SUCCEEDED':
+      return {
+        tone: 'success',
+        text: `Đã hoàn ${formatVnd(order.refund.amount)} về nguồn thanh toán ban đầu.`,
+      };
+    case 'FAILED':
+      return {
+        tone: 'danger',
+        text: `Hoàn tiền chưa thành công, vui lòng liên hệ Ban quản lý kèm mã đơn ${order.code}.`,
+      };
+    default:
+      return null;
+  }
+}
 
 type ConfirmAction = Exclude<OrderAction, 'REJECT'>;
 
@@ -132,8 +168,8 @@ function waitingNote(order: OrderView, role: OrderRole, now: number) {
 }
 
 /**
- * UC-32 step 3-8, Alt-01, Alt-02, Alt-05: one ready order for its workshop or its buyer. The buttons
- * come from `allowedActions`; the backend checks again and answers ERR-UC32-01/03 when the order moved.
+ * UC-32 step 3-8, Alt-01, Alt-02, Alt-05 and UC-33 cancels: one ready order for its workshop or its
+ * buyer. Buttons come from `allowedActions` and `canCancel`; the backend checks again on every call.
  */
 export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
   const { toast } = useToastStack();
@@ -218,6 +254,17 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
     }
   };
 
+  /** Alt-13, Alt-14: the order moved on; show why and what it is now. */
+  const cancelFailed = async (err: unknown) => {
+    if (!(err instanceof ApiError)) {
+      setBanner('Hệ thống đang gặp sự cố. Vui lòng thử lại sau.');
+      return;
+    }
+    if (err.code === ERR_NOT_CANCELLABLE) toast({ type: 'error', title: err.message });
+    else setBanner(err.message);
+    await load();
+  };
+
   if (error) {
     return (
       <div className="space-y-4">
@@ -251,7 +298,7 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
 
   const pickup = order.deliveryMethod === 'PICKUP';
   const can = (a: OrderAction) => order.allowedActions.includes(a);
-  const refund = order.refund ? REFUND_NOTE[order.refund.state] : null;
+  const refund = refundNote(order, role);
   const address = order.recipient.addressDetail
     ? [order.recipient.addressDetail, order.recipient.wardName, order.recipient.provinceName]
         .filter(Boolean)
@@ -307,6 +354,12 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
                     )}
                     <p className="price-tabular text-[13px] text-[var(--text-secondary)]">
                       {formatVnd(line.unitPrice)} × {line.quantity}
+                      {line.damagedQty > 0 && (
+                        <span className="text-[var(--status-danger-fg)]">
+                          {' '}
+                          · Hư hỏng {line.damagedQty}
+                        </span>
+                      )}
                     </p>
                   </div>
                   <span className="price-tabular text-[14.5px] font-medium">
@@ -357,6 +410,7 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
 
           {(primary ||
             can('REJECT') ||
+            order.canCancel ||
             (role === 'buyer' && (order.state === 'PENDING_PAYMENT' || ended))) && (
             <div className="flex flex-col gap-2 border-t border-[var(--border-subtle)] p-5">
               {order.confirmDueAt && (
@@ -386,6 +440,19 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
                 </Button>
               )}
               {role === 'buyer' && ended && <Rebuy order={order} />}
+              <OrderCancelSlot
+                orderId={order.id}
+                kind="READY"
+                viewer={role === 'seller' ? 'SELLER' : 'BUYER'}
+                order={order}
+                disabled={busy}
+                onCancelled={(next) => {
+                  setBanner('');
+                  setOrder(next);
+                  toast({ type: 'success', title: `Đã hủy đơn ${next.code}` });
+                }}
+                onError={(err) => void cancelFailed(err)}
+              />
             </div>
           )}
         </aside>

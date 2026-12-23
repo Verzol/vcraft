@@ -62,6 +62,7 @@ export interface ProductSnapshot {
 
 export const orderInclude = {
   lines: {
+    orderBy: { id: 'asc' },
     include: {
       product: { select: { visibility: true, shop: { select: { status: true } } } },
     },
@@ -107,6 +108,17 @@ export function allowedActions(
   }
 }
 
+/**
+ * UC-33 BR-1: the buyer cancels while the order waits for payment or for the workshop; only the
+ * workshop cancels while it prepares; nobody cancels from SHIPPING on.
+ */
+export function canCancel(order: { state: string }, role: 'buyer' | 'seller'): boolean {
+  if (role === 'buyer') {
+    return order.state === ReadyState.PENDING_PAYMENT || order.state === ReadyState.PENDING_CONFIRM;
+  }
+  return order.state === ReadyState.PREPARING;
+}
+
 /** A product link only while the product is still public (UC-32 BR-13, AC-26). */
 function isPublic(product: OrderWithDetails['lines'][number]['product']) {
   return (
@@ -127,6 +139,7 @@ export function toOrderView(order: OrderWithDetails, role: 'buyer' | 'seller' = 
   const closing = order.events.find(
     (e) => e.toState === ReadyState.CANCELLED || e.toState === ReadyState.REJECTED,
   );
+  const closed = order.state === ReadyState.CANCELLED || order.state === ReadyState.REJECTED;
   const actorOf = (actorId: string | null): OrderActor =>
     actorId === null ? 'SYSTEM' : actorId === order.buyerId ? 'BUYER' : 'SHOP';
   return {
@@ -150,6 +163,7 @@ export function toOrderView(order: OrderWithDetails, role: 'buyer' | 'seller' = 
     lines: order.lines.map((l) => {
       const p = l.productSnapshot as unknown as ProductSnapshot;
       return {
+        id: l.id,
         productId: l.productId,
         name: p.name,
         slug: isPublic(l.product) ? p.slug : null,
@@ -157,6 +171,8 @@ export function toOrderView(order: OrderWithDetails, role: 'buyer' | 'seller' = 
         unitPrice: Number(l.unitPrice),
         quantity: l.quantity,
         lineTotal: Number(l.unitPrice) * l.quantity,
+        // UC-33 BR-3: what the workshop kept off sale when it cancelled; 0 for every other order.
+        damagedQty: closed ? l.quantity - l.restockedQty : 0,
       };
     }),
     createdAt: order.createdAt,
@@ -181,6 +197,7 @@ export function toOrderView(order: OrderWithDetails, role: 'buyer' | 'seller' = 
     })),
     role,
     allowedActions: allowedActions(order, role),
+    canCancel: canCancel(order, role),
   };
 }
 

@@ -66,6 +66,7 @@ function setup(
     (!where.status || where.status.in.includes(a.status));
   const view = () => ({ ...order, paymentAttempts: [...attempts].reverse().slice(0, 1) });
   const db = {
+    $queryRaw: jest.fn(() => Promise.resolve([])),
     order: {
       findFirst: jest.fn(() => Promise.resolve(view())),
       findMany: jest.fn(() =>
@@ -76,6 +77,10 @@ function setup(
       findUniqueOrThrow: jest.fn(() =>
         Promise.resolve({ ...view(), _count: { paymentAttempts: attempts.length } }),
       ),
+      update: jest.fn(({ data }) => {
+        Object.assign(order, data);
+        return Promise.resolve(order);
+      }),
       updateMany: jest.fn(({ where, data }) => {
         if (order.state !== where.state) return Promise.resolve({ count: 0 });
         Object.assign(order, data);
@@ -136,6 +141,7 @@ function setup(
     parseWebhook: jest.fn(),
     queryStatus: jest.fn(() => Promise.resolve(gatewayStatus)),
     refund: jest.fn(),
+    queryRefund: jest.fn(),
   };
   const service = new OrderPaymentService(
     prisma as unknown as PrismaService,
@@ -233,11 +239,16 @@ describe('OrderPaymentService (UC-31 online payment)', () => {
   });
 
   it('TC-31.9: a payment arriving after expiry is recorded but the order stays cancelled', async () => {
-    const { service, order, attempts } = setup({ paymentDueAt: new Date(Date.now() - 1000) });
+    const { service, order, attempts, refunds } = setup({
+      paymentDueAt: new Date(Date.now() - 1000),
+    });
     await service.expireOverdue();
     await service.apply('MH-2026-0001-1', 'SUCCEEDED', 450000n);
     expect(order.state).toBe('CANCELLED');
     expect(attempts[0].status).toBe('SUCCEEDED');
+    // UC-33 Alt-09: the money is on record until the refund goes through, and only this payment goes back.
+    expect(order.paymentState).toBe('PAID');
+    expect(refunds.queue).toHaveBeenCalledWith(expect.anything(), 'o1', 'LATE_PAYMENT', 'a1');
   });
 
   it('webhooks for another provider are refused', async () => {

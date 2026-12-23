@@ -4,6 +4,7 @@ import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
 import { CheckoutController } from './checkout.controller';
 import { CheckoutService } from './checkout.service';
+import { OrderCancelService } from './order-cancel.service';
 import { OrderManagementService } from './order-management.service';
 import { OrderPaymentService } from './order-payment.service';
 import { OrdersController } from './orders.controller';
@@ -25,6 +26,7 @@ import { RefundService } from './refund.service';
     CheckoutService,
     OrderPaymentService,
     OrderManagementService,
+    OrderCancelService,
     RefundService,
     OrderScheduler,
   ],

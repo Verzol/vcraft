@@ -25,6 +25,7 @@ import {
   retryPayment,
   type OrderView,
 } from '@/lib/checkout';
+import { OrderCancelSlot } from '@/components/order/order-cancel-slot';
 import { CartThumb } from '../cart-line';
 import { PAY_ERROR_KEY } from './checkout-page';
 
@@ -247,6 +248,23 @@ export function OrderResult({ orderId }: { orderId: string }) {
               <RefreshCw className="h-4 w-4" strokeWidth={1.75} />
               Kiểm tra lại kết quả
             </Button>
+            {/* UC-31 Alt-03: the buyer may also give up here (UC-33 Alt-02). */}
+            <OrderCancelSlot
+              orderId={order.id}
+              kind="READY"
+              viewer="BUYER"
+              order={order}
+              disabled={busy !== null}
+              onCancelled={setOrder}
+              onError={(err) => {
+                setGatewayError(
+                  err instanceof ApiError
+                    ? err.message
+                    : 'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
+                );
+                void load(false);
+              }}
+            />
           </div>
         )}
 

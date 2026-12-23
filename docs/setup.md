@@ -45,9 +45,9 @@ Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Đ�
 
 Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraft.vn"}`, copy `token`, bấm **Authorize**, dán vào ô Bearer.
 
-### Seed orders (UC-32)
+### Seed orders (UC-32, UC-33)
 
-Đơn mua hàng COD của `buyer@vcraft.vn` tại xưởng của `artisan@vcraft.vn`, mã `MH-2025-01xx` để không trùng mã đơn thật. Mỗi lần `npm run db:seed` xóa các đơn này, trả lại số lượng đã giữ rồi tạo lại với mốc thời gian tính từ lúc chạy.
+Đơn mua hàng của `buyer@vcraft.vn` tại xưởng của `artisan@vcraft.vn`, mã `MH-2025-01xx` để không trùng mã đơn thật. Mỗi lần `npm run db:seed` xóa các đơn này, trả lại số lượng đã giữ rồi tạo lại với mốc thời gian tính từ lúc chạy.
 
 | Code | State | Delivery | Use for |
 |---|---|---|---|
@@ -63,6 +63,11 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | `MH-2025-0110` | Bị từ chối | Xưởng tự giao | Lý do từ chối, Mua lại |
 | `MH-2025-0111` | Đã hủy (quá 3 ngày) | Nhận tại xưởng | Lý do hủy, Mua lại |
 | `MH-2025-0112` | Chờ xác nhận, của `buyer2@vcraft.vn` | Nhận tại xưởng | `buyer@vcraft.vn` mở đơn này bị chặn (`ERR-UC32-05`) |
+| `MH-2025-0113` | Đang chuẩn bị, 3 khay trà và 1 đèn | Xưởng tự giao | Xưởng hủy, giảm số lượng trả về để ghi hàng hư hỏng (UC-33 Alt-01) |
+| `MH-2025-0114` | Chờ xác nhận, đã thanh toán ZaloPay | Nhận tại xưởng | Buyer hủy, có hoàn tiền (UC-33 Main Flow) |
+| `MH-2025-0115` | Đang chuẩn bị, đã thanh toán ZaloPay | Xưởng tự giao | Xưởng hủy, có hoàn tiền (UC-33 Alt-01) |
+
+Đơn `0114`, `0115` có giao dịch thanh toán giả (`SEED2025011x`). Với `PAYMENT_DRIVER=mock` hoàn tiền thành công sau job `order.send-refunds`; đặt `MOCK_REFUND=fail` (thử lại rồi thất bại) hoặc `MOCK_REFUND=permanent` (thất bại ngay) để xem banner hoàn tiền. Với `PAYMENT_DRIVER=zalopay` cổng không biết giao dịch này nên hoàn tiền dừng ngay ở `FAILED` (banner ERR-UC33-08); muốn thử hoàn tiền thật thì đặt và trả một đơn mới qua ZaloPay sandbox rồi hủy.
 
 Chạy job ngay không cần chờ: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`.
 

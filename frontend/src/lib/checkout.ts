@@ -50,6 +50,7 @@ export interface OrderView {
   recipient: RecipientInput & { provinceName?: string; wardName?: string };
   shop: { id: string; name: string; slug: string; address: string };
   lines: {
+    id: string;
     productId: string | null;
     name: string;
     /** Null when the product is no longer public: show the snapshot without a link (UC-32 BR-13). */
@@ -58,6 +59,8 @@ export interface OrderView {
     unitPrice: number;
     quantity: number;
     lineTotal: number;
+    /** Kept off sale as damaged when the workshop cancelled (UC-33 BR-3). */
+    damagedQty: number;
   }[];
   createdAt: string;
   paymentDueAt: string | null;
@@ -74,6 +77,8 @@ export interface OrderView {
   history: OrderHistoryItem[];
   role: 'buyer' | 'seller';
   allowedActions: OrderAction[];
+  /** UC-33 BR-1: the viewer may cancel the order now. */
+  canCancel: boolean;
 }
 
 export type OrderAction =

@@ -6,6 +6,7 @@ import {
   AdminShopChangesController,
 } from '../../modules/account/admin-moderation.controller';
 import { CartController } from '../../modules/order/cart.controller';
+import { CartService } from '../../modules/order/cart.service';
 import { AdminAccountsController } from '../../modules/portal/admin-accounts.controller';
 import { AdminCategoriesController } from '../../modules/showcase/categories.controller';
 import { GlobalHttpExceptionFilter } from '../filters/http-exception.filter';
@@ -14,6 +15,8 @@ describe('UUID route parameters', () => {
   let app: INestApplication;
   let url: string;
   const detail = jest.fn();
+  const setQuantity = jest.fn();
+  const remove = jest.fn();
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
@@ -25,6 +28,7 @@ describe('UUID route parameters', () => {
         AdminCategoriesController,
         CartController,
       ],
+      providers: [{ provide: CartService, useValue: { setQuantity, remove } }],
     })
       .useMocker(() => ({ detail }))
       .compile();
@@ -36,6 +40,8 @@ describe('UUID route parameters', () => {
 
   beforeEach(() => {
     detail.mockReset();
+    setQuantity.mockClear();
+    remove.mockClear();
   });
 
   afterAll(async () => {
@@ -98,9 +104,21 @@ describe('UUID route parameters', () => {
     expect(await response.json()).toEqual(application);
   });
 
+  it('returns 404 for PUT /cart/items/:productId with a malformed UUID', async () => {
+    const response = await fetch(`${url}/cart/items/bad`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ quantity: 2 }),
+    });
+    expect(response.status).toBe(404);
+    expect(await response.json()).toMatchObject({ code: 'ERR-SYS-06' });
+    expect(setQuantity).not.toHaveBeenCalled();
+  });
+
   it('preserves the explicit 404 for malformed cart product IDs', async () => {
     const response = await fetch(`${url}/cart/items/bad`, { method: 'DELETE' });
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ code: 'ERR-SYS-06' });
+    expect(remove).not.toHaveBeenCalled();
   });
 });

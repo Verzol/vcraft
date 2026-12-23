@@ -7,14 +7,18 @@ import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
+import { useAuth } from '@/components/providers/auth-provider';
 import { apiFetch } from '@/lib/api-client';
+import { isAdmin } from '@/lib/auth-redirect';
 import { formatVnd } from '@/lib/catalog-data';
 import { DELIVERY_LABEL, PAYMENT_STATE_LABEL } from '@/lib/checkout';
 import { formatDate } from '@/lib/orders';
 import { isRfqId } from '@/lib/rfq-links';
-import { labels, type BuyerOrderDetail } from './buyer-model';
+import { depositState, labels, type BuyerOrderDetail } from './buyer-model';
+import { OrderJournal, JournalDenied } from './order-journal';
 import {
   AccessError,
+  BuyerArea,
   Confirm,
   Fact,
   heading,
@@ -27,20 +31,51 @@ import {
   RequestInfo,
   useBuyerAction,
   useBuyerData,
+  useClock,
 } from './buyer-ui';
 
-export function CustomOrderDetail({ id }: { id: string }) {
-  return isRfqId(id) ? <OrderPage id={id} /> : <AccessError />;
+interface DetailProps {
+  id: string;
+  journalOpen: boolean;
+  /** Back from the gateway: the result is asked from it, not only read from our side. */
+  depositReturn: boolean;
 }
 
-function OrderPage({ id }: { id: string }) {
+export function CustomOrderDetail(props: DetailProps) {
+  const { id, journalOpen } = props;
+  const { user } = useAuth();
+  if (journalOpen && user && isAdmin(user)) return <JournalDenied />;
+  return <BuyerArea>{isRfqId(id) ? <OrderPage {...props} /> : <AccessError />}</BuyerArea>;
+}
+
+function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
   const path = '/custom-orders/' + id;
   const { toast } = useToastStack();
-  const { data: order, error, reload, loading } = useBuyerData<BuyerOrderDetail>(path);
+  const {
+    data: order,
+    error,
+    reload,
+    loading,
+  } = useBuyerData<BuyerOrderDetail>(depositReturn ? path + '/deposit-status' : path);
+  const now = useClock();
   const { busy, denied, run } = useBuyerAction(reload);
   const [confirm, setConfirm] = useState(false);
+  if (journalOpen && (error?.status === 403 || error?.status === 404 || order?.role === 'seller')) {
+    return <JournalDenied />;
+  }
   if (denied || (order && order.role !== 'buyer')) return <AccessError />;
   if (!order) return <LoadState error={error} reload={reload} />;
+  const deposit = depositState(order, now);
+  const payDeposit = () =>
+    run(async () => {
+      const { payUrl } = await apiFetch<{ payUrl: string | null }>(path + '/deposit-retry', {
+        method: 'POST',
+        body: {},
+      });
+      if (payUrl) return window.location.assign(payUrl);
+      toast({ type: 'success', title: 'Tiền cọc đã được thanh toán' });
+      reload();
+    });
   const complete = () =>
     run(async () => {
       try {
@@ -86,6 +121,54 @@ function OrderPage({ id }: { id: string }) {
           đổi trạng thái thanh toán.
         </Alert>
       )}
+      {deposit.waiting && order.depositDueAt && (
+        <Alert
+          tone="warning"
+          title={
+            depositReturn && deposit.canPay
+              ? 'Chưa thanh toán được tiền cọc. Đơn đã được tạo, bạn có thể thanh toán lại.'
+              : deposit.canPay
+                ? `Đơn đang chờ bạn đặt cọc ${formatVnd(order.depositDue)}`
+                : 'Đã quá hạn đặt cọc, đơn sẽ tự hủy'
+          }
+        >
+          {deposit.canPay && (
+            <>
+              <span className="block">
+                Đặt cọc {formatVnd(order.depositDue)} trước {formatDate(order.depositDueAt)}. Quá
+                hạn đơn sẽ tự hủy. Xưởng chỉ bắt đầu sản xuất sau khi bạn đặt cọc.
+              </span>
+              <Button className="mt-3" size="sm" loading={busy} onClick={payDeposit}>
+                {depositReturn ? 'Thanh toán lại' : 'Thanh toán tiền cọc'}
+              </Button>
+            </>
+          )}
+        </Alert>
+      )}
+      {depositReturn && order.paymentState === 'DEPOSIT_PAID' && (
+        <Alert tone="success" title={`Đã nhận tiền cọc ${formatVnd(order.depositDue)}`}>
+          Xưởng đã được báo và có thể bắt đầu sản xuất.
+        </Alert>
+      )}
+      <nav aria-label="Mục chi tiết đơn" className="flex flex-wrap gap-x-5 gap-y-1">
+        <Link
+          href={path}
+          scroll={false}
+          aria-current={!journalOpen ? 'page' : undefined}
+          className={linkStyle + ' aria-[current=page]:underline'}
+        >
+          Thông tin đơn
+        </Link>
+        <Link
+          href={path + '?tab=journal'}
+          scroll={false}
+          aria-current={journalOpen ? 'page' : undefined}
+          className={linkStyle + ' aria-[current=page]:underline'}
+        >
+          Nhật ký sản xuất
+        </Link>
+      </nav>
+      {journalOpen && <OrderJournal orderId={id} />}
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="min-w-0 space-y-5">
           <section className={panel + ' space-y-4'}>

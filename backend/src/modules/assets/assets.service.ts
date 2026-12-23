@@ -12,6 +12,7 @@ import {
   STORAGE_SERVICE,
   StorageVisibility,
 } from '../../infrastructure/storage/storage.interface';
+import { invalidImages, logbookDenied } from '../traceability/logbook-rules';
 import { AssetAccessPolicy } from './asset-access.policy';
 import {
   EXTENSION_BY_MIME,
@@ -78,6 +79,20 @@ export class AssetsService {
         );
       }
     }
+    // A lot step's gallery may only be linked inside the locked UC-15 write.
+    if (dto.ownerKind === 'LOT_STEP') {
+      if (uploader.accountType !== 'ARTISAN' || !uploader.shopId) throw logbookDenied();
+      if (
+        dto.ownerId !== undefined ||
+        dto.purpose !== 'GALLERY' ||
+        !file ||
+        file.size <= 0 ||
+        file.size > MAX_ASSET_BYTES ||
+        !IMAGE_MIMES.has(file.mimetype) ||
+        !contentMatchesMime(file.buffer, file.mimetype)
+      )
+        throw invalidImages();
+    }
     // UC-01 Alt-04: seller application proofs and workshop photos accept JPG/PNG/WebP only.
     if (
       dto.ownerKind === 'APPLICATION' &&
@@ -116,7 +131,14 @@ export class AssetsService {
     let body = file.buffer;
     let thumbnail: Buffer | null = null;
     if (isImage) {
-      ({ body, thumbnail } = await this.processImage(file));
+      try {
+        ({ body, thumbnail } = await this.processImage(file));
+      } catch (error) {
+        if (dto.ownerKind === 'LOT_STEP' && error instanceof BusinessException)
+          throw invalidImages();
+        throw error;
+      }
+      if (dto.ownerKind === 'LOT_STEP' && body.length > MAX_ASSET_BYTES) throw invalidImages();
     }
 
     await this.storage.putObject({

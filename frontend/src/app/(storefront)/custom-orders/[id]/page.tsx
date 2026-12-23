@@ -1,14 +1,22 @@
 import type { Metadata } from 'next';
-import { BuyerArea } from '@/components/storefront/rfq/buyer-ui';
 import { CustomOrderDetail } from '@/components/storefront/rfq/custom-order-detail';
 
 export const metadata: Metadata = { title: 'Chi tiết đơn đặt riêng' };
 
-export default async function Page({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string | string[]; deposit?: string | string[] }>;
+}) {
+  const [{ id }, { tab, deposit }] = await Promise.all([params, searchParams]);
   return (
-    <BuyerArea>
-      <CustomOrderDetail key={id} id={id} />
-    </BuyerArea>
+    <CustomOrderDetail
+      key={id}
+      id={id}
+      journalOpen={tab === 'journal'}
+      depositReturn={deposit !== undefined}
+    />
   );
 }

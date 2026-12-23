@@ -315,6 +315,11 @@ export function PriceFacts({ quote }: { quote: Quote }) {
 function historyText(event: BuyerEvent) {
   if (event.action === 'BALANCE_COLLECTED') return 'Xưởng đã thu tiền';
   if (event.action === 'AUTO_COMPLETED') return 'Tự động hoàn tất sau 7 ngày';
+  if (event.action === 'DEPOSIT_PAID') return 'Đã đặt cọc';
+  if (event.action === 'DEPOSIT_EXPIRED') return 'Tự hủy do quá hạn đặt cọc';
+  if (event.action === 'LATE_PAYMENT') return 'Nhận thanh toán sau khi đơn đã hủy';
+  if (event.action === 'REFUNDED') return 'Đã hoàn tiền';
+  if (event.action === 'REFUND_FAILED') return 'Hoàn tiền chưa thành công';
   if (event.action === 'EXTENDED') return 'Gia hạn phản hồi · Đã gửi';
   const from = event.fromState && labels[event.fromState];
   const to = labels[event.toState] ?? 'Cập nhật';

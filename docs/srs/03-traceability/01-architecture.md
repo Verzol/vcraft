@@ -29,27 +29,43 @@ API dùng tiền tố `/api/v1`. Backend lấy danh tính từ phiên và kiểm
 
 ## UC-15 — Ghi nhật ký sản xuất, ghi chú đính chính
 
-`POST /seller/lots/{id}/steps` · `POST /seller/lots/{id}/corrections`
+[API UC-15](../../design/api.md#uc-15--nhật-ký-sản-xuất-và-đính-chính) dùng tiền tố `/api/v1`. Mỗi thao tác ghi mốc hoặc đính chính kiểm tra xưởng từ phiên và khóa hàng lô trước khi kiểm tra trạng thái, cùng cách khóa với UC-14.
 
-Khóa lô trước khi sửa/xóa mốc. Đang thực hiện cho sửa, Hoàn thành cần mở lại, Đã xuất xưởng chỉ ghi đính chính theo BRD.
+| Action | Check |
+|---|---|
+| `POST /assets/upload` | Tải từng ảnh minh chứng, nhận ID ảnh và ảnh thu nhỏ. Ảnh chưa gắn với mốc nào. |
+| `POST /seller/lots/{id}/steps` | Lô đang thực hiện. Kiểm tra ngày mốc và quyền sở hữu 1–10 ảnh trước khi gắn vào mốc mới. |
+| `PATCH /seller/lots/{id}/steps/{stepId}` | Mốc thuộc đúng lô đang thực hiện. Khi thêm hoặc sửa mốc sau khi mở lại lô, đặt `isEdited` theo `everCompleted`. |
+| `DELETE /seller/lots/{id}/steps/{stepId}` | Chủ xưởng xác nhận xóa. Gỡ liên kết ảnh và xóa mốc trong cùng giao dịch khi lô đang thực hiện. |
+| `POST /seller/lots/{id}/corrections` | Chỉ thêm đính chính ở cấp lô đã xuất xưởng. Giữ nguyên các mốc cũ. |
+
+Sau khi ghi, đọc lại chi tiết lô. Đọc mốc và ảnh trong cùng giao dịch `REPEATABLE READ`. Sắp xếp mốc theo ngày sản xuất, thời điểm ghi rồi ID. Nếu mất phản hồi, đối chiếu dữ liệu đã lưu trước khi thử lại.
 
 **Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `assets`.
 
 ## UC-16 — Xem, tải, in QR
 
-`GET /seller/lots/{id}/qr`
+[API mục 2.4](../../design/api.md#uc-16--rules) · [Quy tắc và ca nghiệm thu](../../brd/03-traceability/usecase.md#uc-16--xem-tải-in-qr)
 
-Mã hóa URL công khai theo token đã lưu. Chỉ tải PNG hoặc in khi lô Hoàn thành hoặc Đã xuất xưởng. Tải hoặc in lại cùng URL, kiểm quyền chủ xưởng khi quản lý tem.
+| Step | Action | Check |
+|---|---|---|
+| 1 | Xem bằng `GET /seller/lots/{id}/qr` hoặc dùng ảnh có sẵn trong chi tiết lô UC-14 | Dùng chung bộ mã hóa PNG và URL theo token đã lưu. Hiện cảnh báo nếu gian hàng `PREPARING` |
+| 2 | Khi tải/in, gọi lại API mã QR với `action=download` hoặc `action=print&count=…` | Kiểm quyền và trạng thái hiện tại trên mỗi lần gọi, kể cả sau khi mở lại lô. Chỉ `COMPLETED` và `SHIPPED` cho phép tải/in |
+| 3 | Lưu PNG hoặc tạo bản in bằng CSS với số tem đã kiểm tra | Chỉ in mã QR, tên sản phẩm hoặc mã đơn, mã lô và tên xưởng. Không lưu bộ đếm hay đổi token khi in lại |
 
-**Dữ liệu liên quan** `lots`.
+**Dữ liệu liên quan** `lots`, `products`, `orders`, `shops`.
 
 ## UC-17 — Xem nguồn gốc qua QR
 
-`GET /trace/{token}`
+[`GET /trace/{qrToken}`](../../design/api.md#uc-17--truy-xuất-nguồn-gốc) không đọc phiên. Trang `/trace/[token]` dùng [DTO công khai](../../design/data-dictionary.md#bảng-lots), không đọc API chủ xưởng.
 
-Tra token độc lập với trạng thái niêm yết sản phẩm. Xuất dữ liệu truy xuất theo UC-17, loại liên hệ Buyer và giá đơn.
+| Step | Action                                                                                  | Check                                                                                                      |
+| ---- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 1    | Tra `qrToken` và kiểm trạng thái gian hàng trong giao dịch `REPEATABLE READ`            | Không tìm thấy hoặc `PREPARING`: dừng trước khi đọc nhật ký, không trả thông tin lô                        |
+| 2    | Đọc lô, mốc, ảnh, đính chính từ cùng ảnh chụp dữ liệu                                   | Thứ tự như UC-15; không truy vấn đơn, Buyer, báo giá hay sản phẩm mẫu                                      |
+| 3    | Hiển thị theo [UC-17](../../brd/03-traceability/usecase.md#uc-17--xem-nguồn-gốc-qua-qr) | Ảnh thu nhỏ tải dần, chạm để xem ảnh gốc. Hiện ngày mở lại và nhãn theo `isEdited`. Định dạng giờ Việt Nam |
 
-**Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `shops`.
+**Dữ liệu liên quan** `lots`, `lot_steps`, `corrections`, `shops`, `products`, `categories`, `assets`.
 
 ## Liên kết với Trang quản trị
 

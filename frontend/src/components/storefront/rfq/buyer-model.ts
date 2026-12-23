@@ -220,12 +220,22 @@ export function quoteActions(rfq: BuyerRfq, invitation: Invitation, now: number)
     quote.status === 'EXPIRED' || (quote.status === 'VALID' && Date.parse(quote.validUntil) <= now);
   const valid =
     processing(rfq.status) && quote.status === 'VALID' && Date.parse(quote.validUntil) > now;
-  const canAccept = valid && quote.depositPercent === 0 && quote.depositDue === 0;
   const canUpdate =
     expired &&
     (processing(rfq.status) || rfq.status === 'EXPIRED') &&
     (!invitation.updateRequestStatus || invitation.updateRequestStatus === 'FULFILLED');
-  return { quote, expired, valid, canAccept, canUpdate };
+  return { quote, expired, valid, canAccept: valid, canUpdate };
+}
+
+/** UC-20 Alt-06: the order still waits for its deposit; it can be paid until `depositDueAt`. */
+export function depositState(
+  order: Pick<BuyerOrder, 'state' | 'paymentState' | 'depositDue' | 'depositDueAt'>,
+  now: number,
+) {
+  const waiting =
+    order.state === 'PENDING_PRODUCTION' && order.paymentState === 'UNPAID' && order.depositDue > 0;
+  const canPay = waiting && !!order.depositDueAt && Date.parse(order.depositDueAt) > now;
+  return { waiting, canPay };
 }
 
 export function compareInvitations(invitations: Invitation[], key: 'amount' | 'leadTime') {

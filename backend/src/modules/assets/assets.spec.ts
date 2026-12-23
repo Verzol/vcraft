@@ -1,4 +1,5 @@
 import { AccountType, AdminStatus, Asset, PermissionGroup } from '@prisma/client';
+import sharp from 'sharp';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { AssetAccessPolicy } from './asset-access.policy';
 import { AssetsService, normalizeFilename } from './assets.service';
@@ -176,6 +177,82 @@ describe('AssetsService.uploadAsset (UC-01 Alt-04)', () => {
         user(),
       ),
     ).rejects.toMatchObject({ code: 'ERR-UC01-03' });
+    expect(storage.putObject).not.toHaveBeenCalled();
+  });
+});
+
+describe('UC-15 lot step uploads', () => {
+  const actor = user({ accountType: 'ARTISAN', shopId: 'shop' });
+  const dto = { ownerKind: 'LOT_STEP', purpose: 'GALLERY' } as const;
+  const create = jest.fn();
+  const storage = { putObject: jest.fn(), getPublicUrl: (key: string) => '/public/' + key };
+  const service = new AssetsService({ asset: { create } } as never, storage as never, {} as never);
+  const image = async () => {
+    const buffer = await sharp({
+      create: { width: 800, height: 600, channels: 3, background: 'white' },
+    })
+      .png()
+      .toBuffer();
+    return {
+      mimetype: 'image/png',
+      buffer,
+      size: buffer.length,
+      originalname: 'step.png',
+    } as Express.Multer.File;
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    create.mockImplementation(({ data }) => ({ id: 'photo', ...data }));
+  });
+
+  it('stores an unattached public asset and its actual 640px WebP thumbnail', async () => {
+    const result = await service.uploadAsset(await image(), dto, actor);
+    expect(result).toMatchObject({
+      ownerId: null,
+      thumbnailUrl: expect.stringMatching(/_thumb\.webp$/),
+    });
+    expect(create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ uploadedById: actor.id, ...dto, ownerId: null }),
+    });
+    expect(storage.putObject).toHaveBeenCalledTimes(2);
+    const thumbnail = storage.putObject.mock.calls[1][0];
+    expect(thumbnail).toMatchObject({ visibility: 'public', contentType: 'image/webp' });
+    await expect(sharp(thumbnail.body).metadata()).resolves.toMatchObject({
+      width: 640,
+      height: 480,
+      format: 'webp',
+    });
+  });
+
+  it('requires an artisan and never accepts a direct owner link outside the locked save', async () => {
+    const photo = await image();
+    await expect(service.uploadAsset(photo, dto, user())).rejects.toMatchObject({
+      code: 'ERR-UC15-06',
+      status: 403,
+    });
+    await expect(
+      service.uploadAsset(photo, { ...dto, ownerId: 'step' }, actor),
+    ).rejects.toMatchObject({ code: 'ERR-UC15-03' });
+    await expect(
+      service.uploadAsset(photo, { ...dto, purpose: 'ATTACHMENT' }, actor),
+    ).rejects.toMatchObject({ code: 'ERR-UC15-03' });
+    expect(storage.putObject).not.toHaveBeenCalled();
+  });
+
+  it('rejects documents, mismatched bytes, malformed and oversized images before writing', async () => {
+    const photo = await image();
+    for (const change of [
+      { mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.4') },
+      { mimetype: 'image/jpeg' },
+      { buffer: photo.buffer.subarray(0, 10) },
+      { size: 10 * 1024 * 1024 + 1 },
+    ]) {
+      await expect(service.uploadAsset({ ...photo, ...change }, dto, actor)).rejects.toMatchObject({
+        code: 'ERR-UC15-03',
+        status: 422,
+      });
+    }
     expect(storage.putObject).not.toHaveBeenCalled();
   });
 });

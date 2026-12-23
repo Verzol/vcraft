@@ -19,6 +19,12 @@ export class OrderScheduler {
     await this.payments.expireOverdue();
   }
 
+  /** UC-33 Alt-20: poll open deposits, cancel custom orders past their deposit deadline. */
+  @ScheduledJob({ name: 'order.expire-deposits', schedule: 'every-minute' })
+  async expireDeposits() {
+    await this.payments.expireDeposits();
+  }
+
   /** UC-33 Alt-08: send due refunds, retrying 1 min → 5 min → 15 min → 1 h → 6 h (BR-11). */
   @ScheduledJob({ name: 'order.send-refunds', schedule: 'every-minute' })
   async sendRefunds() {

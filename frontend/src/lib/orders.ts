@@ -1,4 +1,4 @@
-/** UC-32 API client: order lists and state changes for the buyer and the workshop. */
+/** UC-32, UC-33 API client: order lists, state changes and cancels for the buyer and the workshop. */
 import { apiFetch } from './api-client';
 import type { OrderAction, OrderView } from './checkout';
 
@@ -36,6 +36,11 @@ export const ERR_INVALID_REASON = 'ERR-UC32-02';
 export const ERR_INVALID_TRANSITION = 'ERR-UC32-03';
 export const ERR_CASH_NOT_CONFIRMED = 'ERR-UC32-04';
 export const ERR_ORDER_NOT_FOUND = 'ERR-UC32-05';
+export const ERR_NOT_CANCELLABLE = 'ERR-UC33-01';
+export const ERR_CANCEL_STATE_CHANGED = 'ERR-UC33-02';
+export const ERR_CANCEL_REASON = 'ERR-UC33-03';
+export const ERR_CANCEL_NOT_ALLOWED = 'ERR-UC33-05';
+export const ERR_RESTOCK_QTY = 'ERR-UC33-07';
 export const LOAD_ERROR = 'Không tải được đơn hàng. Vui lòng thử lại.';
 export const REASON_MIN = 10;
 export const REASON_MAX = 500;
@@ -60,7 +65,7 @@ export const STATE_TONE: Record<string, 'neutral' | 'success' | 'info' | 'warnin
   DELIVERED: 'info',
   COMPLETED: 'success',
   REJECTED: 'danger',
-  CANCELLED: 'neutral',
+  CANCELLED: 'danger',
 };
 
 /** History lines (UC-32 "Lịch sử trạng thái"). */
@@ -76,6 +81,11 @@ export const HISTORY_LABEL: Record<string, string> = {
   CONFIRM_EXPIRED: 'Hủy do xưởng không xác nhận trong 3 ngày',
   AUTO_COMPLETED: 'Tự hoàn tất sau 7 ngày',
   REFUNDED: 'Đã hoàn tiền',
+  REFUND_FAILED: 'Hoàn tiền chưa thành công',
+  LATE_PAYMENT: 'Nhận tiền sau khi đơn đã hủy',
+  BUYER_CANCEL: 'Người mua hủy đơn',
+  SHOP_CANCEL: 'Xưởng hủy đơn',
+  DAMAGED: 'Hàng hư hỏng',
   CANCELLED: 'Hủy đơn',
 };
 
@@ -109,6 +119,12 @@ export const changeOrder = (
     cashCollected?: boolean;
   },
 ) => apiFetch<OrderView>(`/orders/${id}/transitions`, { method: 'POST', body });
+
+/** UC-33: `lines` only when the workshop cancels a preparing order. */
+export const cancelOrder = (
+  id: string,
+  body: { fromState: string; reason?: string; lines?: { lineId: string; restockQty: number }[] },
+) => apiFetch<OrderView>(`/orders/${id}/cancel`, { method: 'POST', body });
 
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleString('vi-VN', {
@@ -202,4 +218,11 @@ export function doneCount(
 }
 
 /** Endings drawn in red after the last milestone reached. */
-export const ENDING_ACTIONS = ['REJECT', 'CONFIRM_EXPIRED', 'PAYMENT_EXPIRED', 'CANCELLED'];
+export const ENDING_ACTIONS = [
+  'REJECT',
+  'CONFIRM_EXPIRED',
+  'PAYMENT_EXPIRED',
+  'BUYER_CANCEL',
+  'SHOP_CANCEL',
+  'CANCELLED',
+];

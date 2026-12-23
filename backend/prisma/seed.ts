@@ -2,7 +2,7 @@
  * Seed data. Idempotent: safe to run again at any time (`npm run db:seed`).
  *
  * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED),
- *   categories, products, ready orders MH-2025-01xx in every state (UC-32), workshop change
+ *   categories, products, ready orders MH-2025-01xx in every state (UC-32, UC-33), workshop change
  *   requests and certificates (UC-02 Alt-05, Alt-06). Every demo account uses the password
  *   DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
@@ -403,13 +403,15 @@ interface OrderSeed {
   confirmDueIn?: number;
   deliveredAgo?: number;
   note?: string;
+  /** Paid by ZaloPay (mock attempt), so a cancel or reject queues a refund (UC-33). */
+  online?: boolean;
 }
 
 const HOUR = 60 * 60 * 1000;
 const SEED_ORDER_PREFIX = 'MH-2025-01';
 
 /**
- * UC-32 test data: COD orders of buyer@vcraft.vn (and one of buyer2) at the ACTIVE sample shop, one
+ * UC-32, UC-33 test data: orders of buyer@vcraft.vn (and one of buyer2) at the ACTIVE sample shop, one
  * per state and per manual test case. Codes use 2025 so they never collide with real 2026 codes.
  */
 const ORDERS: OrderSeed[] = [
@@ -542,6 +544,43 @@ const ORDERS: OrderSeed[] = [
     ago: 3,
     confirmDueIn: 69,
   },
+  // UC-33: the workshop cancels with damaged items; the buyer and the workshop cancel paid orders.
+  {
+    code: 'MH-2025-0113',
+    buyer: 'buyer',
+    state: 'PREPARING',
+    delivery: 'SHOP_DELIVERY',
+    lines: [
+      { slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 3 },
+      { slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 },
+    ],
+    ago: 20,
+    steps: [['CONFIRM', 'PREPARING', 'shop']],
+  },
+  {
+    code: 'MH-2025-0114',
+    buyer: 'buyer',
+    state: 'PENDING_CONFIRM',
+    delivery: 'PICKUP',
+    lines: [{ slug: 'khay-tra-may-guot-vien-cuon-thu-cong', qty: 2 }],
+    ago: 4,
+    confirmDueIn: 68,
+    online: true,
+    steps: [['PAID', 'PENDING_CONFIRM', 'system']],
+  },
+  {
+    code: 'MH-2025-0115',
+    buyer: 'buyer',
+    state: 'PREPARING',
+    delivery: 'SHOP_DELIVERY',
+    lines: [{ slug: 'den-tha-may-dan-mat-cao-d40', qty: 1 }],
+    ago: 22,
+    online: true,
+    steps: [
+      ['PAID', 'PENDING_CONFIRM', 'system'],
+      ['CONFIRM', 'PREPARING', 'shop'],
+    ],
+  },
 ];
 
 /** History time of step `i`: an hour apart after creation, then after delivery; expiry at 72 h. */
@@ -590,6 +629,8 @@ async function seedOrders() {
         });
       }
     }
+    // Refunds block deleting their payment (onDelete: Restrict), so they go first.
+    await tx.refund.deleteMany({ where: { payment: { orderId: { in: old.map((o) => o.id) } } } });
     await tx.order.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
 
     for (const seed of ORDERS) {
@@ -604,7 +645,7 @@ async function seedOrders() {
       const createdAt = new Date(now - seed.ago * HOUR);
       const deliveredAt =
         seed.deliveredAgo !== undefined ? new Date(now - seed.deliveredAgo * HOUR) : null;
-      const paid = deliveredAt !== null;
+      const paid = deliveredAt !== null || seed.online === true;
       const actor = { buyer: buyer.id, shop: shop.ownerId, system: null };
       const steps = seed.steps ?? [];
 
@@ -615,7 +656,7 @@ async function seedOrders() {
           shopId: shop.id,
           code: seed.code,
           state: seed.state,
-          paymentMethod: PaymentMethod.COD,
+          paymentMethod: seed.online ? PaymentMethod.ZALOPAY : PaymentMethod.COD,
           paymentState: paid ? PaymentState.PAID : PaymentState.UNPAID,
           deliveryMethod: seed.delivery,
           recipientSnapshot: {
@@ -639,7 +680,21 @@ async function seedOrders() {
               ? new Date(now + seed.confirmDueIn * HOUR)
               : new Date(createdAt.getTime() + 72 * HOUR),
           deliveredAt,
-          balanceCollectedAt: deliveredAt,
+          balanceCollectedAt: seed.online ? null : deliveredAt,
+          ...(seed.online
+            ? {
+                paymentAttempts: {
+                  create: {
+                    provider: 'mock',
+                    reference: `SEED${seed.code.replace(/\D/g, '')}`,
+                    purpose: 'FULL_ORDER',
+                    amount: BigInt(amount),
+                    status: 'SUCCEEDED',
+                    createdAt: new Date(createdAt.getTime() + 60_000),
+                  },
+                },
+              }
+            : {}),
           createdAt,
           lines: {
             create: lines.map((l) => ({
@@ -651,16 +706,17 @@ async function seedOrders() {
             })),
           },
           events: {
-            create: [['CREATED', 'PENDING_CONFIRM', 'buyer'] as const, ...steps].map(
-              ([action, toState, who, reason], i, all) => ({
-                actorId: actor[who],
-                action,
-                fromState: i === 0 ? null : all[i - 1][1],
-                toState,
-                reason: reason ?? null,
-                occurredAt: stepTime(action, i, createdAt, deliveredAt, all),
-              }),
-            ),
+            create: [
+              ['CREATED', seed.online ? 'PENDING_PAYMENT' : 'PENDING_CONFIRM', 'buyer'] as const,
+              ...steps,
+            ].map(([action, toState, who, reason], i, all) => ({
+              actorId: actor[who],
+              action,
+              fromState: i === 0 ? null : all[i - 1][1],
+              toState,
+              reason: reason ?? null,
+              occurredAt: stepTime(action, i, createdAt, deliveredAt, all),
+            })),
           },
         },
       });
@@ -672,6 +728,85 @@ async function seedOrders() {
           });
         }
       }
+    }
+  });
+}
+
+const SEED_RFQ_PREFIX = 'YC-2025-01';
+
+/** Quotes that need a deposit, ready for buyer@vcraft.vn to accept (UC-20, UC-33 Alt-20). */
+const DEPOSIT_RFQS = [
+  { code: 'YC-2025-0101', name: 'Giỏ mây quai tre, cao 30 cm', qty: 20, price: 85000, percent: 30 },
+  {
+    code: 'YC-2025-0102',
+    name: 'Đèn mây thả trần, rộng 50 cm',
+    qty: 4,
+    price: 450000,
+    percent: 50,
+  },
+];
+
+/** Removes the sample requests with the orders made from them, then creates them again from now. */
+async function seedDepositQuotes() {
+  const shop = await prisma.shop.findUnique({
+    where: { slug: 'xuong-may-tre-dan-phu-vinh-gia-truyen' },
+    select: { id: true, ownerId: true },
+  });
+  if (!shop) return;
+  const buyer = await prisma.account.findUniqueOrThrow({ where: { email: 'buyer@vcraft.vn' } });
+  const now = Date.now();
+  await prisma.$transaction(async (tx) => {
+    const made = { rfq: { code: { startsWith: SEED_RFQ_PREFIX } } };
+    await tx.lot.deleteMany({ where: { order: made } });
+    await tx.refund.deleteMany({ where: { payment: { order: made } } });
+    await tx.order.deleteMany({ where: made });
+    await tx.rfq.deleteMany({ where: made.rfq });
+    for (const seed of DEPOSIT_RFQS) {
+      const sentAt = new Date(now - 24 * HOUR);
+      await tx.rfq.create({
+        data: {
+          code: seed.code,
+          buyerId: buyer.id,
+          source: 'DIRECT_SHOP',
+          targetShopId: shop.id,
+          specifications: seed.name,
+          quantity: seed.qty,
+          unit: 'chiếc',
+          deliveryMethod: 'PICKUP',
+          status: 'RECEIVING_QUOTES',
+          firstSentAt: sentAt,
+          createdAt: sentAt,
+          deadline: new Date(now + 7 * 24 * HOUR),
+          events: {
+            create: [
+              { actorId: buyer.id, action: 'SENT', toState: 'SENT', occurredAt: sentAt },
+              {
+                actorId: shop.ownerId,
+                action: 'FIRST_QUOTE',
+                fromState: 'SENT',
+                toState: 'RECEIVING_QUOTES',
+                occurredAt: new Date(sentAt.getTime() + HOUR),
+              },
+            ],
+          },
+          invitations: {
+            create: {
+              shopId: shop.id,
+              status: 'QUOTED',
+              quotes: {
+                create: {
+                  unitPrice: BigInt(seed.price),
+                  leadTime: 14,
+                  depositPercent: seed.percent,
+                  depositDeadlineDays: 3,
+                  validUntil: new Date(now + 10 * 24 * HOUR),
+                  createdAt: new Date(sentAt.getTime() + HOUR),
+                },
+              },
+            },
+          },
+        },
+      });
     }
   });
 }
@@ -840,6 +975,7 @@ async function main() {
     );
   }
   await seedOrders();
+  await seedDepositQuotes();
   await seedModeration(superAdmin.id);
 
   console.log(`Development seed completed. All demo accounts use the password ${DEV_PASSWORD}.`);

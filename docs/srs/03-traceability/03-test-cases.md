@@ -65,6 +65,9 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-15.14 | UC-15-AC-14 · Alt-11, BR-4 | Lô Đã xuất xưởng | Sửa hoặc xóa một mốc | Hiển thị ERR-UC15-08 gợi ý ghi chú đính chính; mốc không đổi |
 | TC-15.15 | UC-15-AC-15 · BR-7, BR-1 | Mốc ngày 03/11 thêm sau mốc ngày 05/11; hai mốc cùng ngày | Xem timeline | Mốc 03/11 trước mốc 05/11; mốc cùng ngày theo thời điểm ghi |
 | TC-15.16 | UC-15-AC-16 · BR-8 | Artisan tải ảnh hợp lệ | Xem trang nguồn gốc | Dùng ảnh đã thu nhỏ |
+| TC-15.17 | UC-15-AC-06 · Alt-05 | Backend đã ghi mốc nhưng mất phản hồi | Chọn Thử lại | Đọc lại lô để đối chiếu; chỉ có một mốc, không tải lại ảnh đã nhận |
+| TC-15.18 | UC-15-AC-04, AC-12 · BR-2, BR-9 | Ảnh thuộc mốc khác hoặc do Artisan khác tải lên | Gửi ID ảnh khi tạo hoặc sửa mốc | Trả 422 ERR-UC15-03, không đổi mốc hay liên kết ảnh |
+| TC-15.19 | UC-15-AC-07 · BR-3 | Mốc có nhiều ảnh, lô đang thực hiện | Đổi thứ tự và bỏ một ảnh, lưu rồi tải lại | Giữ đúng ID và thứ tự ảnh đã chọn, gỡ liên kết ảnh bị bỏ |
 
 ## UC-16 — Xem, tải, in QR
 
@@ -78,6 +81,10 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-16.6 | UC-16-AC-06 · Alt-05, BR-5 | Artisan khác | Mở trang lô này | Hiển thị ERR-UC16-04 |
 | TC-16.7 | UC-16-AC-07 · BR-1, BR-4 | Hai lần in cùng một lô | So sánh QR | Cả hai bản in cùng URL; không giới hạn số lần in lại |
 | TC-16.8 | UC-16-AC-08 · BR-3 | Bản in | Kiểm tra nội dung tem | Có QR, tên sản phẩm hoặc mã đơn, mã lô, tên xưởng |
+| TC-16.9 | UC-16-AC-01 · BR-2, BR-3 | Lô Đã xuất xưởng của đơn đặt riêng | Tải PNG, in 1 và 1000 tem | Cho phép cả hai giới hạn; bản in dùng mã đơn, không có dữ liệu người mua |
+| TC-16.10 | UC-16-AC-02 · BR-2 | Trang đang hiển thị lô Hoàn thành; lô vừa được mở lại ở tab khác | Tải hoặc in theo trạng thái cũ | API kiểm lại và trả 409 ERR-UC16-01, không tải/in; trang cập nhật trạng thái |
+| TC-16.11 | UC-16-AC-03 · Alt-02, BR-4 | Lô có số lượng trên 1000 | Thử in mặc định rồi nhập lại số tem hợp lệ | Giữ mặc định bằng số lượng lô, báo lỗi nội tuyến khi vượt giới hạn; cho in lại từng đợt |
+| TC-16.12 | UC-16-AC-06 · Alt-05, BR-5 | Chưa có quyền bán hoặc truy cập lô xưởng khác | Gọi API xem, tải, in | 403 ERR-UC16-04, không trả ảnh hoặc dữ liệu lô |
 
 ## UC-17 — Xem nguồn gốc qua QR
 
@@ -98,3 +105,10 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-17.13 | UC-17-AC-13 · BR-6 | Ghi chú đính chính đã đăng | Mở link | Ghi chú có ngày giờ; mốc cũ không đổi |
 | TC-17.14 | UC-17-AC-14 · BR-7 | Điện thoại màn hình hẹp | Mở link | Bố cục vừa màn hình, ảnh tải từng phần |
 | TC-17.15 | UC-17-AC-15 · BR-8 | Đổi tên sản phẩm hoặc tên lô | Mở lại URL cũ | URL vẫn mở đúng lô |
+
+### Check — API và mã QR
+
+| TC       | AC và quy tắc                 | Chuẩn bị                                                 | Thao tác                        | Kết quả mong đợi                                                                          |
+| -------- | ----------------------------- | -------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
+| TC-17.16 | UC-17 BR-2, BR-8 · UC-09 BR-2 | Xưởng đã mở; sản phẩm Nháp hoặc không liệt kê lô ở UC-11 | Giải mã PNG của UC-14 và mở URL | Đúng lô, có link gian hàng; chỉ có link sản phẩm nếu sản phẩm Hiển thị                    |
+| TC-17.17 | UC-17-AC-09 · BR-3            | Lô đặt riêng có dữ liệu Buyer, giá và ảnh mốc            | Kiểm tra toàn bộ JSON công khai | Chỉ có trường trong DTO UC-17, không ID nội bộ, tên tệp, đơn, giá, Buyer hay sản phẩm mẫu |

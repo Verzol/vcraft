@@ -87,14 +87,23 @@ function RequestPage({ id }: { id: string }) {
       const idempotencyKey = acceptKeys.current.get(choice) ?? crypto.randomUUID();
       acceptKeys.current.set(choice, idempotencyKey);
       try {
-        const result = await apiFetch<{ orderId: string }>(path + '/accept', {
+        const result = await apiFetch<{
+          orderId: string;
+          payUrl: string | null;
+          paymentError: { code: string; message: string } | null;
+        }>(path + '/accept', {
           method: 'POST',
           idempotencyKey,
           body: { quoteId: quote.id, revision: quote.revision },
         });
         setAccepted(true);
+        // Step 8: the order exists; the deposit is paid on the gateway's page.
+        if (result.payUrl) return window.location.assign(result.payUrl);
         reload();
-        toast({ type: 'success', title: 'Đã tạo đơn đặt riêng' });
+        if (result.paymentError) {
+          const { code, message } = result.paymentError;
+          toast({ type: 'error', title: message, description: code, duration: 6000 });
+        } else toast({ type: 'success', title: 'Đã tạo đơn đặt riêng' });
         router.push('/custom-orders/' + result.orderId);
       } finally {
         setDialog(null);
@@ -210,7 +219,10 @@ function RequestPage({ id }: { id: string }) {
       {selected && quote && (
         <Confirm
           title="Chấp nhận báo giá?"
-          description="Đơn do một xưởng thực hiện toàn bộ. Các báo giá khác sẽ đóng khi bạn xác nhận."
+          description={
+            'Đơn do một xưởng thực hiện toàn bộ. Các báo giá khác sẽ đóng khi bạn xác nhận.' +
+            (quote.depositDue > 0 ? ' Bạn được chuyển sang ZaloPay để đặt cọc.' : '')
+          }
           confirmLabel="Xác nhận chấp nhận"
           busy={busy}
           onClose={() => setDialog(null)}

@@ -2,11 +2,11 @@ import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LotState, Prisma } from '@prisma/client';
 import { randomBytes } from 'node:crypto';
-import QRCode from 'qrcode';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { IStorageService, STORAGE_SERVICE } from '../../infrastructure/storage/storage.interface';
-import { CreateLotDto, ListLotsQueryDto, UpdateLotDto } from './dto/lot.dto';
+import { CreateLotDto, ListLotsQueryDto, LotQrQueryDto, UpdateLotDto } from './dto/lot.dto';
+import { canExportQr, checkQrAction, encodeQr, qrDenied } from './lot-qr';
 import {
   badSource,
   createFields,
@@ -38,6 +38,7 @@ const summary = {
 } satisfies Prisma.LotSelect;
 const detail = {
   ...summary,
+  shop: { select: { status: true } },
   description: true,
   qrToken: true,
   everCompleted: true,
@@ -167,31 +168,89 @@ export class LotsService {
   }
 
   async detail(shopId: string, id: string) {
-    const lot = await this.prisma.lot.findFirst({ where: { id, shopId }, select: detail });
-    if (!lot) throw denied();
-    const images = lot.steps.length
-      ? await this.prisma.asset.findMany({
-          where: { ownerKind: 'LOT_STEP', ownerId: { in: lot.steps.map((step) => step.id) } },
-          select: { ownerId: true, objectKey: true, thumbnailKey: true },
-          orderBy: [{ position: 'asc' }, { id: 'asc' }],
-        })
-      : [];
+    // Keep the ordered steps and their gallery rows in the same snapshot.
+    const { lot, images } = await this.prisma.$transaction(
+      async (tx) => {
+        const lot = await tx.lot.findFirst({ where: { id, shopId }, select: detail });
+        if (!lot) throw denied();
+        const images = lot.steps.length
+          ? await tx.asset.findMany({
+              where: { ownerKind: 'LOT_STEP', ownerId: { in: lot.steps.map((step) => step.id) } },
+              select: { id: true, ownerId: true, objectKey: true, thumbnailKey: true },
+              orderBy: [{ position: 'asc' }, { id: 'asc' }],
+            })
+          : [];
+        return { lot, images };
+      },
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
     return this.withQr(lot, images);
   }
 
-  private async withQr(
-    lot: LotDetail,
-    images: { ownerId: string | null; objectKey: string; thumbnailKey: string | null }[],
-  ) {
+  private qrUrl(token: string) {
     const base = this.config
       .get<string>('PUBLIC_WEB_URL', 'http://localhost:3000')
       .replace(/\/+$/, '');
-    const qrUrl = `${base}/trace/${lot.qrToken}`;
-    const byStep = new Map<string, { url: string; thumbnailUrl: string | null }[]>();
+    return `${base}/trace/${token}`;
+  }
+
+  async qr(shopId: string, id: string, query: LotQrQueryDto) {
+    const lot = await this.prisma.lot.findFirst({
+      where: { id, shopId },
+      select: {
+        code: true,
+        state: true,
+        quantity: true,
+        qrToken: true,
+        product: { select: { name: true } },
+        order: { select: { code: true } },
+        shop: { select: { name: true, status: true } },
+      },
+    });
+    if (!lot) throw qrDenied();
+    const count = checkQrAction(lot.state, query);
+    const qrUrl = this.qrUrl(lot.qrToken);
+    let qrDataUrl: string;
+    try {
+      qrDataUrl = await encodeQr(qrUrl);
+    } catch {
+      throw new BusinessException(
+        'ERR-UC16-03',
+        'Chưa tải hoặc in mã QR thành công. Vui lòng thử lại.',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
+    }
+    return {
+      code: lot.code,
+      state: lot.state,
+      quantity: lot.quantity,
+      productName: lot.product?.name ?? null,
+      orderCode: lot.order?.code ?? null,
+      shopName: lot.shop.name,
+      shopStatus: lot.shop.status,
+      canExport: canExportQr(lot.state),
+      qrUrl,
+      qrDataUrl,
+      ...(count === undefined ? {} : { count }),
+    };
+  }
+
+  private async withQr(
+    { shop, ...lot }: LotDetail,
+    images: {
+      id: string;
+      ownerId: string | null;
+      objectKey: string;
+      thumbnailKey: string | null;
+    }[],
+  ) {
+    const qrUrl = this.qrUrl(lot.qrToken);
+    const byStep = new Map<string, { id: string; url: string; thumbnailUrl: string | null }[]>();
     for (const image of images) {
       if (!image.ownerId) continue;
       const urls = byStep.get(image.ownerId) ?? [];
       urls.push({
+        id: image.id,
         url: this.storage.getPublicUrl(image.objectKey),
         thumbnailUrl: image.thumbnailKey ? this.storage.getPublicUrl(image.thumbnailKey) : null,
       });
@@ -202,14 +261,15 @@ export class LotsService {
       stepDate: step.stepDate.toISOString().slice(0, 10),
       images: byStep.get(step.id) ?? [],
     }));
-    const data = { ...serialize(lot), qrUrl, steps };
+    const data = {
+      ...serialize(lot),
+      qrUrl,
+      steps,
+      shopStatus: shop.status,
+      canExport: canExportQr(lot.state),
+    };
     try {
-      const qrDataUrl = await QRCode.toDataURL(qrUrl, {
-        type: 'image/png',
-        errorCorrectionLevel: 'M',
-        width: 320,
-        margin: 4,
-      });
+      const qrDataUrl = await encodeQr(qrUrl);
       return { ...data, qrDataUrl };
     } catch {
       throw new BusinessException(

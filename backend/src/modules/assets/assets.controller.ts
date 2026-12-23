@@ -34,10 +34,11 @@ export class AssetsController {
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: UploadAssetDto })
-  // Multer stops reading at the limit instead of buffering an arbitrarily large body in memory.
+  // Busboy signals truncation on equality. Buffer at most one extra byte so
+  // an image of exactly 10 MiB reaches the service's inclusive size check.
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: MAX_ASSET_BYTES, files: 1 },
+      limits: { fileSize: MAX_ASSET_BYTES + 1, files: 1 },
     }),
   )
   upload(

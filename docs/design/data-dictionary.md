@@ -305,6 +305,18 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | Nhật ký và đính chính | Mốc: `id`, `title`, `body`, `stepDate`, `isEdited`, `createdAt`, `images[]`. Đính chính: `id`, `stepId`, `body`, `createdAt` | Ảnh `LOT_STEP` theo `position` gồm `url`, `thumbnailUrl` (có thể `null`). Không trả khóa lưu trữ hay thông tin người tải |
 | `sources` | `products[]` gồm `id`, `name`, `visibility`, `category` (có thể `null`); `orders[]` chỉ có `id`, `code` | Chỉ nguồn của chính xưởng. Không lọc trạng thái sản phẩm. Chỉ đơn `CUSTOM` đang `IN_PRODUCTION`; không trả thông tin Buyer |
 
+**Ảnh mốc (UC-15)** — Trong chi tiết lô dành cho chủ xưởng, mỗi phần tử `steps[].images[]` trả thêm `id` của ảnh để giữ hoặc sắp xếp lại ảnh khi [sửa mốc](api.md#uc-15--nhật-ký-sản-xuất-và-đính-chính). Đây là ID trong `assets`, không phải khóa lưu trữ.
+
+**DTO công khai (UC-17)** — [API truy xuất](api.md#uc-17--truy-xuất-nguồn-gốc). Không trả ID nội bộ, token, thông tin Buyer, đơn, giá, yêu cầu báo giá hoặc sản phẩm mẫu.
+
+| Field           | Format                                                                                     | Rules                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Đầu trang       | `code`, `state`, `startDate` (YYYY-MM-DD), `quantity`, `reopenedAt` (ISO 8601 hoặc `null`) | Giữ ngày mở lại cả khi lô đã hoàn thành lần nữa                                                         |
+| `source`        | `{ kind: "PRODUCT", name, slug }` hoặc `{ kind: "CUSTOM_ORDER", name, categoryName }`      | Sản phẩm: tên sản phẩm, `slug` bằng `null` nếu không công khai. Đơn riêng: tên lô, tên phân loại của lô |
+| `shop`          | `{ name, slug, story, avatar }`                                                            | `story` và `avatar` có thể `null`. Chỉ lấy ảnh đại diện của xưởng                                       |
+| `steps[]`       | `{ stepDate, title, body, isEdited, images[] }`                                            | Ngày YYYY-MM-DD, thứ tự như UC-15. Ảnh mốc và ảnh đại diện chỉ có `url`, `thumbnailUrl` (có thể `null`) |
+| `corrections[]` | `{ body, createdAt }`                                                                      | Thời điểm ISO 8601 tăng dần. Mảng rỗng nếu chưa xuất xưởng                                              |
+
 #### Bảng `lot_steps` & `corrections`
 
 **`lot_steps`**
@@ -400,7 +412,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 
 #### DTO (UC-18 → UC-23)
 
-Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND. Xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies) cho giới hạn thanh toán cọc.
+Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND.
 
 | JSON | Kiểu | Nguồn và phạm vi |
 |---|---|---|
@@ -464,9 +476,9 @@ Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18
 - **`order_lines`**: `id (PK)`, `order_id (FK)`, `product_id (FK?)`, `product_snapshot (JSONB: { name, slug, image })`, `specification (VARCHAR 2000?)`, `quantity (INT >= 1)`, `unit_price (BIGINT >= 0)`, `restocked_qty (INT DEFAULT 0, 0..quantity)`.
   - **Đơn DR (`CUSTOM`):** Một dòng cho toàn bộ số lượng, `product_id = NULL` kể cả khi có sản phẩm mẫu. `product_snapshot` lưu thêm `rfq`, `quote`, `shopName` tại lúc chấp nhận; không đọc lại thông tin sản phẩm hiện hành để tính giá hay cập nhật tồn. Khi nhận tại xưởng, `orders.recipient_snapshot` lấy họ tên và số điện thoại nếu có từ tài khoản Buyer khi chốt.
 - **`payment_attempts`**: `id (PK)`, `order_id (FK)`, `provider (VARCHAR 20: ZALOPAY|VNPAY)`, `reference (VARCHAR 100 UNIQUE)`, `purpose (PaymentPurpose)`, `amount (BIGINT > 0)`, `status (PaymentAttemptStatus)`, `expires_at (TIMESTAMPTZ?)`, `created_at (TIMESTAMPTZ)`.
-- **`refunds`**: `id (PK)`, `payment_id (FK → payment_attempts)`, `reason (VARCHAR 50: SHOP_REJECTED|CONFIRM_EXPIRED|LATE_PAYMENT, UC-33 thêm lý do hủy)`, `idempotency_key (VARCHAR 120 UNIQUE, dạng payment_id:reason)`, `amount (BIGINT > 0)`, `provider_ref (VARCHAR 100?)`, `state (RefundState: PENDING|SUCCEEDED|FAILED)`, `retry_count (SMALLINT DEFAULT 0, max 5)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`, `created_at`, `updated_at`.
+- **`refunds`**: `id (PK)`, `payment_id (FK → payment_attempts)`, `reason (VARCHAR 50: SHOP_REJECTED|CONFIRM_EXPIRED|LATE_PAYMENT|BUYER_CANCELLED|SHOP_CANCELLED)`, `idempotency_key (VARCHAR 120 UNIQUE, dạng payment_id:reason)`, `amount (BIGINT > 0)`, `provider_ref (VARCHAR 100?, mã hoàn tiền tại cổng từ lần gửi đầu, dùng để tra trước khi gửi lại)`, `state (RefundState: PENDING|SUCCEEDED|FAILED)`, `retry_count (SMALLINT DEFAULT 0, max 5)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`, `created_at`, `updated_at`.
 - **`cancel_requests`**: `id (PK)`, `order_id (FK)`, `requester_id (FK → accounts)`, `reason (VARCHAR 500, 10–500 ký tự)`, `state (CancelRequestState)`, `deposit_handling (DepositHandling?)`, `decision_reason (VARCHAR 500?, 10–500 ký tự khi từ chối)`, `resolved_by (FK → accounts?)`, `created_at`, `resolved_at (TIMESTAMPTZ?)`. Partial `UNIQUE(order_id) WHERE state = 'PENDING_SHOP'`.
-- **`order_events`**: `id (PK)`, `order_id (FK)`, `actor_id (FK → accounts?, NULL nếu hệ thống)`, `action (VARCHAR 50)`, `from_state (VARCHAR 30?)`, `to_state (VARCHAR 30)`, `reason (VARCHAR 500?)`, `occurred_at (TIMESTAMPTZ)`.
+- **`order_events`**: `id (PK)`, `order_id (FK)`, `actor_id (FK → accounts?, NULL nếu hệ thống)`, `action (VARCHAR 50: CREATED, PAID, PAYMENT_EXPIRED, CONFIRM, REJECT, START_DELIVERY, MARK_DELIVERED, CONFIRM_RECEIVED, CONFIRM_EXPIRED, AUTO_COMPLETED, BUYER_CANCEL, SHOP_CANCEL, DAMAGED, LATE_PAYMENT, REFUNDED, REFUND_FAILED; đơn DR dùng CREATED, DEPOSIT_PAID, DEPOSIT_EXPIRED, LATE_PAYMENT, REFUNDED, REFUND_FAILED, AUTO_COMPLETED, BALANCE_COLLECTED và tên trạng thái mới)`, `from_state (VARCHAR 30?)`, `to_state (VARCHAR 30)`, `reason (VARCHAR 500?)`, `occurred_at (TIMESTAMPTZ)`.
 
 ---
 

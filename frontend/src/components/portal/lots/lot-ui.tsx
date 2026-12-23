@@ -43,13 +43,16 @@ export type LotDetail = Lot & {
   reopenedAt: string | null;
   qrUrl: string;
   qrDataUrl: string | null;
+  canExport: boolean;
+  shopStatus: 'PREPARING' | 'ACTIVE' | 'PAUSED';
   steps: {
     id: string;
     title: string;
     body: string;
     stepDate: string;
     isEdited: boolean;
-    images: { url: string; thumbnailUrl: string | null }[];
+    createdAt: string;
+    images: { id: string; url: string; thumbnailUrl: string | null }[];
   }[];
   corrections: { id: string; stepId: string | null; body: string; createdAt: string }[];
 };
@@ -71,6 +74,17 @@ export function lotSource(lot: Lot) {
 
 export function dateText(iso: string) {
   return iso.slice(0, 10).split('-').reverse().join('/');
+}
+
+export function timeText(iso: string) {
+  return new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Ho_Chi_Minh',
+  }).format(new Date(iso));
 }
 
 export function errorText(cause: unknown) {
@@ -107,7 +121,9 @@ export function LotsError({
       <EmptyState
         title={
           error.status === 403
-            ? 'Bạn không có quyền thực hiện thao tác này.'
+            ? detail
+              ? 'Bạn không có quyền xem lô này.'
+              : 'Bạn không có quyền thực hiện thao tác này.'
             : 'Không tìm thấy lô sản xuất'
         }
         description="Kiểm tra lại tài khoản và đường dẫn của bạn."

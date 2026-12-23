@@ -26,7 +26,8 @@ export const MOCK_SIGNATURE_VALUE = 'vcraft-dev';
  * `/dev/mock-pay` on the web app, which sends that webhook for you. Results it received are
  * remembered in memory so `queryStatus` answers like a real gateway would (lost on restart).
  * Refunds always succeed, except when the reason contains "FAIL", which lets you exercise the
- * refund retry path (UC-33).
+ * refund retry path (UC-33). Set MOCK_REFUND=fail (retries, then FAILED) or MOCK_REFUND=permanent
+ * (FAILED at once) to see the refund banners on the order page.
  */
 @Injectable()
 export class MockPaymentGateway implements IPaymentGateway {
@@ -76,12 +77,22 @@ export class MockPaymentGateway implements IPaymentGateway {
   }
 
   async refund(input: RefundInput): Promise<RefundResult> {
-    if (input.reason.includes('FAIL')) {
-      return { state: 'FAILED', error: 'Mock refund failure requested' };
+    const mode = this.config.get<string>('MOCK_REFUND');
+    if (input.reason.includes('FAIL') || mode === 'fail' || mode === 'permanent') {
+      return {
+        state: 'FAILED',
+        error: 'Mock refund failure requested',
+        permanent: mode === 'permanent',
+      };
     }
     return {
       state: 'SUCCEEDED',
       providerRef: `MOCK-REFUND-${input.idempotencyKey}`,
     };
+  }
+
+  /** Refunds are answered at once, so an earlier one is either done or never reached the mock. */
+  async queryRefund(providerRef: string): Promise<RefundResult['state']> {
+    return providerRef.startsWith('MOCK-REFUND-') ? 'SUCCEEDED' : 'FAILED';
   }
 }

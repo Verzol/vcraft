@@ -87,7 +87,7 @@
 | Xưởng `PREPARING` / `ACTIVE` / `PAUSED` | Minh · UC-02 | Có sẵn trong seed |
 | Gửi thông báo | Hưng · UC-29 | Gọi `OutboxService.emit()` ngay; worker đọc sau |
 | Lô gắn đơn đặt riêng | Hưng · UC-14 | Đơn DR `IN_PRODUCTION` mẫu trong seed |
-| Thanh toán cọc | Minh · UC-31 (ZaloPay) | `MockPaymentGateway` + API giả lập `DEPOSIT_PAID` |
+| Thanh toán cọc | Minh · UC-31 (ZaloPay) | `OrderPaymentService.startDeposit` + `MockPaymentGateway` |
 | Nút thêm giỏ trên trang sản phẩm | Minh · UC-30 | Chi đặt sẵn `<AddToCartSlot />` |
 | Hủy đơn / hoàn cọc trên đơn đặt riêng | Minh · UC-33 | Hưng đặt sẵn `<OrderCancelSlot />` |
 

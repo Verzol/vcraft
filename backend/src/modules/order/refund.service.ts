@@ -8,7 +8,11 @@ import {
 } from '@prisma/client';
 import { OutboxRecipient, OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { IPaymentGateway, PAYMENT_GATEWAY } from '../payment/payment-gateway.interface';
+import {
+  IPaymentGateway,
+  PAYMENT_GATEWAY,
+  RefundResult,
+} from '../payment/payment-gateway.interface';
 import { ReadyState } from './order-view';
 
 /** UC-33 BR-11: wait 1 min, 5 min, 15 min, 1 h, 6 h between attempts, then stop as FAILED. */
@@ -17,7 +21,8 @@ export const REFUND_RETRY_DELAYS_MS = [60_000, 300_000, 900_000, 3_600_000, 21_6
 const REFUND_BATCH = 20;
 
 /** Why money goes back; part of the idempotency key (`payment_id + reason`, UC-33 BR-11). */
-export type RefundReason = 'SHOP_REJECTED' | 'CONFIRM_EXPIRED' | 'LATE_PAYMENT';
+export type RefundReason =
+  'SHOP_REJECTED' | 'CONFIRM_EXPIRED' | 'LATE_PAYMENT' | 'BUYER_CANCELLED' | 'SHOP_CANCELLED';
 
 const vnd = (amount: bigint | number) => `${Number(amount).toLocaleString('vi-VN')} ₫`;
 
@@ -36,10 +41,23 @@ export class RefundService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: IPaymentGateway,
   ) {}
 
-  /** Queues a refund of the order's successful online payment, if any. Safe to call twice. */
-  async queue(tx: Prisma.TransactionClient, orderId: string, reason: RefundReason) {
+  /**
+   * Queues a refund of the order's successful online payment (full amount or deposit), or of
+   * `paymentId` when one transaction is meant (a late or second payment). A payment that already has
+   * a refund is skipped, so an order paid twice never gets the same payment back twice.
+   */
+  async queue(
+    tx: Prisma.TransactionClient,
+    orderId: string,
+    reason: RefundReason,
+    paymentId?: string,
+  ) {
     const paid = await tx.paymentAttempt.findFirst({
-      where: { orderId, status: PaymentAttemptStatus.SUCCEEDED, purpose: 'FULL_ORDER' },
+      where: {
+        orderId,
+        status: PaymentAttemptStatus.SUCCEEDED,
+        ...(paymentId ? { id: paymentId } : { refunds: { none: {} } }),
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!paid) return null;
@@ -73,44 +91,108 @@ export class RefundService {
     refund: Prisma.RefundGetPayload<{ include: { payment: true } }>,
     now: Date,
   ): Promise<boolean> {
-    let result: { state: 'SUCCEEDED' | 'PENDING' | 'FAILED'; providerRef?: string; error?: string };
+    const result = await this.attempt(refund);
+    if (result.state === 'SUCCEEDED') {
+      await this.markRefunded(refund.id, result.providerRef);
+      return true;
+    }
+    // PENDING: the gateway accepted it and is still working. Keep asking at the longest interval
+    // instead of giving up, since the money may already be on its way.
+    const processing = result.state === 'PENDING';
+    const last = REFUND_RETRY_DELAYS_MS[REFUND_RETRY_DELAYS_MS.length - 1];
+    const delay = REFUND_RETRY_DELAYS_MS[refund.retryCount] ?? (processing ? last : undefined);
+    const stop = delay === undefined || result.permanent === true;
+    const error = (result.error ?? 'Refund still processing at the gateway').slice(0, 500);
+    if (stop) {
+      this.logger.error(`Refund ${refund.id} stopped as FAILED: ${error}`);
+      await this.markFailed(refund.id, error, result.providerRef);
+      return false;
+    }
+    this.logger.warn(`Refund ${refund.id} attempt ${refund.retryCount + 1} not done: ${error}`);
+    await this.prisma.refund.update({
+      where: { id: refund.id },
+      data: {
+        ...(refund.retryCount < REFUND_RETRY_DELAYS_MS.length
+          ? { retryCount: { increment: 1 } }
+          : {}),
+        nextRetryAt: new Date(now.getTime() + delay),
+        lastError: error,
+        ...(result.providerRef ? { providerRef: result.providerRef } : {}),
+      },
+    });
+    return false;
+  }
+
+  /**
+   * One try. A refund that already reached the gateway is looked up first, so a resend on another
+   * day never pays the buyer twice (BR-11); only a refund the gateway reports as failed is sent again.
+   */
+  private async attempt(
+    refund: Prisma.RefundGetPayload<{ include: { payment: true } }>,
+  ): Promise<RefundResult> {
     try {
+      if (refund.providerRef) {
+        const known = await this.gateway.queryRefund(refund.providerRef);
+        if (known !== 'FAILED') return { state: known, providerRef: refund.providerRef };
+      }
       // Same key on every try: the gateway treats a resend as the same refund (BR-11).
-      result = await this.gateway.refund({
+      return await this.gateway.refund({
         idempotencyKey: refund.idempotencyKey,
         paymentReference: refund.payment.reference,
         amount: refund.amount,
         reason: `vCraft hoan tien ${refund.reason}`,
       });
     } catch (err) {
-      result = { state: 'FAILED', error: err instanceof Error ? err.message : String(err) };
+      return { state: 'FAILED', error: err instanceof Error ? err.message : String(err) };
     }
+  }
 
-    if (result.state === 'SUCCEEDED') {
-      await this.markRefunded(refund.id, result.providerRef);
-      return true;
-    }
-    // PENDING: the gateway is still working; ask again at the next slot like a failure would.
-    const delay = REFUND_RETRY_DELAYS_MS[refund.retryCount];
-    const exhausted = delay === undefined;
-    const error = (result.error ?? 'Refund still processing at the gateway').slice(0, 500);
-    if (exhausted) {
-      this.logger.error(`Refund ${refund.id} stopped as FAILED after retries: ${error}`);
-    } else {
-      this.logger.warn(`Refund ${refund.id} attempt ${refund.retryCount + 1} not done: ${error}`);
-    }
-    await this.prisma.refund.update({
-      where: { id: refund.id },
-      data: exhausted
-        ? { state: RefundState.FAILED, nextRetryAt: null, lastError: error }
-        : {
-            retryCount: { increment: 1 },
-            nextRetryAt: new Date(now.getTime() + delay),
-            lastError: error,
-            ...(result.providerRef ? { providerRef: result.providerRef } : {}),
+  /**
+   * Alt-10 step 2-3: no more retries. Order and payment state stay as they are; the buyer gets
+   * NT-UC33-11 and the order page shows ERR-UC33-08. The refund stays in the UC-35 backlog.
+   */
+  private async markFailed(refundId: string, error: string, providerRef?: string) {
+    await this.prisma.$transaction(async (tx) => {
+      const changed = await tx.refund.updateMany({
+        where: { id: refundId, state: RefundState.PENDING },
+        data: {
+          state: RefundState.FAILED,
+          nextRetryAt: null,
+          lastError: error,
+          ...(providerRef ? { providerRef } : {}),
+        },
+      });
+      if (changed.count === 0) return;
+      const refund = await tx.refund.findUniqueOrThrow({
+        where: { id: refundId },
+        include: { payment: { include: { order: true } } },
+      });
+      const order = refund.payment.order;
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          action: 'REFUND_FAILED',
+          fromState: order.state,
+          toState: order.state,
+        },
+      });
+      await this.outbox.emit(tx, {
+        kind: `${order.kind}_ORDER_REFUND_FAILED`,
+        subjectType: `${order.kind}_ORDER`,
+        subjectId: order.id,
+        operationKey: `refund:${refundId}:failed`,
+        actorId: null,
+        recipients: [
+          {
+            userId: order.buyerId,
+            area: NotificationArea.BUYER,
+            template: 'NT-UC33-11',
+            title: 'Hoàn tiền chưa thành công',
+            body: `Hoàn tiền cho đơn hàng ${order.code} chưa thành công. Vui lòng liên hệ Ban quản lý kèm mã đơn để được hỗ trợ.`,
           },
+        ],
+      });
     });
-    return false;
   }
 
   /** Gateway confirmed: refund SUCCEEDED, order REFUNDED, history, NT-UC33-08 and NT-UC33-09. */
@@ -142,10 +224,22 @@ export class RefundService {
         },
       });
       const order = refund.payment.order;
-      await tx.order.update({
-        where: { id: order.id },
-        data: { paymentState: PaymentState.REFUNDED },
+      // A second payment goes back, but the order stays paid while it is live or still holds another
+      // payment that was not refunded.
+      const closed = order.state === ReadyState.CANCELLED || order.state === ReadyState.REJECTED;
+      const held = await tx.paymentAttempt.count({
+        where: {
+          orderId: order.id,
+          status: PaymentAttemptStatus.SUCCEEDED,
+          refunds: { none: { state: RefundState.SUCCEEDED } },
+        },
       });
+      if (closed && held === 0) {
+        await tx.order.update({
+          where: { id: order.id },
+          data: { paymentState: PaymentState.REFUNDED },
+        });
+      }
       await tx.orderEvent.create({
         data: {
           orderId: order.id,
@@ -163,8 +257,9 @@ export class RefundService {
           body: `Đã hoàn ${vnd(refund.amount)} cho đơn hàng ${order.code} về nguồn thanh toán ban đầu.`,
         },
       ];
-      // The workshop hears about it only when it was told about the order (Alt-08 step 3).
-      if (order.events.length > 0) {
+      // The workshop hears about it only when it was told about the order (Alt-08 step 3); a custom
+      // order is announced as soon as it is created (NT-UC20-02).
+      if (order.kind === 'CUSTOM' || order.events.length > 0) {
         recipients.push({
           userId: order.shop.ownerId,
           area: NotificationArea.SELLER,
@@ -174,8 +269,8 @@ export class RefundService {
         });
       }
       await this.outbox.emit(tx, {
-        kind: 'READY_ORDER_REFUNDED',
-        subjectType: 'READY_ORDER',
+        kind: `${order.kind}_ORDER_REFUNDED`,
+        subjectType: `${order.kind}_ORDER`,
         subjectId: order.id,
         operationKey: `refund:${refundId}:succeeded`,
         actorId: null,

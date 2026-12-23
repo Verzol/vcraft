@@ -16,6 +16,8 @@ import {
   CurrentUser,
   RequireIdempotencyKey,
 } from '../../common/decorators/auth.decorators';
+import { UuidParam } from '../../common/decorators/uuid-param.decorator';
+import { OrderJournalService } from './order-journal.service';
 import { fail } from './rfq-errors';
 import { CustomOrdersService } from './custom-orders.service';
 import {
@@ -32,7 +34,10 @@ const progressId = new ParseUUIDPipe({ exceptionFactory: () => fail('22-04') });
 @ApiCookieAuth()
 @Controller()
 export class CustomOrdersController {
-  constructor(private readonly orders: CustomOrdersService) {}
+  constructor(
+    private readonly orders: CustomOrdersService,
+    private readonly journal: OrderJournalService,
+  ) {}
 
   @Post('rfqs/:id/accept')
   @RequireIdempotencyKey()
@@ -59,11 +64,23 @@ export class CustomOrdersController {
     return this.orders.detail(user, id);
   }
 
+  @Get('custom-orders/:id/lots')
+  @ApiOperation({ summary: 'Nhật ký sản xuất của đơn đặt riêng dành cho chủ đơn (UC-24)' })
+  lots(@CurrentUser() user: AuthenticatedUser, @UuidParam('id') id: string) {
+    return this.journal.read(user, id);
+  }
+
   @Post('custom-orders/:id/deposit-retry')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Kiểm tra điều kiện thanh toán lại tiền cọc (UC-20)' })
+  @ApiOperation({ summary: 'Thanh toán lại tiền cọc trong hạn (UC-20 Alt-06)' })
   retry(@CurrentUser() user: AuthenticatedUser, @Param('id', acceptId) id: string) {
     return this.orders.retryDeposit(user, id);
+  }
+
+  @Get('custom-orders/:id/deposit-status')
+  @ApiOperation({ summary: 'Tra kết quả đặt cọc với cổng, trả chi tiết đơn (UC-20 Alt-06)' })
+  depositStatus(@CurrentUser() user: AuthenticatedUser, @Param('id', readId) id: string) {
+    return this.orders.depositStatus(user, id);
   }
 
   @Post('custom-orders/:id/transitions')

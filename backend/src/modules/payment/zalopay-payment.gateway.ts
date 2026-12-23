@@ -135,10 +135,14 @@ export class ZaloPayPaymentGateway implements IPaymentGateway {
   async refund(input: RefundInput): Promise<RefundResult> {
     const paid = await this.query(input.paymentReference);
     if (paid.return_code !== 1 || !paid.zp_trans_id) {
-      return { state: 'FAILED', error: `Payment ${input.paymentReference} is not paid at ZaloPay` };
+      return {
+        state: 'FAILED',
+        error: `Payment ${input.paymentReference} is not paid at ZaloPay`,
+        permanent: paid.return_code === 2,
+      };
     }
     // m_refund_id = yyMMdd_appid_<digits>; the digits come from the idempotency key so a retry on the
-    // same day reuses it. UC-33 checks /query_refund before retrying on a later day.
+    // same day reuses it. RefundService checks /query_refund before sending again (UC-33 BR-11).
     const digits = BigInt(
       `0x${createHash('sha256').update(input.idempotencyKey).digest('hex').slice(0, 12)}`,
     )
@@ -156,14 +160,34 @@ export class ZaloPayPaymentGateway implements IPaymentGateway {
       this.key1,
       [body.app_id, body.zp_trans_id, body.amount, body.description, body.timestamp].join('|'),
     );
-    const res = await this.post<{
-      return_code: number;
-      return_message?: string;
-      refund_id?: number;
-    }>('/refund', { ...body, mac });
+    let res: { return_code: number; return_message?: string; refund_id?: number };
+    try {
+      res = await this.post('/refund', { ...body, mac });
+    } catch (err) {
+      // The request may have reached ZaloPay: keep its id so the next try looks it up first.
+      return { state: 'PENDING', providerRef: body.m_refund_id, error: String(err) };
+    }
     if (res.return_code === 1) return { state: 'SUCCEEDED', providerRef: body.m_refund_id };
     if (res.return_code === 3) return { state: 'PENDING', providerRef: body.m_refund_id };
-    return { state: 'FAILED', error: `${res.return_code} ${res.return_message ?? ''}` };
+    return {
+      state: 'FAILED',
+      providerRef: body.m_refund_id,
+      error: `${res.return_code} ${res.return_message ?? ''}`,
+    };
+  }
+
+  async queryRefund(providerRef: string): Promise<RefundResult['state']> {
+    const body = { app_id: Number(this.appId), m_refund_id: providerRef, timestamp: Date.now() };
+    const mac = hmac(this.key1, `${body.app_id}|${body.m_refund_id}|${body.timestamp}`);
+    const res = await this.post<{ return_code: number; return_message?: string }>('/query_refund', {
+      ...body,
+      mac,
+    });
+    if (res.return_code === 1) return 'SUCCEEDED';
+    if (res.return_code === 3) return 'PENDING';
+    if (res.return_code === 2) return 'FAILED';
+    // Any other code is an error of the lookup itself, not of the refund: never resend on it.
+    throw new Error(`ZaloPay query_refund error ${res.return_code}: ${res.return_message ?? ''}`);
   }
 
   private query(reference: string) {

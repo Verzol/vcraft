@@ -1,5 +1,16 @@
 import { ApiPropertyOptional, ApiProperty } from '@nestjs/swagger';
-import { Allow, IsIn, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
+import { Type } from 'class-transformer';
+import {
+  Allow,
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  ValidateNested,
+} from 'class-validator';
 import { READY_STATES } from '../order-view';
 
 export const ORDER_ACTIONS = [
@@ -62,4 +73,47 @@ export class OrderTransitionDto {
   @IsOptional()
   @Allow()
   cashCollected?: unknown;
+}
+
+/** One line of a workshop cancel: how many go back on sale (UC-33 Alt-01, BR-3). */
+export class CancelLineDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID()
+  lineId!: string;
+
+  @ApiProperty({ description: 'Số lượng trả về hàng còn bán, số nguyên từ 0 đến số lượng đặt' })
+  @Allow()
+  restockQty!: unknown;
+}
+
+/**
+ * `POST /orders/{id}/cancel` (UC-33 Main Flow, Alt-01, Alt-02). Reason and quantities are checked in
+ * the service so they return ERR-UC33-03 and ERR-UC33-07 instead of the generic validation error.
+ */
+export class CancelOrderDto {
+  @ApiPropertyOptional({
+    enum: READY_STATES,
+    description: 'Trạng thái người dùng đang thấy; khác trạng thái hiện tại thì trả ERR-UC33-02',
+  })
+  @IsOptional()
+  @IsIn(READY_STATES)
+  fromState?: string;
+
+  @ApiPropertyOptional({
+    description: 'Lý do hủy, 10–500 ký tự; bắt buộc với xưởng, không bắt buộc với người mua',
+  })
+  @IsOptional()
+  @Allow()
+  reason?: unknown;
+
+  @ApiPropertyOptional({
+    type: [CancelLineDto],
+    description: 'Chỉ khi xưởng hủy đơn Đang chuẩn bị; món không gửi được trả về đủ',
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => CancelLineDto)
+  lines?: CancelLineDto[];
 }

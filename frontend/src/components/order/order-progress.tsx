@@ -111,16 +111,32 @@ function buildSteps(order: OrderView, currentNote: string): Step[] {
     }
   }
   if (ending) {
+    // UC-33 Alt-01: what the workshop kept off sale is part of its cancel.
+    const damaged = find(['DAMAGED']);
     steps.push({
       key: 'END',
       label: HISTORY_LABEL[ending.action] ?? ending.action,
       status: 'ended',
       at: ending.occurredAt,
       by: ACTOR_LABEL[ending.actor],
-      note: ending.reason ? `Lý do: ${ending.reason}` : undefined,
+      note:
+        [ending.reason && `Lý do: ${ending.reason}`, damaged && `Hàng hư hỏng: ${damaged.reason}`]
+          .filter(Boolean)
+          .join('\n') || undefined,
     });
   }
   const refunded = find(['REFUNDED']);
+  const refundFailed = refunded ? undefined : find(['REFUND_FAILED']);
+  if (refundFailed) {
+    // UC-33 Alt-10: the order stays cancelled; the money still has to go back by hand.
+    steps.push({
+      key: 'REFUND_FAILED',
+      label: 'Hoàn tiền chưa thành công',
+      status: 'ended',
+      at: refundFailed.occurredAt,
+      by: ACTOR_LABEL.SYSTEM,
+    });
+  }
   if (refunded) {
     steps.push({
       key: 'REFUND',
@@ -174,7 +190,9 @@ export function OrderProgress({ order, currentNote }: { order: OrderView; curren
                 </p>
               )}
               {step.note && (
-                <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">{step.note}</p>
+                <p className="mt-0.5 whitespace-pre-line text-[13px] text-[var(--text-secondary)]">
+                  {step.note}
+                </p>
               )}
             </div>
           </li>

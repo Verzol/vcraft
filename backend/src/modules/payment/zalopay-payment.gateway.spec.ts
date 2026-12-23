@@ -124,4 +124,50 @@ describe('ZaloPayPaymentGateway (UC-31 BR-6)', () => {
     );
     expect(b.zp_trans_id).toBe('777');
   });
+
+  it('refund of a payment ZaloPay reports as failed stops for good (UC-33 BR-11)', async () => {
+    const { gateway } = setup([{ return_code: 2 }]);
+    const res = await gateway.refund({
+      idempotencyKey: 'pay-1:cancel',
+      paymentReference: 'r1',
+      amount: 450000n,
+      reason: 'Hủy đơn',
+    });
+    expect(res).toMatchObject({ state: 'FAILED', permanent: true });
+  });
+
+  it.each([
+    [1, 'SUCCEEDED'],
+    [3, 'PENDING'],
+    [2, 'FAILED'],
+  ])(
+    'query_refund return_code %p maps to %s; MAC is app_id|m_refund_id|timestamp',
+    async (rc, state) => {
+      const { gateway, calls } = setup([{ return_code: rc }]);
+      expect(await gateway.queryRefund('261216_2553_123')).toBe(state);
+      const b = calls[0].body;
+      expect(calls[0].url).toBe('https://zp.test/v2/query_refund');
+      expect(b.mac).toBe(hmac('test-key-1', `2553|261216_2553_123|${b.timestamp}`));
+    },
+  );
+
+  it('a /refund call that times out is kept as PENDING with its m_refund_id', async () => {
+    const { gateway } = setup([{ return_code: 1, zp_trans_id: 777 }]);
+    const fetchMock = global.fetch as jest.Mock;
+    fetchMock.mockImplementationOnce(fetchMock.getMockImplementation()!);
+    fetchMock.mockImplementationOnce(() => Promise.reject(new Error('timeout')));
+    const res = await gateway.refund({
+      idempotencyKey: 'pay-1:cancel',
+      paymentReference: 'r1',
+      amount: 450000n,
+      reason: 'Hủy đơn',
+    });
+    expect(res.state).toBe('PENDING');
+    expect(res.providerRef).toMatch(/^\d{6}_2553_\d+$/);
+  });
+
+  it('query_refund errors other than a failed refund throw, so nothing is resent', async () => {
+    const { gateway } = setup([{ return_code: -1, return_message: 'mac invalid' }]);
+    await expect(gateway.queryRefund('261216_2553_123')).rejects.toThrow('query_refund error -1');
+  });
 });

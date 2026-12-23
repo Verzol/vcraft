@@ -241,7 +241,7 @@
 | `ERR-UC33-02` | 409 | Đơn đã đổi trạng thái | "Đơn hàng vừa được cập nhật. Vui lòng xem lại trạng thái mới." | Banner |
 | `ERR-UC33-03` | 422 | Lý do không hợp lệ | "Vui lòng nhập lý do từ 10 đến 500 ký tự." | Inline |
 | `ERR-UC33-04` | 409 | Đã có yêu cầu hủy đang chờ | "Đơn hàng đã có yêu cầu hủy đang chờ xưởng phản hồi." | Banner |
-| `ERR-UC33-05` | 403 | Không có quyền hủy | "Bạn không có quyền hủy đơn hàng này." | Trang lỗi |
+| `ERR-UC33-05` | 404 | Không có quyền hủy | "Bạn không có quyền hủy đơn hàng này." | Trang lỗi |
 | `ERR-UC33-06` | 502 | Hoàn tiền đang thử lại | "Khoản hoàn {{amount}} đang được xử lý. Chúng tôi sẽ cập nhật khi tiền được hoàn." | Banner |
 | `ERR-UC33-07` | 422 | Số lượng trả về không hợp lệ | "Số lượng trả về của {{product}} phải là số nguyên từ 0 đến {{quantity}}." | Inline |
 | `ERR-UC33-08` | 502 | Hoàn tiền thất bại vĩnh viễn hoặc hết 5 lần thử lại (`refunds.state = FAILED`) | "Hoàn tiền chưa thành công, vui lòng liên hệ Ban quản lý kèm mã đơn {{orderCode}}." | Banner |

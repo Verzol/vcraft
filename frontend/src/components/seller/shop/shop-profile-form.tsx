@@ -435,40 +435,39 @@ function Editor({ initial }: { initial: SellerShop }) {
       )}
 
       {rejected && (
-        <div id="shop-change" className="scroll-mt-20">
+        <div id="shop-change" className="flex scroll-mt-20 flex-col gap-2">
+          {/* Alert wraps its children in a <p>: only inline content (span, strong) goes inside. */}
           <Alert tone="warning" title="Yêu cầu đổi tên hoặc địa chỉ không được duyệt">
-            <div className="flex flex-col gap-2">
-              <p>
-                {[
-                  rejected.proposedName && `Tên đề nghị: ${rejected.proposedName}`,
-                  rejected.proposedAddress && `Địa chỉ đề nghị: ${rejected.proposedAddress}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-                {' · '}
-                {new Date(rejected.decidedAt).toLocaleDateString('vi-VN')}
-              </p>
-              {rejected.reason && (
-                <p className="whitespace-pre-line">
-                  <strong>Lý do: </strong>
-                  {rejected.reason}
-                </p>
-              )}
-              <div className="flex flex-wrap gap-2">
-                <Button variant="secondary" size="sm" onClick={editRejected}>
-                  Sửa và gửi lại
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={acknowledgeRejected}
-                  disabled={acknowledging}
-                >
-                  Đã hiểu
-                </Button>
-              </div>
-            </div>
+            <span className="block">
+              {[
+                rejected.proposedName && `Tên đề nghị: ${rejected.proposedName}`,
+                rejected.proposedAddress && `Địa chỉ đề nghị: ${rejected.proposedAddress}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              {' · '}
+              {new Date(rejected.decidedAt).toLocaleDateString('vi-VN')}
+            </span>
+            {rejected.reason && (
+              <span className="mt-1 block whitespace-pre-line">
+                <strong>Lý do: </strong>
+                {rejected.reason}
+              </span>
+            )}
           </Alert>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={editRejected}>
+              Sửa và gửi lại
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={acknowledgeRejected}
+              disabled={acknowledging}
+            >
+              Đã hiểu
+            </Button>
+          </div>
         </div>
       )}
 

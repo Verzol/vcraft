@@ -60,6 +60,8 @@ const codes = {
   ],
   '23-02': [409, 'Yêu cầu này đã hết hạn hoặc đã được hủy.'],
   '23-03': [403, forbidden],
+  '24-01': [403, 'Bạn không có quyền xem nhật ký của đơn này.'],
+  '24-02': [500, 'Chưa tải được nhật ký sản xuất. Vui lòng thử lại.'],
 } as const;
 
 export type RfqErrorCode = keyof typeof codes;

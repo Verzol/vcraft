@@ -201,7 +201,7 @@ Gian hàng `ACTIVE` hoặc `PAUSED` vẫn có link `/shops/{slug}`. Chỉ tạo 
 | `POST` | `/custom-orders/{id}/deposit-retry` | Buyer | Tạo lại giao dịch cọc ZaloPay trong hạn `deposit_due_at` | UC-20 |
 | `POST` | `/custom-orders/{id}/transitions` | Artisan, Buyer | Chuyển trạng thái sản xuất/giao hàng/xác nhận nhận hàng | UC-22 |
 | `POST` | `/custom-orders/{id}/collect-balance` | Artisan | Xác nhận đã thu phần tiền còn lại (hợp lệ cả sau khi Hoàn tất) | UC-22 |
-| `GET` | `/custom-orders/{id}/lots` | Buyer | Xem danh sách lô và nhật ký sản xuất của đơn đặt riêng của mình | UC-24 |
+| `GET` | `/custom-orders/{id}/lots` | Người đặt (Buyer hoặc Artisan) | Xem danh sách lô và nhật ký sản xuất của đơn đặt riêng của mình | UC-24 |
 
 #### 2.5.1 RFQ (UC-18, UC-23)
 
@@ -251,6 +251,13 @@ Danh sách dùng `page` từ 1, `q` tìm mã (tối đa 20 ký tự), `tab` lọ
 - Mỗi mục trong danh sách RFQ hoặc lời mời dùng cùng cấu trúc với chi tiết tương ứng. `CLOSED` là bộ lọc, không phải trạng thái lời mời. Xưởng có yêu cầu cập nhật giá còn hạn vẫn thấy mục này trong `QUOTED` kể cả khi RFQ đã hết hạn.
 - Với `SHOP_DELIVERY`, `rfq.recipientSnapshot` trên danh sách, chi tiết và phản hồi thao tác lời mời chỉ gồm `{ provinceName, wardName }`. Sau khi Buyer chấp nhận, chỉ xưởng có đơn được xem đủ `{ fullName, phone, provinceCode, provinceName, wardCode, wardName, addressDetail }`; xưởng được mời khác vẫn nhận bản đã che. Thông báo không chứa địa chỉ hoặc liên hệ.
 - Mỗi đơn trong danh sách trả `{ id, code, state, paymentState, shopName, deliveryMethod, amount, depositDue, depositDueAt, createdAt, rfqCode, quantity, unit }`. Không có thông tin liên hệ. `role` bắt buộc khi lấy danh sách; với chi tiết, máy chủ xác định `role` từ quan hệ với đơn.
+
+#### 2.5.5 Nhật ký sản xuất của đơn đặt riêng (UC-24)
+
+- `GET /custom-orders/{id}/lots` (cookie phiên đăng nhập, không có body/query). Chỉ người đặt đơn `CUSTOM` (`order.buyerId`) được đọc, dù tài khoản là Buyer hay Artisan đặt hàng ở xưởng khác. Artisan của xưởng nhận đơn không có quyền chỉ vì trùng `shopId`; Admin cũng bị từ chối. Trả `200 { lots: [...] }`; không phân trang, không lọc theo trạng thái đơn/lô, kể cả đơn đã hủy và lô đang thực hiện. Danh sách rỗng là `{ lots: [] }`.
+- Mỗi lô chỉ gồm `{ id, name, categoryName, quantity, startDate, state, steps, corrections }`. Dùng `id` để chọn lô; thứ tự lô theo ngày bắt đầu rồi ID tăng dần. `startDate` và `stepDate` dạng `YYYY-MM-DD`; `state` là `IN_PROGRESS`, `COMPLETED` hoặc `SHIPPED`.
+- `steps[]`: `{ stepDate, title, body, isEdited, images: [{ url, thumbnailUrl }] }` theo ngày mốc, thời điểm tạo, rồi ID tăng dần; ảnh theo vị trí, `thumbnailUrl` có thể `null`. `corrections[]`: `{ body, createdAt }` của lô đã xuất xưởng theo thời điểm tăng dần (ISO 8601 có múi giờ). Mảng rỗng khi không có dữ liệu. Không trả token QR, ID mốc/ảnh, khóa lưu trữ, Buyer hay xưởng.
+- Chưa đăng nhập: `401` theo quy ước chung. UUID sai cú pháp: `422 ERR-SYS-07`, trường `id` trong `details.errors`. Với UUID hợp lệ, không phân biệt đơn không tồn tại, không phải đơn đặt riêng hay ngoài quyền: cùng `403 ERR-UC24-01`, không truy vấn lô. Giữ nguyên nguyên tắc không tiết lộ sự tồn tại của UC-21, dùng mã 403 riêng của UC-24 thay vì 404 của màn chi tiết. Lỗi đọc dữ liệu: `500 ERR-UC24-02`.
 
 ### 2.6 Nhóm `05-village-map` (UC-25 → UC-26)
 

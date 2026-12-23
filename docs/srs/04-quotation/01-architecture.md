@@ -82,6 +82,6 @@ Khóa yêu cầu, kiểm tra chủ sở hữu và chưa chấp nhận. Đóng b�
 
 `GET /custom-orders/{id}/lots`
 
-Kiểm Buyer của đơn trước khi đọc toàn bộ lô gắn order_id. Mốc và đính chính do UC-14/15 quản lý.
+Theo [hợp đồng API §2.5.5](../../design/api.md#255-nhật-ký-sản-xuất-của-đơn-đặt-riêng-uc-24), dùng `requireBuyer` như UC-21 để loại tài khoản quản trị; cả Buyer lẫn Artisan phải là người đặt. Tra theo ID đơn, loại `CUSTOM` và `buyerId` của người đăng nhập, không xét `shopId`. Không có kết quả: trả cùng `403 ERR-UC24-01` như khi không có quyền, chưa đọc lô. Trong cùng snapshot, đọc toàn bộ lô, mốc, đính chính và một lượt ảnh theo các ID mốc; không dùng DTO chủ xưởng hoặc tra đơn/RFQ ở UC-17.
 
 **Dữ liệu liên quan** `orders`, `lots`, `lot_steps`, `corrections`.

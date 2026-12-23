@@ -168,3 +168,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-24.5 | UC-24-AC-05 · Alt-03, BR-5 | Đơn Hoàn tất | Buyer mở nhật ký | Xem được, không có thao tác thêm lô |
 | TC-24.6 | UC-24-AC-06 · Alt-04, BR-1 | Buyer khác, xưởng khác hoặc Admin | Mở nhật ký của đơn | Hiển thị ERR-UC24-01 |
 | TC-24.7 | UC-24-AC-07 · BR-4 | Lô của đơn đặt riêng | Mở trang nguồn gốc công khai của lô | Không có tên Buyer, mã đơn, sản phẩm mẫu |
+| TC-24.8 | Alt-02/03 · BR-3/5 | Đơn đã hủy hoặc hoàn tất; một lô chưa có mốc | Chủ đơn mở nhật ký | Không lọc lô theo trạng thái đơn, lô rỗng hiện thông báo hướng dẫn |
+| TC-24.9 | Alt-04 · BR-1 | Artisan của xưởng nhận đơn, Artisan hoặc Buyer khác không phải người đặt, UUID không tồn tại hoặc đơn không phải CUSTOM | Gọi API nhật ký với UUID hợp lệ | Cùng 403 ERR-UC24-01, không tra lô/ảnh; UUID sai định dạng trả 422 ERR-SYS-07 |
+| TC-24.10 | Alt-05 | Đọc nhật ký lỗi rồi thành công | Chọn Thử lại | 500 ERR-UC24-02 lần đầu, giữ chi tiết đơn, tải lại được nhật ký |
+| TC-24.11 | BR-1 · UC-18 BR-13 | Artisan đặt đơn riêng tại xưởng khác | Mở mục Nhật ký sản xuất hoặc đường dẫn trực tiếp của đơn | Vai trò buyer xem được lô/mốc như Buyer thường; Artisan của xưởng nhận đơn và Artisan khác nhận 403 ERR-UC24-01 sau kiểm tra người đặt, không đọc lô/ảnh |

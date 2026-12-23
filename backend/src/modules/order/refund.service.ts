@@ -42,8 +42,9 @@ export class RefundService {
   ) {}
 
   /**
-   * Queues a refund of the order's successful online payment, or of `paymentId` when one
-   * transaction is meant (a late or second payment). Safe to call twice.
+   * Queues a refund of the order's successful online payment (full amount or deposit), or of
+   * `paymentId` when one transaction is meant (a late or second payment). A payment that already has
+   * a refund is skipped, so an order paid twice never gets the same payment back twice.
    */
   async queue(
     tx: Prisma.TransactionClient,
@@ -55,8 +56,7 @@ export class RefundService {
       where: {
         orderId,
         status: PaymentAttemptStatus.SUCCEEDED,
-        purpose: 'FULL_ORDER',
-        ...(paymentId ? { id: paymentId } : {}),
+        ...(paymentId ? { id: paymentId } : { refunds: { none: {} } }),
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -177,8 +177,8 @@ export class RefundService {
         },
       });
       await this.outbox.emit(tx, {
-        kind: 'READY_ORDER_REFUND_FAILED',
-        subjectType: 'READY_ORDER',
+        kind: `${order.kind}_ORDER_REFUND_FAILED`,
+        subjectType: `${order.kind}_ORDER`,
         subjectId: order.id,
         operationKey: `refund:${refundId}:failed`,
         actorId: null,
@@ -224,9 +224,17 @@ export class RefundService {
         },
       });
       const order = refund.payment.order;
-      // A second payment of a live order goes back, but the order itself stays paid.
+      // A second payment goes back, but the order stays paid while it is live or still holds another
+      // payment that was not refunded.
       const closed = order.state === ReadyState.CANCELLED || order.state === ReadyState.REJECTED;
-      if (closed) {
+      const held = await tx.paymentAttempt.count({
+        where: {
+          orderId: order.id,
+          status: PaymentAttemptStatus.SUCCEEDED,
+          refunds: { none: { state: RefundState.SUCCEEDED } },
+        },
+      });
+      if (closed && held === 0) {
         await tx.order.update({
           where: { id: order.id },
           data: { paymentState: PaymentState.REFUNDED },
@@ -249,8 +257,9 @@ export class RefundService {
           body: `Đã hoàn ${vnd(refund.amount)} cho đơn hàng ${order.code} về nguồn thanh toán ban đầu.`,
         },
       ];
-      // The workshop hears about it only when it was told about the order (Alt-08 step 3).
-      if (order.events.length > 0) {
+      // The workshop hears about it only when it was told about the order (Alt-08 step 3); a custom
+      // order is announced as soon as it is created (NT-UC20-02).
+      if (order.kind === 'CUSTOM' || order.events.length > 0) {
         recipients.push({
           userId: order.shop.ownerId,
           area: NotificationArea.SELLER,
@@ -260,8 +269,8 @@ export class RefundService {
         });
       }
       await this.outbox.emit(tx, {
-        kind: 'READY_ORDER_REFUNDED',
-        subjectType: 'READY_ORDER',
+        kind: `${order.kind}_ORDER_REFUNDED`,
+        subjectType: `${order.kind}_ORDER`,
         subjectId: order.id,
         operationKey: `refund:${refundId}:succeeded`,
         actorId: null,

@@ -3,8 +3,8 @@ title: "04 — Đặt hàng riêng — Kiến trúc và giao diện"
 code: SRS-04
 type: srs
 status: official
-version: 0.4.2
-date: 2026-12-17
+version: 0.4.3
+date: 2026-12-23
 ---
 
 # 04 — Đặt hàng riêng — Kiến trúc và giao diện
@@ -19,10 +19,10 @@ Các thao tác ghi trên cùng yêu cầu, kể cả tác vụ định kỳ, kh�
 
 ## Dependencies
 
-Địa chỉ sử dụng danh mục của checkout; thanh toán cọc vẫn phụ thuộc UC-33.
+Địa chỉ sử dụng danh mục của checkout; thanh toán cọc dùng dịch vụ thanh toán của nhóm 08-order.
 
 - **UC-18, UC-19, UC-21:** `SHOP_DELIVERY` dùng danh mục `GET /address-units` của checkout. Backend kiểm cặp mã, lưu tên từ danh mục và trả `422 ERR-UC18-01` nếu thông tin giao nhận thiếu hoặc sai khi gửi. `PICKUP` không cần địa chỉ giao. Danh sách, chi tiết và phản hồi thao tác của xưởng chỉ trả tên tỉnh/thành và phường/xã, trừ xưởng trúng sau khi chấp nhận. Thông báo không mang địa chỉ hay thông tin liên hệ.
-- **UC-20, UC-33:** Có thể gửi và so sánh báo giá cọc 0%, 30%, 50%. Chưa mở chấp nhận báo giá có cọc hoặc tạo lại giao dịch cọc khi chưa có xử lý `DEPOSIT` xuyên suốt xác nhận, quá hạn và hoàn cọc muộn. Yêu cầu hợp lệ cần tích hợp này tạm trả `500 ERR-SYS-04` trước khi ghi, không tạo đơn hay gọi luồng thu toàn bộ `FULL_ORDER`. Không trả `ERR-UC20-04` khi đơn chưa được tạo. Chấp nhận cọc 0% không qua cổng.
+- **UC-20, UC-33:** Sau khi ghi đơn, `CustomOrdersService` gọi `OrderPaymentService.startDeposit(orderId)` (export từ `OrderModule`) để mở giao dịch `DEPOSIT` và lấy `payUrl`. Nhóm 04 kiểm Buyer chủ đơn; nhóm 08 kiểm trạng thái, hạn cọc, xử lý webhook, tự hủy quá hạn và hoàn cọc đến muộn. Xem [Thu cọc đơn đặt riêng](../08-order/01-architecture.md#thu-cọc-đơn-đặt-riêng-uc-20-uc-33-alt-20). Chấp nhận cọc 0% không qua cổng.
 
 ## UC-18 — Tạo, lưu nháp, xóa nháp và gửi yêu cầu báo giá
 
@@ -46,9 +46,9 @@ Kiểm quyền đúng xưởng nhận. Lưu phiên bản kế tiếp, tính ti�
 
 Quyền Giám sát giao dịch chỉ cho đọc qua UC-35. Chấp nhận báo giá vẫn thuộc Buyer.
 
-`GET /rfqs/{id}` · `POST /quotes/{id}/request-update` · `POST /rfqs/{id}/accept` · `POST /custom-orders/{id}/deposit-retry`
+`GET /rfqs/{id}` · `POST /quotes/{id}/request-update` · `POST /rfqs/{id}/accept` · `POST /custom-orders/{id}/deposit-retry` · `GET /custom-orders/{id}/deposit-status`
 
-Buyer xác nhận phiên bản còn hiệu lực kèm `Idempotency-Key`. Khóa cùng RFQ với UC-23. Tạo một đơn DR ngay lúc chấp nhận, chụp yêu cầu và báo giá trên dòng đơn, đóng lựa chọn còn lại. Không trừ tồn sản phẩm mẫu. Thanh toán cọc là bước sau khi tạo đơn, theo [hợp đồng liên nhóm](../README.md#giao-diện-dùng-chung) và [giới hạn tích hợp](#dependencies).
+Buyer xác nhận phiên bản còn hiệu lực kèm `Idempotency-Key`. Khóa cùng RFQ với UC-23. Tạo một đơn DR ngay lúc chấp nhận, chụp yêu cầu và báo giá trên dòng đơn, đóng lựa chọn còn lại. Không trừ tồn sản phẩm mẫu. Thanh toán cọc là bước sau khi tạo đơn, theo [hợp đồng liên nhóm](../README.md#giao-diện-dùng-chung) và [phân công với nhóm 08](#dependencies).
 
 **Dữ liệu liên quan** `rfqs`, `invitations`, `quotes`, `orders`, `order_lines`, `payment_attempts`, `events`.
 

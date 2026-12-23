@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
+import { OrderModule } from '../order/order.module';
 import { CustomOrdersController } from './custom-orders.controller';
 import { CustomOrdersScheduler } from './custom-orders.scheduler';
 import { CustomOrdersService } from './custom-orders.service';
@@ -18,7 +19,7 @@ import { RfqService } from './rfq.service';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  imports: [AssetsModule],
+  imports: [AssetsModule, OrderModule],
   controllers: [RfqController, InvitationsController, CustomOrdersController],
   providers: [
     RfqEvents,

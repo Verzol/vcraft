@@ -5,6 +5,7 @@ import {
   canExtend,
   compareInvitations,
   dayVN,
+  depositState,
   quoteActions,
   requestHint,
   validDeadline,
@@ -83,14 +84,12 @@ test('UC-20 | only the latest price is compared and a closed RFQ deadline does n
   assert.equal(requestHint(rfq, now), 'Chờ Buyer lựa chọn');
 });
 
-test('UC-20 | closed, unsupported deposit and superseded quotes cannot be accepted', () => {
+test('UC-20 | closed and superseded quotes cannot be accepted', () => {
   for (const change of [{ status: 'CANCELLED' }, { status: 'ACCEPTED' }]) {
     assert.equal(quoteActions({ ...rfq, ...change }, offer, now).canAccept, false);
   }
   for (const change of [
     { status: 'CLOSED' },
-    { depositPercent: 30 },
-    { depositDue: 10000 },
     { status: 'EXPIRED' },
   ]) {
     assert.equal(
@@ -101,15 +100,26 @@ test('UC-20 | closed, unsupported deposit and superseded quotes cannot be accept
   assert.equal(quoteActions(rfq, { quotes: [] }, now), null);
 });
 
-test('UC-20 | home delivery can be accepted at zero deposit only', () => {
+test('UC-20 | home delivery can be accepted with or without a deposit', () => {
   const delivery = { ...rfq, deliveryMethod: 'SHOP_DELIVERY' };
   assert.equal(quoteActions(delivery, offer, now).canAccept, true);
-  for (const percent of [30, 50]) {
-    assert.equal(
-      quoteActions(delivery, { quotes: [{ ...current, depositPercent: percent }] }, now).canAccept,
-      false,
-    );
+  for (const depositPercent of [30, 50]) {
+    const quote = { ...current, depositPercent, depositDue: 15000 };
+    assert.equal(quoteActions(delivery, { quotes: [quote] }, now).canAccept, true);
   }
+});
+
+test('UC-20 Alt-06 | a deposit can be paid only while the order waits for it and is in time', () => {
+  const order = {
+    state: 'PENDING_PRODUCTION',
+    paymentState: 'UNPAID',
+    depositDue: 15000,
+    depositDueAt: new Date(now + 1000).toISOString(),
+  };
+  assert.deepEqual(depositState(order, now), { waiting: true, canPay: true });
+  assert.deepEqual(depositState(order, now + 1000), { waiting: true, canPay: false });
+  for (const change of [{ depositDue: 0 }, { paymentState: 'DEPOSIT_PAID' }, { state: 'CANCELLED' }])
+    assert.equal(depositState({ ...order, ...change }, now).waiting, false);
 });
 
 test('UC-20/21 | an expired quote can be refreshed but an existing request cannot be duplicated', () => {

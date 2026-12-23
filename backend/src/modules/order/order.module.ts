@@ -30,5 +30,7 @@ import { RefundService } from './refund.service';
     RefundService,
     OrderScheduler,
   ],
+  // UC-20 collects deposits through startDeposit.
+  exports: [OrderPaymentService],
 })
 export class OrderModule {}

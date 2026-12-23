@@ -732,6 +732,85 @@ async function seedOrders() {
   });
 }
 
+const SEED_RFQ_PREFIX = 'YC-2025-01';
+
+/** Quotes that need a deposit, ready for buyer@vcraft.vn to accept (UC-20, UC-33 Alt-20). */
+const DEPOSIT_RFQS = [
+  { code: 'YC-2025-0101', name: 'Giỏ mây quai tre, cao 30 cm', qty: 20, price: 85000, percent: 30 },
+  {
+    code: 'YC-2025-0102',
+    name: 'Đèn mây thả trần, rộng 50 cm',
+    qty: 4,
+    price: 450000,
+    percent: 50,
+  },
+];
+
+/** Removes the sample requests with the orders made from them, then creates them again from now. */
+async function seedDepositQuotes() {
+  const shop = await prisma.shop.findUnique({
+    where: { slug: 'xuong-may-tre-dan-phu-vinh-gia-truyen' },
+    select: { id: true, ownerId: true },
+  });
+  if (!shop) return;
+  const buyer = await prisma.account.findUniqueOrThrow({ where: { email: 'buyer@vcraft.vn' } });
+  const now = Date.now();
+  await prisma.$transaction(async (tx) => {
+    const made = { rfq: { code: { startsWith: SEED_RFQ_PREFIX } } };
+    await tx.lot.deleteMany({ where: { order: made } });
+    await tx.refund.deleteMany({ where: { payment: { order: made } } });
+    await tx.order.deleteMany({ where: made });
+    await tx.rfq.deleteMany({ where: made.rfq });
+    for (const seed of DEPOSIT_RFQS) {
+      const sentAt = new Date(now - 24 * HOUR);
+      await tx.rfq.create({
+        data: {
+          code: seed.code,
+          buyerId: buyer.id,
+          source: 'DIRECT_SHOP',
+          targetShopId: shop.id,
+          specifications: seed.name,
+          quantity: seed.qty,
+          unit: 'chiếc',
+          deliveryMethod: 'PICKUP',
+          status: 'RECEIVING_QUOTES',
+          firstSentAt: sentAt,
+          createdAt: sentAt,
+          deadline: new Date(now + 7 * 24 * HOUR),
+          events: {
+            create: [
+              { actorId: buyer.id, action: 'SENT', toState: 'SENT', occurredAt: sentAt },
+              {
+                actorId: shop.ownerId,
+                action: 'FIRST_QUOTE',
+                fromState: 'SENT',
+                toState: 'RECEIVING_QUOTES',
+                occurredAt: new Date(sentAt.getTime() + HOUR),
+              },
+            ],
+          },
+          invitations: {
+            create: {
+              shopId: shop.id,
+              status: 'QUOTED',
+              quotes: {
+                create: {
+                  unitPrice: BigInt(seed.price),
+                  leadTime: 14,
+                  depositPercent: seed.percent,
+                  depositDeadlineDays: 3,
+                  validUntil: new Date(now + 10 * 24 * HOUR),
+                  createdAt: new Date(sentAt.getTime() + HOUR),
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+  });
+}
+
 /** A certificate-like PNG drawn from SVG, so the seed needs no binary files. */
 function certificateImage(title: string, color: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
@@ -896,6 +975,7 @@ async function main() {
     );
   }
   await seedOrders();
+  await seedDepositQuotes();
   await seedModeration(superAdmin.id);
 
   console.log(`Development seed completed. All demo accounts use the password ${DEV_PASSWORD}.`);

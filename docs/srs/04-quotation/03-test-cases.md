@@ -11,7 +11,7 @@ date: 2026-12-17
 
 [BRD 0.3.1](../../brd/04-quotation/usecase.md) · [ERD](../../design/erd.md) · [Phụ thuộc liên nhóm](../README.md) · [Kiến trúc và giao diện](01-architecture.md) · [Đặc tả chức năng](02-feature-description.md)
 
-Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc [API](../../design/api.md#25-nhóm-04-quotation-uc-18--uc-24) tương ứng. Nghiệm thu địa chỉ bằng luồng Giao tận nơi, cọc 0%. Các ca thanh toán cọc 30/50% chờ [hợp đồng DEPOSIT/UC-33](01-architecture.md#dependencies).
+Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện hoặc [API](../../design/api.md#25-nhóm-04-quotation-uc-18--uc-24) tương ứng. Nghiệm thu địa chỉ bằng luồng Giao tận nơi, cọc 0%. Các ca thanh toán cọc 30/50% chạy với `PAYMENT_DRIVER=mock` và [yêu cầu mẫu](../../setup.md#seed-deposit-quotes-uc-20-uc-33).
 
 ## UC-18 — Tạo, lưu nháp, xóa nháp và gửi yêu cầu báo giá
 

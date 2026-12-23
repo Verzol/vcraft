@@ -412,7 +412,7 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 
 #### DTO (UC-18 → UC-23)
 
-Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND. Xem [Dependencies](../srs/04-quotation/01-architecture.md#dependencies) cho giới hạn thanh toán cọc.
+Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18--uc-24) không tạo cột mới. Giá trị tiền trả về là số nguyên VND.
 
 | JSON | Kiểu | Nguồn và phạm vi |
 |---|---|---|
@@ -478,7 +478,7 @@ Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18
 - **`payment_attempts`**: `id (PK)`, `order_id (FK)`, `provider (VARCHAR 20: ZALOPAY|VNPAY)`, `reference (VARCHAR 100 UNIQUE)`, `purpose (PaymentPurpose)`, `amount (BIGINT > 0)`, `status (PaymentAttemptStatus)`, `expires_at (TIMESTAMPTZ?)`, `created_at (TIMESTAMPTZ)`.
 - **`refunds`**: `id (PK)`, `payment_id (FK → payment_attempts)`, `reason (VARCHAR 50: SHOP_REJECTED|CONFIRM_EXPIRED|LATE_PAYMENT|BUYER_CANCELLED|SHOP_CANCELLED)`, `idempotency_key (VARCHAR 120 UNIQUE, dạng payment_id:reason)`, `amount (BIGINT > 0)`, `provider_ref (VARCHAR 100?, mã hoàn tiền tại cổng từ lần gửi đầu, dùng để tra trước khi gửi lại)`, `state (RefundState: PENDING|SUCCEEDED|FAILED)`, `retry_count (SMALLINT DEFAULT 0, max 5)`, `next_retry_at (TIMESTAMPTZ?)`, `last_error (VARCHAR 500?)`, `created_at`, `updated_at`.
 - **`cancel_requests`**: `id (PK)`, `order_id (FK)`, `requester_id (FK → accounts)`, `reason (VARCHAR 500, 10–500 ký tự)`, `state (CancelRequestState)`, `deposit_handling (DepositHandling?)`, `decision_reason (VARCHAR 500?, 10–500 ký tự khi từ chối)`, `resolved_by (FK → accounts?)`, `created_at`, `resolved_at (TIMESTAMPTZ?)`. Partial `UNIQUE(order_id) WHERE state = 'PENDING_SHOP'`.
-- **`order_events`**: `id (PK)`, `order_id (FK)`, `actor_id (FK → accounts?, NULL nếu hệ thống)`, `action (VARCHAR 50: CREATED, PAID, PAYMENT_EXPIRED, CONFIRM, REJECT, START_DELIVERY, MARK_DELIVERED, CONFIRM_RECEIVED, CONFIRM_EXPIRED, AUTO_COMPLETED, BUYER_CANCEL, SHOP_CANCEL, DAMAGED, LATE_PAYMENT, REFUNDED, REFUND_FAILED; đơn DR dùng CREATED, AUTO_COMPLETED, BALANCE_COLLECTED và tên trạng thái mới)`, `from_state (VARCHAR 30?)`, `to_state (VARCHAR 30)`, `reason (VARCHAR 500?)`, `occurred_at (TIMESTAMPTZ)`.
+- **`order_events`**: `id (PK)`, `order_id (FK)`, `actor_id (FK → accounts?, NULL nếu hệ thống)`, `action (VARCHAR 50: CREATED, PAID, PAYMENT_EXPIRED, CONFIRM, REJECT, START_DELIVERY, MARK_DELIVERED, CONFIRM_RECEIVED, CONFIRM_EXPIRED, AUTO_COMPLETED, BUYER_CANCEL, SHOP_CANCEL, DAMAGED, LATE_PAYMENT, REFUNDED, REFUND_FAILED; đơn DR dùng CREATED, DEPOSIT_PAID, DEPOSIT_EXPIRED, LATE_PAYMENT, REFUNDED, REFUND_FAILED, AUTO_COMPLETED, BALANCE_COLLECTED và tên trạng thái mới)`, `from_state (VARCHAR 30?)`, `to_state (VARCHAR 30)`, `reason (VARCHAR 500?)`, `occurred_at (TIMESTAMPTZ)`.
 
 ---
 

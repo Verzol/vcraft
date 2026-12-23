@@ -3,7 +3,7 @@ title: "08 — Mua hàng có sẵn — Kiến trúc và giao diện"
 code: SRS-08
 type: srs
 status: official
-version: 0.4.2
+version: 0.4.3
 date: 2026-11-18
 ---
 
@@ -40,10 +40,20 @@ Tra cứu toàn sàn thuộc UC-35. Admin không được chuyển trạng thái
 | Quyền | Đơn chỉ trả cho Buyer chủ đơn hoặc xưởng của đơn; người khác nhận `ERR-UC32-05` (BR-10). Buyer chỉ dùng `CONFIRM_RECEIVED`, xưởng dùng các thao tác còn lại (BR-2) |
 | Chuyển trạng thái | Một bảng thao tác theo trạng thái (BR-1, BR-5) dùng chung cho nút trên màn hình (`allowedActions`) và kiểm tra ở backend. Khóa dòng đơn (`SELECT … FOR UPDATE`) rồi mới đọc trạng thái, nên hai thao tác cùng lúc không chồng nhau (Alt-07) |
 | Từ chối, tự hủy | Cùng transaction: đổi trạng thái, hoàn số lượng (`order_lines.restocked_qty`), tạo dòng `refunds` nếu đơn đã thanh toán online, ghi `order_events`, phát thông báo qua outbox |
-| Hoàn tiền | `RefundService` (UC-33 Alt-08, Alt-10): job `order.send-refunds` mỗi phút gọi cổng với `idempotency_key` = `payment_id:reason`. Hoàn tiền đã gửi trước đó (có `provider_ref`) được tra bằng `queryRefund` trước, chỉ gửi lại khi cổng báo thất bại. Lỗi tạm thời thử lại sau 1p → 5p → 15p → 1h → 6h; hết lượt hoặc lỗi vĩnh viễn (`permanent`) thì `FAILED`. Cổng báo đang xử lý (`PENDING`) thì không tính là thất bại: hết lượt vẫn tra lại mỗi 6h. Gọi `/refund` bị timeout thì giữ `m_refund_id` làm `provider_ref` để lần sau tra trước. Khi `FAILED` ghi `order_events` `REFUND_FAILED` và gửi NT-UC33-11. Chỉ khi cổng xác nhận mới chuyển `payment_state = REFUNDED` |
+| Hoàn tiền | `RefundService` (UC-33 Alt-08, Alt-10): job `order.send-refunds` mỗi phút gọi cổng với `idempotency_key` = `payment_id:reason`. Hoàn tiền đã gửi trước đó (có `provider_ref`) được tra bằng `queryRefund` trước, chỉ gửi lại khi cổng báo thất bại. Lỗi tạm thời thử lại sau 1p → 5p → 15p → 1h → 6h; hết lượt hoặc lỗi vĩnh viễn (`permanent`) thì `FAILED`. Cổng báo đang xử lý (`PENDING`) thì không tính là thất bại: hết lượt vẫn tra lại mỗi 6h. Gọi `/refund` bị timeout thì giữ `m_refund_id` làm `provider_ref` để lần sau tra trước. Khi `FAILED` ghi `order_events` `REFUND_FAILED` và gửi NT-UC33-11. Chỉ khi cổng xác nhận, đơn đã đóng và không còn giao dịch thành công nào chưa hoàn mới chuyển `payment_state = REFUNDED`. Giao dịch đã có lệnh hoàn không được chọn lại |
 | Job | `order.expire-unconfirmed` (15 phút): Chờ xác nhận quá `confirm_due_at` thì hủy (Alt-03). `order.auto-complete` (02:00): Đã giao quá 7 ngày thì Hoàn tất (Alt-04). Mỗi job kiểm tra lại trạng thái và hạn trên dòng đơn trước khi đổi |
 
 **Dữ liệu liên quan** `orders`, `order_lines`, `order_events`, `payment_attempts`, `events`.
+
+## Thu cọc đơn đặt riêng (UC-20, UC-33 Alt-20)
+
+| Phần | Cách làm |
+|---|---|
+| Mở giao dịch | `OrderPaymentService.startDeposit(orderId)`: tra giao dịch cũ với cổng trước, rồi tạo `payment_attempts` `DEPOSIT` với `amount = deposit_due`, `expires_at = deposit_due_at`. Trả `null` khi cọc đã được thanh toán. Đơn không còn Chờ sản xuất và Chưa thanh toán, hoặc quá hạn: `ERR-UC20-07` |
+| Mã giao dịch | `yyMMdd` + chữ số của mã đơn + số lần. Đơn DR thêm số `9` trước mã đơn, vì `MH-2026-0001` và `DR-2026-0001` có cùng chữ số |
+| Nhận kết quả | Chung webhook và `apply`, rẽ nhánh theo `purpose`. Cọc thành công: đơn giữ Chờ sản xuất, `payment_state = DEPOSIT_PAID`, ghi `order_events` `DEPOSIT_PAID`, gửi NT-UC20-05. Kết quả trùng chỉ áp dụng một lần; sai số tiền thì bỏ qua |
+| Quá hạn | Job `order.expire-deposits` (mỗi phút): tra cổng trước, còn chưa thanh toán và quá `deposit_due_at` thì hủy đơn, ghi `DEPOSIT_EXPIRED`, gửi NT-UC33-10 cho hai bên. Không cộng tồn kho |
+| Cọc đến muộn | Đơn vẫn Đã hủy, `payment_state = DEPOSIT_PAID` cho đến khi hoàn xong, hoàn đúng giao dịch đó với lý do `LATE_PAYMENT` |
 
 ## UC-33 — Hủy đơn hàng (đơn mua và đơn đặt riêng)
 
@@ -55,7 +65,7 @@ Phân nhánh theo loại đơn, bên yêu cầu, trạng thái và cọc đã th
 
 | Phần | Cách làm |
 |---|---|
-| Phạm vi | Đơn mua hàng (Main Flow, Alt-01, Alt-02, Alt-08 đến Alt-10, Alt-13 đến Alt-19) trong `OrderCancelService`. Đơn đặt riêng (Alt-03 đến Alt-07, Alt-11, Alt-12, Alt-20) và `cancel-requests` làm cùng UC-20..22 |
+| Phạm vi | Đơn mua hàng (Main Flow, Alt-01, Alt-02, Alt-08 đến Alt-10, Alt-13 đến Alt-19) trong `OrderCancelService`. Đơn đặt riêng (Alt-03 đến Alt-07, Alt-11, Alt-12) và `cancel-requests` chưa làm. Alt-20 xem [Thu cọc đơn đặt riêng](#thu-cọc-đơn-đặt-riêng-uc-20-uc-33-alt-20) |
 | Quyền | `canCancel(order, role)` dùng chung cho nút "Hủy đơn" và backend (BR-1). Người ngoài đơn và Admin nhận `ERR-UC33-05` dạng 404 như UC-32, để không lộ đơn có tồn tại |
 | Khóa | Khóa dòng đơn (`SELECT … FOR UPDATE`), kiểm tra `fromState` (`ERR-UC33-02`) rồi trạng thái (`ERR-UC33-01`), nên hủy và xác nhận cùng lúc chỉ một thao tác thắng (BR-12) |
 | Hoàn số lượng | Buyer hủy trả đủ (`restockOrder`). Xưởng hủy chỉ cộng `restockQty` từng dòng vào `products.available_qty`, `order_lines.restocked_qty` giữ số đã trả; phần hư hỏng ghi một dòng `order_events` `DAMAGED` (ví dụ "Giỏ mây đan hoa cúc: 1") |

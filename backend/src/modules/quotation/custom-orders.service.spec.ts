@@ -1,6 +1,8 @@
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
+import { BusinessException } from '../../common/exceptions/business.exception';
+import { OrderPaymentService } from '../order/order-payment.service';
 import { CustomOrdersService } from './custom-orders.service';
 
 const buyer = { id: 'buyer', accountType: 'BUYER', shopId: null } as AuthenticatedUser;
@@ -44,6 +46,7 @@ function setup() {
     unitPrice: 85000n,
     shippingFee: 0n,
     depositPercent: 0,
+    depositDeadlineDays: null as number | null,
     validUntil: new Date(Date.now() + day),
     leadTime: 5,
     createdAt: new Date(),
@@ -101,15 +104,20 @@ function setup() {
     $transaction: jest.fn((work) => (typeof work === 'function' ? work(tx) : Promise.all(work))),
   };
   const outbox = { emit: jest.fn() };
+  const payments = {
+    startDeposit: jest.fn().mockResolvedValue('http://pay'),
+    refresh: jest.fn(),
+  };
   const service = new CustomOrdersService(
     db as unknown as PrismaService,
     outbox as unknown as OutboxService,
+    payments as unknown as OrderPaymentService,
   );
   const accept = () => {
     tx.order.findFirst.mockResolvedValueOnce(null);
     return service.accept(buyer, rfq.id, input, key);
   };
-  return { service, tx, order, quote, rfq, outbox, accept };
+  return { service, tx, order, quote, rfq, outbox, payments, accept };
 }
 
 describe('UC-20 acceptance', () => {
@@ -225,23 +233,43 @@ describe('UC-20 acceptance', () => {
     expect(tx.order.create).not.toHaveBeenCalled();
   });
 
-  it.each([30, 50])(
-    'fails closed for a %i%% deposit without closing the RFQ or initiating a full payment',
-    async (percent) => {
-      const { quote, accept, tx, outbox } = setup();
-      quote.depositPercent = percent;
-      await expect(accept()).rejects.toEqual(error('ERR-SYS-04'));
-      for (const write of [
-        tx.rfq.update,
-        tx.quote.update,
-        tx.quote.updateMany,
-        tx.order.create,
-        tx.paymentAttempt.create,
-        outbox.emit,
-      ])
-        expect(write).not.toHaveBeenCalled();
+  it.each([
+    [30, 12750000n, 5],
+    [50, 21250000n, 1],
+  ])(
+    'creates the order with a %i%% deposit, freezes its deadline and opens the gateway after commit',
+    async (percent, depositDue, days) => {
+      const { quote, order, accept, tx, outbox, payments } = setup();
+      Object.assign(quote, { depositPercent: percent, depositDeadlineDays: days });
+      tx.order.create.mockImplementation(({ data }) =>
+        Promise.resolve(Object.assign(order, { ...data, id: 'order' })),
+      );
+      await expect(accept()).resolves.toMatchObject({
+        depositDue: Number(depositDue),
+        payUrl: 'http://pay',
+        paymentError: null,
+      });
+      const data = tx.order.create.mock.calls[0][0].data;
+      expect(data).toMatchObject({ depositDue, paymentState: 'UNPAID' });
+      expect(data.depositDueAt.getTime()).toBe(data.createdAt.getTime() + days * day);
+      expect(payments.startDeposit).toHaveBeenCalledWith('order');
+      // The winner hears at once, with the amount, before the deposit is paid (step 7).
+      expect(JSON.stringify(outbox.emit.mock.calls[0][1].recipients)).toContain(
+        `${Number(depositDue).toLocaleString('vi-VN')} đồng (Chưa thanh toán)`,
+      );
     },
   );
+
+  it('ERR-UC20-04: a gateway failure keeps the accepted order and reports the payment error', async () => {
+    const { order, service, payments } = setup();
+    Object.assign(order, { depositDue: 12750000n, depositDueAt: new Date(Date.now() + day) });
+    payments.startDeposit.mockRejectedValue(new BusinessException('ERR-UC20-04', 'Lỗi', 502));
+    await expect(service.accept(buyer, 'rfq', input, key)).resolves.toMatchObject({
+      orderId: 'order',
+      payUrl: null,
+      paymentError: { code: 'ERR-UC20-04' },
+    });
+  });
 
   it('refuses to reuse a checkout key from a READY order or return its id', async () => {
     const { service, order, tx } = setup();
@@ -296,20 +324,35 @@ describe('UC-20 acceptance', () => {
     expect(tx.rfq.update).not.toHaveBeenCalled();
   });
 
-  it('does not send a positive deposit through the full-order gateway on retry', async () => {
-    const { service, tx, order } = setup();
-    Object.assign(order, { depositDue: 12750000n, depositDueAt: new Date(Date.now() + day) });
-    await expect(service.retryDeposit(buyer, 'order')).rejects.toEqual(error('ERR-SYS-04'));
-    Object.assign(order, { depositDueAt: new Date(Date.now() - 1) });
-    await expect(service.retryDeposit(buyer, 'order')).rejects.toEqual(error('ERR-UC20-07'));
-    expect(tx.paymentAttempt.create).not.toHaveBeenCalled();
-    expect(tx.order.update).not.toHaveBeenCalled();
+  it('pays the deposit again only for the buyer who owns the order', async () => {
+    const { service, tx, payments } = setup();
+    await expect(service.retryDeposit(buyer, 'order')).resolves.toEqual({ payUrl: 'http://pay' });
+    expect(tx.order.findFirst.mock.calls[0][0].where).toEqual({
+      id: 'order',
+      buyerId: buyer.id,
+      kind: 'CUSTOM',
+    });
+    payments.startDeposit.mockClear();
+    tx.order.findFirst.mockResolvedValue(null);
+    await expect(service.retryDeposit(buyer, 'order')).rejects.toEqual(error('ERR-UC20-05'));
+    await expect(service.retryDeposit(admin, 'order')).rejects.toEqual(error('ERR-UC20-05'));
+    expect(payments.startDeposit).not.toHaveBeenCalled();
   });
 
-  it('never offers a deposit retry on a zero-deposit order', async () => {
-    const { service, tx } = setup();
-    await expect(service.retryDeposit(buyer, 'order')).rejects.toEqual(error('ERR-UC20-07'));
-    expect(tx.paymentAttempt.create).not.toHaveBeenCalled();
+  it('asks the gateway for the result only for the owner, then returns the order', async () => {
+    const { service, tx, payments } = setup();
+    await expect(service.depositStatus(buyer, 'order')).resolves.toMatchObject({ id: 'order' });
+    expect(payments.refresh).toHaveBeenCalledWith('order');
+    payments.refresh.mockClear();
+    tx.order.findFirst.mockResolvedValue(null);
+    await expect(service.depositStatus(buyer, 'order')).rejects.toEqual(error('ERR-UC21-01'));
+    expect(payments.refresh).not.toHaveBeenCalled();
+  });
+
+  it('never opens the gateway for a zero-deposit order', async () => {
+    const { accept, payments } = setup();
+    await accept();
+    expect(payments.startDeposit).not.toHaveBeenCalled();
   });
 });
 

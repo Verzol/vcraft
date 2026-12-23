@@ -14,7 +14,7 @@ import { formatVnd } from '@/lib/catalog-data';
 import { DELIVERY_LABEL, PAYMENT_STATE_LABEL } from '@/lib/checkout';
 import { formatDate } from '@/lib/orders';
 import { isRfqId } from '@/lib/rfq-links';
-import { labels, type BuyerOrderDetail } from './buyer-model';
+import { depositState, labels, type BuyerOrderDetail } from './buyer-model';
 import { OrderJournal, JournalDenied } from './order-journal';
 import {
   AccessError,
@@ -31,27 +31,33 @@ import {
   RequestInfo,
   useBuyerAction,
   useBuyerData,
+  useClock,
 } from './buyer-ui';
 
 interface DetailProps {
   id: string;
   journalOpen: boolean;
+  /** Back from the gateway: the result is asked from it, not only read from our side. */
+  depositReturn: boolean;
 }
 
-export function CustomOrderDetail({ id, journalOpen }: DetailProps) {
+export function CustomOrderDetail(props: DetailProps) {
+  const { id, journalOpen } = props;
   const { user } = useAuth();
   if (journalOpen && user && isAdmin(user)) return <JournalDenied />;
-  return (
-    <BuyerArea>
-      {isRfqId(id) ? <OrderPage id={id} journalOpen={journalOpen} /> : <AccessError />}
-    </BuyerArea>
-  );
+  return <BuyerArea>{isRfqId(id) ? <OrderPage {...props} /> : <AccessError />}</BuyerArea>;
 }
 
-function OrderPage({ id, journalOpen }: DetailProps) {
+function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
   const path = '/custom-orders/' + id;
   const { toast } = useToastStack();
-  const { data: order, error, reload, loading } = useBuyerData<BuyerOrderDetail>(path);
+  const {
+    data: order,
+    error,
+    reload,
+    loading,
+  } = useBuyerData<BuyerOrderDetail>(depositReturn ? path + '/deposit-status' : path);
+  const now = useClock();
   const { busy, denied, run } = useBuyerAction(reload);
   const [confirm, setConfirm] = useState(false);
   if (journalOpen && (error?.status === 403 || error?.status === 404 || order?.role === 'seller')) {
@@ -59,6 +65,17 @@ function OrderPage({ id, journalOpen }: DetailProps) {
   }
   if (denied || (order && order.role !== 'buyer')) return <AccessError />;
   if (!order) return <LoadState error={error} reload={reload} />;
+  const deposit = depositState(order, now);
+  const payDeposit = () =>
+    run(async () => {
+      const { payUrl } = await apiFetch<{ payUrl: string | null }>(path + '/deposit-retry', {
+        method: 'POST',
+        body: {},
+      });
+      if (payUrl) return window.location.assign(payUrl);
+      toast({ type: 'success', title: 'Tiền cọc đã được thanh toán' });
+      reload();
+    });
   const complete = () =>
     run(async () => {
       try {
@@ -102,6 +119,35 @@ function OrderPage({ id, journalOpen }: DetailProps) {
         <Alert title="Xưởng đã giao hàng">
           Đơn tự hoàn tất sau 7 ngày kể từ khi xưởng xác nhận đã giao. Xác nhận nhận hàng không thay
           đổi trạng thái thanh toán.
+        </Alert>
+      )}
+      {deposit.waiting && order.depositDueAt && (
+        <Alert
+          tone="warning"
+          title={
+            depositReturn && deposit.canPay
+              ? 'Chưa thanh toán được tiền cọc. Đơn đã được tạo, bạn có thể thanh toán lại.'
+              : deposit.canPay
+                ? `Đơn đang chờ bạn đặt cọc ${formatVnd(order.depositDue)}`
+                : 'Đã quá hạn đặt cọc, đơn sẽ tự hủy'
+          }
+        >
+          {deposit.canPay && (
+            <>
+              <span className="block">
+                Đặt cọc {formatVnd(order.depositDue)} trước {formatDate(order.depositDueAt)}. Quá
+                hạn đơn sẽ tự hủy. Xưởng chỉ bắt đầu sản xuất sau khi bạn đặt cọc.
+              </span>
+              <Button className="mt-3" size="sm" loading={busy} onClick={payDeposit}>
+                {depositReturn ? 'Thanh toán lại' : 'Thanh toán tiền cọc'}
+              </Button>
+            </>
+          )}
+        </Alert>
+      )}
+      {depositReturn && order.paymentState === 'DEPOSIT_PAID' && (
+        <Alert tone="success" title={`Đã nhận tiền cọc ${formatVnd(order.depositDue)}`}>
+          Xưởng đã được báo và có thể bắt đầu sản xuất.
         </Alert>
       )}
       <nav aria-label="Mục chi tiết đơn" className="flex flex-wrap gap-x-5 gap-y-1">

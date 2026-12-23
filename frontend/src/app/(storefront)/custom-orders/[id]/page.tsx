@@ -8,8 +8,15 @@ export default async function Page({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string | string[] }>;
+  searchParams: Promise<{ tab?: string | string[]; deposit?: string | string[] }>;
 }) {
-  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
-  return <CustomOrderDetail key={id} id={id} journalOpen={tab === 'journal'} />;
+  const [{ id }, { tab, deposit }] = await Promise.all([params, searchParams]);
+  return (
+    <CustomOrderDetail
+      key={id}
+      id={id}
+      journalOpen={tab === 'journal'}
+      depositReturn={deposit !== undefined}
+    />
+  );
 }

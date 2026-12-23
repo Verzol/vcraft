@@ -224,9 +224,14 @@ export function updateOpen(invitation: Invitation, now: Date) {
   );
 }
 
+/** BR-4: the deposit in whole VND, half a VND rounded up. */
+export function depositOf(amount: bigint, percent: number) {
+  return (amount * BigInt(percent) + 50n) / 100n;
+}
+
 export function quoteView(quote: Quote, quantity: number) {
   const amount = quote.unitPrice * BigInt(quantity) + quote.shippingFee;
-  const depositDue = (amount * BigInt(quote.depositPercent) + 50n) / 100n;
+  const depositDue = depositOf(amount, quote.depositPercent);
   return {
     id: quote.id,
     revision: quote.revision,

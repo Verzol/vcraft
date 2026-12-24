@@ -16,6 +16,11 @@ import {
   CustomOrdersQuery,
   CustomOrderTransitionDto,
 } from './dto/custom-orders.dto';
+import {
+  closeCancelRequests,
+  customCancelSelect,
+  customCancelView,
+} from '../order/order-cancel-rules';
 import { OrderPaymentService } from '../order/order-payment.service';
 import { savedDelivery } from './rfq-address';
 import { fail } from './rfq-errors';
@@ -388,6 +393,7 @@ export class CustomOrdersService {
               shippingNote: true,
               deliveredAt: true,
               balanceCollectedAt: true,
+              ...customCancelSelect,
               events: {
                 orderBy: [{ occurredAt: 'asc' }, { id: 'asc' }],
                 select: {
@@ -396,6 +402,7 @@ export class CustomOrdersService {
                   action: true,
                   fromState: true,
                   toState: true,
+                  reason: true,
                   occurredAt: true,
                 },
               },
@@ -406,9 +413,11 @@ export class CustomOrdersService {
       .catch(() => fail('21-02'));
     if (!order) fail('21-01');
     const snapshot = jsonObject(order.lines[0]?.productSnapshot);
+    const role = order.buyerId === user.id ? 'buyer' : 'seller';
     return {
       ...item(order),
-      role: order.buyerId === user.id ? 'buyer' : 'seller',
+      ...customCancelView(order, role),
+      role,
       recipientSnapshot: order.recipientSnapshot,
       deliverySnapshot: order.deliverySnapshot,
       shippingNote: order.shippingNote,
@@ -511,6 +520,8 @@ export class CustomOrdersService {
         ...(dto.balanceCollected ? { balanceCollectedAt: now, paymentState: 'PAID' } : {}),
       },
     });
+    // UC-33 Alt-12: nothing is left to decide once the goods are on their way.
+    if (toState === 'SHIPPING' || toState === 'DELIVERED') await closeCancelRequests(tx, orderId);
     await tx.orderEvent.create({
       data: { orderId, actorId, action, fromState, toState, occurredAt: now },
     });

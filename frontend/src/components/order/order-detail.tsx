@@ -442,7 +442,6 @@ export function OrderDetail({ id, role }: { id: string; role: OrderRole }) {
               {role === 'buyer' && ended && <Rebuy order={order} />}
               <OrderCancelSlot
                 orderId={order.id}
-                kind="READY"
                 viewer={role === 'seller' ? 'SELLER' : 'BUYER'}
                 order={order}
                 disabled={busy}

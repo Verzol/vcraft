@@ -1,4 +1,5 @@
 import type { RfqDeliveryInput } from '@/lib/rfq-draft';
+import type { CustomCancelView } from '@/lib/orders';
 
 export interface DeliveryRecipient extends RfqDeliveryInput {
   fullName: string;
@@ -35,6 +36,7 @@ export interface BuyerEvent {
   action: string;
   fromState: string | null;
   toState: string;
+  reason?: string | null;
   occurredAt: string;
 }
 
@@ -119,7 +121,7 @@ export interface BuyerOrder {
   unit?: string;
 }
 
-export interface BuyerOrderDetail extends BuyerOrder {
+export interface BuyerOrderDetail extends BuyerOrder, CustomCancelView {
   recipientSnapshot?: Partial<DeliveryRecipient> | null;
   role: 'buyer' | 'seller';
   shippingNote: string | null;

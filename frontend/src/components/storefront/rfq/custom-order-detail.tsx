@@ -2,11 +2,16 @@
 
 import { ArrowLeft, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
 import { Button } from '@/components/arc/button/button';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
+import {
+  CustomOrderCancelButton,
+  CustomOrderCancelNotice,
+} from '@/components/order/custom-order-cancel';
 import { useAuth } from '@/components/providers/auth-provider';
 import { apiFetch } from '@/lib/api-client';
 import { isAdmin } from '@/lib/auth-redirect';
@@ -50,6 +55,7 @@ export function CustomOrderDetail(props: DetailProps) {
 
 function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
   const path = '/custom-orders/' + id;
+  const router = useRouter();
   const { toast } = useToastStack();
   const {
     data: order,
@@ -75,6 +81,15 @@ function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
       if (payUrl) return window.location.assign(payUrl);
       toast({ type: 'success', title: 'Tiền cọc đã được thanh toán' });
       reload();
+    });
+  // UC-18 Alt-15: a cancelled order is started again from its request.
+  const clone = (rfqId: string) =>
+    run(async () => {
+      const { id: next } = await apiFetch<{ id: string }>(`/rfqs/${rfqId}/clone`, {
+        method: 'POST',
+        body: {},
+      });
+      router.push('/rfqs/' + next);
     });
   const complete = () =>
     run(async () => {
@@ -104,7 +119,15 @@ function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <h1 className="font-display text-3xl font-bold tracking-tight">{order.code}</h1>
-            <Badge tone={order.state === 'COMPLETED' ? 'success' : 'info'}>
+            <Badge
+              tone={
+                order.state === 'COMPLETED'
+                  ? 'success'
+                  : order.state === 'CANCELLED'
+                    ? 'danger'
+                    : 'info'
+              }
+            >
               {labels[order.state]}
             </Badge>
           </div>
@@ -114,7 +137,28 @@ function OrderPage({ id, journalOpen, depositReturn }: DetailProps) {
             Xác nhận đã nhận
           </Button>
         )}
+        <CustomOrderCancelButton
+          order={order}
+          role="buyer"
+          reload={reload}
+          disabled={busy || loading}
+        />
+        {order.state === 'CANCELLED' && order.rfq?.id && (
+          <Button
+            variant="secondary"
+            disabled={busy || loading}
+            onClick={() => order.rfq && void clone(order.rfq.id)}
+          >
+            Tạo yêu cầu mới từ yêu cầu cũ
+          </Button>
+        )}
       </header>
+      <CustomOrderCancelNotice
+        order={order}
+        role="buyer"
+        reload={reload}
+        disabled={busy || loading}
+      />
       {order.state === 'DELIVERED' && (
         <Alert title="Xưởng đã giao hàng">
           Đơn tự hoàn tất sau 7 ngày kể từ khi xưởng xác nhận đã giao. Xác nhận nhận hàng không thay

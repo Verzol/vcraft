@@ -11,7 +11,11 @@ import {
   MaxLength,
   ValidateNested,
 } from 'class-validator';
+import { DepositHandling } from '@prisma/client';
 import { READY_STATES } from '../order-view';
+
+/** States a cancel dialog may have been opened on, for ready and custom orders. */
+const CANCEL_FROM_STATES = [...READY_STATES, 'PENDING_PRODUCTION', 'IN_PRODUCTION'];
 
 export const ORDER_ACTIONS = [
   'CONFIRM',
@@ -87,16 +91,16 @@ export class CancelLineDto {
 }
 
 /**
- * `POST /orders/{id}/cancel` (UC-33 Main Flow, Alt-01, Alt-02). Reason and quantities are checked in
+ * `POST /orders/{id}/cancel` (UC-33 Main Flow, Alt-01 to Alt-03, Alt-07). Reason and quantities are checked in
  * the service so they return ERR-UC33-03 and ERR-UC33-07 instead of the generic validation error.
  */
 export class CancelOrderDto {
   @ApiPropertyOptional({
-    enum: READY_STATES,
+    enum: CANCEL_FROM_STATES,
     description: 'Trạng thái người dùng đang thấy; khác trạng thái hiện tại thì trả ERR-UC33-02',
   })
   @IsOptional()
-  @IsIn(READY_STATES)
+  @IsIn(CANCEL_FROM_STATES)
   fromState?: string;
 
   @ApiPropertyOptional({
@@ -116,4 +120,31 @@ export class CancelOrderDto {
   @ValidateNested({ each: true })
   @Type(() => CancelLineDto)
   lines?: CancelLineDto[];
+}
+
+/** `POST /orders/{id}/cancel-requests` (UC-33 Alt-04); the reason is checked in the service. */
+export class CancelRequestDto {
+  @ApiProperty({ description: 'Lý do muốn hủy, 10–500 ký tự' })
+  @Allow()
+  reason!: unknown;
+}
+
+/** `POST /orders/{id}/cancel-requests/{reqId}/resolve` (UC-33 Alt-05, Alt-06). */
+export class ResolveCancelRequestDto {
+  @ApiProperty({ enum: ['APPROVE', 'REJECT'] })
+  @IsIn(['APPROVE', 'REJECT'])
+  decision!: 'APPROVE' | 'REJECT';
+
+  @ApiPropertyOptional({
+    enum: DepositHandling,
+    description: 'Khi đồng ý hủy đơn đã đặt cọc; mặc định KEEP (giữ cọc)',
+  })
+  @IsOptional()
+  @IsIn(Object.values(DepositHandling))
+  depositHandling?: DepositHandling;
+
+  @ApiPropertyOptional({ description: 'Lý do từ chối, 10–500 ký tự (REJECT)' })
+  @IsOptional()
+  @Allow()
+  reason?: unknown;
 }

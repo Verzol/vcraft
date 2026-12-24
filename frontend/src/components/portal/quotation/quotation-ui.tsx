@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/arc/empty-state/empty-state';
 import { Timeline } from '@/components/arc/timeline/timeline';
 import { LoadingState } from '@/components/layout/loading-state';
 import { formatVnd } from '@/lib/catalog-data';
-import { formatDate } from '@/lib/orders';
+import { CUSTOM_HISTORY_LABEL, formatDate } from '@/lib/orders';
 import {
   isUpdatePending,
   responseLabels,
@@ -237,15 +237,6 @@ export function QuoteSummary({ quote, now }: { quote: Quote; now: number }) {
   );
 }
 
-/** Steps that are about money, so the order state alone would not explain them. */
-const moneySteps: Record<string, string> = {
-  BALANCE_COLLECTED: 'Đã xác nhận thu đủ tiền',
-  DEPOSIT_PAID: 'Khách đã đặt cọc',
-  DEPOSIT_EXPIRED: 'Tự hủy do quá hạn đặt cọc',
-  LATE_PAYMENT: 'Nhận thanh toán sau khi đơn đã hủy',
-  REFUNDED: 'Đã hoàn tiền cho khách',
-  REFUND_FAILED: 'Hoàn tiền chưa thành công',
-};
 const actors = { BUYER: 'Người mua', SHOP: 'Xưởng', SELLER: 'Xưởng', SYSTEM: 'Hệ thống' };
 
 export function History({
@@ -269,8 +260,8 @@ export function History({
           id: event.id,
           at: event.occurredAt,
           actor: actors[event.actor],
-          title: moneySteps[event.action] ?? labels[event.toState] ?? 'Đã cập nhật',
-          meta: formatDate(event.occurredAt),
+          title: CUSTOM_HISTORY_LABEL[event.action] ?? labels[event.toState] ?? 'Đã cập nhật',
+          meta: formatDate(event.occurredAt) + (event.reason ? ` · Lý do: ${event.reason}` : ''),
         }))}
       />
     </section>

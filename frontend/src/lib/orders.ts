@@ -89,6 +89,22 @@ export const HISTORY_LABEL: Record<string, string> = {
   CANCELLED: 'Hủy đơn',
 };
 
+/** History steps of a custom order that its state alone would not explain (UC-22, UC-33). */
+export const CUSTOM_HISTORY_LABEL: Record<string, string> = {
+  DEPOSIT_PAID: 'Người mua đã đặt cọc',
+  DEPOSIT_EXPIRED: 'Tự hủy do quá hạn đặt cọc',
+  BALANCE_COLLECTED: 'Xưởng xác nhận đã thu đủ tiền',
+  BUYER_CANCEL: 'Người mua hủy đơn',
+  SHOP_CANCEL: 'Xưởng hủy đơn',
+  CANCEL_REQUESTED: 'Người mua yêu cầu hủy',
+  CANCEL_WITHDRAWN: 'Người mua rút yêu cầu hủy',
+  CANCEL_APPROVED: 'Xưởng đồng ý yêu cầu hủy',
+  CANCEL_REJECTED: 'Xưởng từ chối yêu cầu hủy',
+  LATE_PAYMENT: 'Nhận tiền sau khi đơn đã hủy',
+  REFUNDED: 'Đã hoàn tiền',
+  REFUND_FAILED: 'Hoàn tiền chưa thành công',
+};
+
 export const ACTOR_LABEL = {
   BUYER: 'Người mua',
   SHOP: 'Xưởng',
@@ -226,3 +242,37 @@ export const ENDING_ACTIONS = [
   'SHOP_CANCEL',
   'CANCELLED',
 ];
+
+/** UC-33 part of `GET /custom-orders/{id}`. */
+export interface CustomCancelView {
+  canCancel: boolean;
+  canRequestCancel: boolean;
+  cancelRequest: {
+    id: string;
+    state: 'PENDING_SHOP' | 'SHOP_APPROVED' | 'SHOP_REJECTED' | 'WITHDRAWN' | 'AUTO_CLOSED';
+    reason: string;
+    depositHandling: 'KEEP' | 'REFUND' | null;
+    decisionReason: string | null;
+    createdAt: string;
+  } | null;
+  refund: { state: 'PENDING' | 'SUCCEEDED' | 'FAILED'; amount: number } | null;
+}
+
+export const cancelCustomOrder = (id: string, body: { fromState: string; reason?: string }) =>
+  apiFetch<unknown>(`/orders/${id}/cancel`, { method: 'POST', body });
+
+export const requestCancel = (id: string, reason: string) =>
+  apiFetch<unknown>(`/orders/${id}/cancel-requests`, { method: 'POST', body: { reason } });
+
+export const withdrawCancelRequest = (id: string, requestId: string) =>
+  apiFetch<unknown>(`/orders/${id}/cancel-requests/${requestId}/withdraw`, {
+    method: 'POST',
+    body: {},
+  });
+
+export const resolveCancelRequest = (
+  id: string,
+  requestId: string,
+  body: { decision: 'APPROVE' | 'REJECT'; depositHandling?: 'KEEP' | 'REFUND'; reason?: string },
+) =>
+  apiFetch<unknown>(`/orders/${id}/cancel-requests/${requestId}/resolve`, { method: 'POST', body });

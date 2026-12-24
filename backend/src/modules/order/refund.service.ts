@@ -22,7 +22,12 @@ const REFUND_BATCH = 20;
 
 /** Why money goes back; part of the idempotency key (`payment_id + reason`, UC-33 BR-11). */
 export type RefundReason =
-  'SHOP_REJECTED' | 'CONFIRM_EXPIRED' | 'LATE_PAYMENT' | 'BUYER_CANCELLED' | 'SHOP_CANCELLED';
+  | 'SHOP_REJECTED'
+  | 'CONFIRM_EXPIRED'
+  | 'LATE_PAYMENT'
+  | 'BUYER_CANCELLED'
+  | 'SHOP_CANCELLED'
+  | 'REQUEST_APPROVED';
 
 const vnd = (amount: bigint | number) => `${Number(amount).toLocaleString('vi-VN')} ₫`;
 

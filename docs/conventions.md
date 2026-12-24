@@ -45,7 +45,7 @@
 | Điều hướng theo quyền | Dùng `canAccessPath()`, `afterLoginPath()`, `defaultHomeFor()` trong `src/lib/auth-redirect.ts` (nguồn chuẩn duy nhất). Khi đăng nhập/đăng xuất, gọi `notifyAuthChanged()` từ `auth-provider.tsx` để các tab đang mở tự đồng bộ phiên. |
 | Chuyển cảnh & Loading | Dùng chung một component `<LoadingState size="screen\|section\|inline" label="..." />` (`src/components/layout/loading-state.tsx`) cho mọi trạng thái chờ (kiểm tra quyền, `loading.tsx`, tải dữ liệu lần đầu). Thanh tiến trình `RouteProgressBar` (`AppProviders`) và `PageEnter` (`PortalShell` & `StorefrontLayout`) đã bật sẵn toàn site. Khi lọc/phân trang trong bảng, giữ dữ liệu cũ + làm mờ nhẹ `opacity-55`. |
 | Giao diện | Token trong `src/styles/foundation.css`, component trong `src/components/arc/`, theo [design-system.md](design/design-system.md). |
-| Slot dùng chung | Chỉ import và đặt vào trang: `AddToCartSlot`, `OrderCancelSlot`, `HeaderCartBadge` (Minh) · `HeaderSearch`, `MapPinPreview` (Chi) · `NotificationBell` (Hưng). |
+| Slot dùng chung | Chỉ import và đặt vào trang: `AddToCartSlot`, `OrderCancelSlot`, `CustomOrderCancelButton`, `CustomOrderCancelNotice`, `HeaderCartBadge` (Minh) · `HeaderSearch`, `MapPinPreview` (Chi) · `NotificationBell` (Hưng). |
 
 ## 4. Payment webhook test (UC-31, UC-33)
 

@@ -9,6 +9,10 @@ import { Dialog, DialogContent } from '@/components/arc/dialog/dialog';
 import { RadioCards } from '@/components/arc/radio-cards/radio-cards';
 import { Textarea } from '@/components/arc/textarea/textarea';
 import { useToastStack } from '@/components/arc/toast-stack/toast-stack';
+import {
+  CustomOrderCancelButton,
+  CustomOrderCancelNotice,
+} from '@/components/order/custom-order-cancel';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { formatVnd } from '@/lib/catalog-data';
 import { PAYMENT_STATE_LABEL } from '@/lib/checkout';
@@ -142,6 +146,7 @@ function OrderView({
           Ngày đặt: {formatDate(order.createdAt)}
         </span>
       </header>
+      <CustomOrderCancelNotice order={order} role="seller" reload={reload} disabled={saving} />
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1">
           <section className={panel + ' space-y-3'}>
@@ -195,6 +200,12 @@ function OrderView({
                 {actionLabels[action]}
               </Button>
             )}
+            <CustomOrderCancelButton
+              order={order}
+              role="seller"
+              reload={reload}
+              disabled={saving}
+            />
           </section>
         </aside>
         <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">

@@ -251,7 +251,6 @@ export function OrderResult({ orderId }: { orderId: string }) {
             {/* UC-31 Alt-03: the buyer may also give up here (UC-33 Alt-02). */}
             <OrderCancelSlot
               orderId={order.id}
-              kind="READY"
               viewer="BUYER"
               order={order}
               disabled={busy !== null}

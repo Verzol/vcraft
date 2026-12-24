@@ -5,31 +5,30 @@ import { BusinessException } from '../../common/exceptions/business.exception';
 import { OutboxRecipient, OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CancelLineDto, CancelOrderDto } from './dto/order.dto';
+import { CustomOrderCancelService } from './custom-order-cancel.service';
+import {
+  cancelAccess,
+  CancelError,
+  inSentence,
+  notCancellable,
+  REASON_MAX,
+  stateChanged,
+  validReason,
+} from './order-cancel-rules';
 import { OrderManagementService } from './order-management.service';
 import { OrderPaymentService } from './order-payment.service';
 import { restockOrder } from './order-stock';
-import { canCancel, OrderView, ProductSnapshot, READY_STATE_LABEL, ReadyState } from './order-view';
+import { canCancel, ProductSnapshot, ReadyState } from './order-view';
 import { RefundService } from './refund.service';
 
-export const CancelError = {
-  NOT_CANCELLABLE: 'ERR-UC33-01',
-  STATE_CHANGED: 'ERR-UC33-02',
-  INVALID_REASON: 'ERR-UC33-03',
-  NOT_ALLOWED: 'ERR-UC33-05',
-  INVALID_RESTOCK: 'ERR-UC33-07',
-} as const;
-
-const REASON_MIN = 10;
-const REASON_MAX = 500;
 const OPEN_ATTEMPT: PaymentAttemptStatus[] = ['INITIATED', 'PENDING'];
 
-type Role = 'buyer' | 'seller';
 type LineRow = { id: string; productId: string | null; quantity: number; productSnapshot: unknown };
 
 /**
  * UC-33 for ready orders: the buyer cancels while the order waits for payment or confirmation, the
  * workshop cancels while it prepares (BR-1). Ownership and state are checked on the locked row, so a
- * cancel racing a confirm has one winner (BR-12). Custom orders (Alt-03..07) come with UC-20..22.
+ * cancel racing a confirm has one winner (BR-12). Custom orders go to CustomOrderCancelService.
  */
 @Injectable()
 export class OrderCancelService {
@@ -39,11 +38,13 @@ export class OrderCancelService {
     private readonly refunds: RefundService,
     private readonly orders: OrderManagementService,
     private readonly payments: OrderPaymentService,
+    private readonly customs: CustomOrderCancelService,
   ) {}
 
   /** `POST /orders/{id}/cancel`. */
-  async cancel(user: AuthenticatedUser, orderId: string, dto: CancelOrderDto): Promise<OrderView> {
-    const { role, state } = await this.roleOf(user, orderId);
+  async cancel(user: AuthenticatedUser, orderId: string, dto: CancelOrderDto) {
+    const { role, state, kind } = await cancelAccess(this.prisma, user, orderId);
+    if (kind === 'CUSTOM') return this.customs.cancel(user, orderId, role, dto);
     // Alt-02: the gateway may have taken the money without telling us yet. Ask first, so a paid
     // order moves on (and this cancel answers ERR-UC33-02) instead of stranding the payment.
     if (state === ReadyState.PENDING_PAYMENT) await this.payments.refresh(orderId);
@@ -56,20 +57,10 @@ export class OrderCancelService {
       });
       // Alt-14: the dialog showed an older state (the workshop confirmed, the system cancelled).
       if (dto.fromState && dto.fromState !== order.state) {
-        throw new BusinessException(
-          CancelError.STATE_CHANGED,
-          'Đơn hàng vừa được cập nhật. Vui lòng xem lại trạng thái mới.',
-          HttpStatus.CONFLICT,
-          { state: order.state },
-        );
+        throw stateChanged(order.state);
       }
       if (!canCancel(order, role)) {
-        throw new BusinessException(
-          CancelError.NOT_CANCELLABLE,
-          `Đơn hàng đang ở trạng thái ${READY_STATE_LABEL[order.state] ?? order.state} nên không thể hủy.`,
-          HttpStatus.CONFLICT,
-          { state: order.state },
-        );
+        throw notCancellable(order.state);
       }
       const reason = validReason(dto.reason, role === 'seller');
       const restock = role === 'seller' ? restockPlan(order.lines, dto.lines ?? []) : null;
@@ -130,7 +121,7 @@ export class OrderCancelService {
           template: 'NT-UC33-02',
           title: 'Xưởng đã hủy đơn hàng',
           body: [
-            `Xưởng đã hủy đơn hàng ${order.code}. Lý do: ${(reason ?? '').replace(/[.!?]+$/, '')}.`,
+            `Xưởng đã hủy đơn hàng ${order.code}. Lý do: ${inSentence(reason ?? '')}.`,
             paid ? 'Số tiền đã thanh toán sẽ được hoàn lại.' : '',
           ]
             .filter(Boolean)
@@ -159,48 +150,6 @@ export class OrderCancelService {
     });
     return this.orders.detail(user, orderId);
   }
-
-  /** Buyer or workshop of the order; anyone else, Admin included, gets ERR-UC33-05 (Alt-17). */
-  private async roleOf(
-    user: AuthenticatedUser,
-    orderId: string,
-  ): Promise<{ role: Role; state: string }> {
-    const admin = user.accountType === 'ADMIN' || user.accountType === 'SUPER_ADMIN';
-    const order = admin
-      ? null
-      : await this.prisma.order.findFirst({
-          where: {
-            id: orderId,
-            kind: 'READY',
-            OR: [{ buyerId: user.id }, ...(user.shopId ? [{ shopId: user.shopId }] : [])],
-          },
-          select: { buyerId: true, state: true },
-        });
-    if (!order) {
-      // 404 like UC-32: the answer must not tell whether the order exists.
-      throw new BusinessException(
-        CancelError.NOT_ALLOWED,
-        'Bạn không có quyền hủy đơn hàng này.',
-        HttpStatus.NOT_FOUND,
-      );
-    }
-    return { role: order.buyerId === user.id ? 'buyer' : 'seller', state: order.state };
-  }
-}
-
-/** BR-7: required for the workshop; optional for the buyer, but 10–500 characters when given. */
-function validReason(value: unknown, required: boolean): string | null {
-  const reason = typeof value === 'string' ? value.trim() : '';
-  if (!reason && !required) return null;
-  if (reason.length < REASON_MIN || reason.length > REASON_MAX) {
-    throw new BusinessException(
-      CancelError.INVALID_REASON,
-      'Vui lòng nhập lý do từ 10 đến 500 ký tự.',
-      HttpStatus.UNPROCESSABLE_ENTITY,
-      { field: 'reason' },
-    );
-  }
-  return reason;
 }
 
 interface RestockLine {

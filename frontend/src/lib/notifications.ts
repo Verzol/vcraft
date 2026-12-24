@@ -130,7 +130,7 @@ export function notificationHref(n: AppNotification): string {
     case 'SHOP':
       return n.area === 'ADMIN'
         ? buildAreaUrl('ADMIN', `/moderation/shop-changes/${id}`)
-        : buildAreaUrl('SELLER', '/shop');
+        : buildAreaUrl('SELLER', '/shop#shop-change');
     case 'ARTICLE':
       return n.area === 'SELLER'
         ? buildAreaUrl('SELLER', `/news/${id}`)

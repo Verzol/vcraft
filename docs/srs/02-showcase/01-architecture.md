@@ -25,9 +25,19 @@ Ghép nội dung làng nghề, dữ liệu triển lãm và ba tin công khai m�
 
 NT-UC07-01 chỉ gửi Trưởng BQL và Admin đang hoạt động có quyền Kiểm duyệt & Danh mục.
 
-`PATCH /seller/shop` · `POST /seller/shop/change-requests`
+`GET /seller/shop` · `PATCH /seller/shop` · `POST /seller/shop/change-requests` · `POST /seller/shop/change-requests/{id}/acknowledge` (chi tiết body: [api.md](../../design/api.md))
 
 Lưu riêng dữ liệu chủ hộ và liên hệ công khai. Chuyển tên/địa chỉ cần duyệt sang hàng chờ UC-02. Đổi ảnh chứng nhận thu hồi nhãn.
+
+| Rule | Action |
+|---|---|
+| Nút Lưu (bước 4–5) | Frontend gọi `PATCH /seller/shop` trước. Chỉ khi tên hoặc địa chỉ khác hiện tại mới gọi tiếp `POST /seller/shop/change-requests`. Nếu lệnh sau lỗi (ví dụ `ERR-UC07-03`), các thay đổi khác vẫn đã lưu và màn hình báo rõ phần chưa gửi (Alt-04) |
+| Đổi địa chỉ (Alt-03, UC-25 Alt-11) | Form hiện bản đồ (Leaflet + OSM) để kéo hoặc bấm đặt ghim; yêu cầu bắt buộc kèm tọa độ. Gợi ý ghim theo địa chỉ (geocode) bổ sung ở UC-25 |
+| BR-6 | Chỉ tính `PICKUP` và `SHOP_DELIVERY`, vì checkout (UC-31) chưa bán qua GHN. Công tắc GHN tạm khóa trên form |
+| Xưởng mới từ UC-02 | Chưa có dòng `delivery_options`; `GET` trả cả 3 phương thức ở trạng thái tắt, `PATCH` upsert theo `(shop_id, method)` |
+| BR-1, Alt-06 | Gian hàng luôn tìm theo `owner_id` của phiên, API không nhận `shopId`. `@RequireSeller()` chặn trước tài khoản chưa có quyền bán (`ERR-UC04-03` / `ERR-UC04-04`); tài khoản có quyền bán nhưng không có gian hàng nhận `ERR-UC07-05` |
+| Yêu cầu bị từ chối (Alt-08) | `GET` trả `lastRejectedChange` khi quyết định gần nhất là `REJECTED`, không có yêu cầu `PENDING`, chưa có `acknowledged_at` và `decided_at` trong vòng 14 ngày. Form hiện banner kèm lý do, nút **Sửa và gửi lại** (điền giá trị đề nghị vào form) và **Đã hiểu** (gọi `acknowledge`). NT-UC02-05 mở `/seller/shop#shop-change` |
+| Người nhận NT-UC07-01 | `findAdminIdsWithPermission(tx, MODERATION_CATALOG)` trong `common/auth/permissions.ts`, chụp lúc phát |
 
 **Dữ liệu liên quan** `shops`, `shop_changes`, `certificates`, `delivery_options`, `assets`.
 

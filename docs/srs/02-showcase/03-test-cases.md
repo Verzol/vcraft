@@ -49,6 +49,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-7.12 | UC-07-AC-12 · BR-9 | Chứng nhận đã có nhãn "BQL đã xác minh" | Artisan thay ảnh chứng nhận rồi Lưu | Nhãn về "Do xưởng cung cấp"; chứng nhận chờ Admin xác minh lại |
 | TC-7.13 | UC-07-AC-13 · Alt-07 | Artisan đang sửa thông tin, chưa lưu | Chọn Xem trước, chọn Quay lại sửa, rồi chọn Xem trước và Lưu | Xem trước hiện dữ liệu đang nhập mà chưa lưu hay công khai; Quay lại sửa giữ dữ liệu; Lưu từ xem trước thì lưu như bước 5 |
 | TC-7.14 | UC-07-AC-14 · Alt-01, BR-10 | Artisan nhập 4 số điện thoại, hoặc hai số trùng nhau | Chọn Lưu | Hiển thị ERR-UC07-01 tại trường sai; không lưu. Nhập 1–3 số hợp lệ thì lưu được, Guest xem được các số này ở trang gian hàng; số trong hồ sơ bán hàng không hiện |
+| TC-7.15 | UC-07-AC-15 · Alt-08, BR-11 | Yêu cầu đổi tên hoặc địa chỉ bị Admin từ chối, chưa có yêu cầu mới | Artisan mở mục Gian hàng (kể cả từ NT-UC02-05), chọn Sửa và gửi lại hoặc Đã hiểu | Banner hiện giá trị đề nghị và lý do đầy đủ; Sửa và gửi lại điền giá trị vào form; Đã hiểu ẩn banner trên mọi thiết bị; banner tự ẩn sau 14 ngày, khi gửi yêu cầu mới hoặc khi có yêu cầu được duyệt |
 
 ## UC-08 — Khám phá xưởng
 

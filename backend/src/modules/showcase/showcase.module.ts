@@ -1,6 +1,9 @@
 import { Module } from '@nestjs/common';
+import { AssetsModule } from '../assets/assets.module';
 import { AdminCategoriesController, CategoriesController } from './categories.controller';
 import { CategoriesService } from './categories.service';
+import { SellerShopController } from './seller-shop.controller';
+import { SellerShopService } from './seller-shop.service';
 
 /**
  * Owner: Lê Chi (UC-06..11, 13) · Hưng Phan (UC-12 categories) — docs/brd/02-showcase
@@ -9,7 +12,8 @@ import { CategoriesService } from './categories.service';
  * Registered in AppModule already: add controllers/providers here, never edit app.module.ts.
  */
 @Module({
-  controllers: [CategoriesController, AdminCategoriesController],
-  providers: [CategoriesService],
+  imports: [AssetsModule],
+  controllers: [CategoriesController, AdminCategoriesController, SellerShopController],
+  providers: [CategoriesService, SellerShopService],
 })
 export class ShowcaseModule {}

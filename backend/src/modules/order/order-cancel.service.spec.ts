@@ -3,6 +3,7 @@ import { BusinessException } from '../../common/exceptions/business.exception';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { CancelOrderDto } from './dto/order.dto';
+import { CustomOrderCancelService } from './custom-order-cancel.service';
 import { OrderCancelService } from './order-cancel.service';
 import { OrderManagementService } from './order-management.service';
 import { OrderPaymentService } from './order-payment.service';
@@ -112,14 +113,16 @@ function setup(patch: Record<string, unknown> = {}) {
   const refunds = { queue: jest.fn(() => Promise.resolve(null)) };
   const orders = { detail: jest.fn(() => Promise.resolve({ state: order.state })) };
   const payments = { refresh: jest.fn(() => Promise.resolve()) };
+  const customs = { cancel: jest.fn(() => Promise.resolve({ state: 'CANCELLED' })) };
   const service = new OrderCancelService(
     prisma as unknown as PrismaService,
     outbox as unknown as OutboxService,
     refunds as unknown as RefundService,
     orders as unknown as OrderManagementService,
     payments as unknown as OrderPaymentService,
+    customs as unknown as CustomOrderCancelService,
   );
-  return { service, order, lines, stock, events, attempts, notices, refunds, payments };
+  return { service, order, lines, stock, events, attempts, notices, refunds, payments, customs };
 }
 
 async function code(promise: Promise<unknown>): Promise<string> {
@@ -274,6 +277,21 @@ describe('OrderCancelService (UC-33 ready orders)', () => {
         status: 404,
       });
     }
+  });
+
+  it('hands a custom order to its own service, never touching stock', async () => {
+    const { service, stock, customs, events } = setup({
+      kind: 'CUSTOM',
+      state: 'PENDING_PRODUCTION',
+    });
+    await service.cancel(buyer, 'o1', {} as CancelOrderDto);
+    expect(customs.cancel).toHaveBeenCalledWith(buyer, 'o1', 'buyer', {});
+    expect(stock).toEqual({ p1: 5, p2: 0 });
+    expect(events).toEqual([]);
+    expect(await errorOf(service.cancel(otherBuyer, 'o1', {} as CancelOrderDto))).toEqual({
+      code: 'ERR-UC33-05',
+      status: 404,
+    });
   });
 
   it('AC-26: a paused workshop still cancels its preparing order', async () => {

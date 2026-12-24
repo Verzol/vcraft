@@ -76,6 +76,8 @@ function setup() {
     deliveredAt: null as Date | null,
     balanceCollectedAt: null as Date | null,
     events: [],
+    cancelRequests: [],
+    paymentAttempts: [],
     lines: [] as unknown[],
   };
   const tx = {
@@ -91,6 +93,7 @@ function setup() {
     rfqEvent: { create: jest.fn() },
     orderEvent: { create: jest.fn() },
     paymentAttempt: { create: jest.fn() },
+    cancelRequest: { updateMany: jest.fn() },
     order: {
       findFirst: jest.fn().mockResolvedValue(order),
       findMany: jest.fn().mockResolvedValue([order]),
@@ -516,4 +519,26 @@ describe('UC-22 transitions', () => {
       ],
     });
   });
+});
+
+describe('UC-33 on custom order pages', () => {
+  it.each([
+    ['SHIPPING', 'SHOP_DELIVERY', 1],
+    ['DELIVERED', 'PICKUP', 1],
+    ['IN_PRODUCTION', 'PICKUP', 0],
+  ] as const)(
+    'Alt-12: moving to %s (%s) closes a pending cancel request %i time(s)',
+    async (state, deliveryMethod, times) => {
+      const { service, tx, order } = setup();
+      Object.assign(order, {
+        deliveryMethod,
+        state: state === 'IN_PRODUCTION' ? 'PENDING_PRODUCTION' : 'IN_PRODUCTION',
+      });
+      await service.transition(seller, 'order', {
+        state,
+        ...(state === 'DELIVERED' ? { balanceCollected: false } : {}),
+      });
+      expect(tx.cancelRequest.updateMany).toHaveBeenCalledTimes(times);
+    },
+  );
 });

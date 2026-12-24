@@ -59,18 +59,20 @@ Tra cứu toàn sàn thuộc UC-35. Admin không được chuyển trạng thái
 
 UC-35 đọc thanh toán, yêu cầu hủy và hoàn tiền từ cùng nguồn. Mỗi đơn tồn đọng chỉ đếm một lần bất kể số lần thử hoàn.
 
-`POST /orders/{id}/cancel` · `POST /orders/{id}/cancel-requests`
+`POST /orders/{id}/cancel` · `POST /orders/{id}/cancel-requests` · `POST /orders/{id}/cancel-requests/{reqId}/withdraw` · `POST /orders/{id}/cancel-requests/{reqId}/resolve`
 
 Phân nhánh theo loại đơn, bên yêu cầu, trạng thái và cọc đã thu. Hoàn tồn đơn mua đúng lượng được trả. Callback muộn chỉ hoàn tiền, không khôi phục đơn.
 
 | Phần | Cách làm |
 |---|---|
-| Phạm vi | Đơn mua hàng (Main Flow, Alt-01, Alt-02, Alt-08 đến Alt-10, Alt-13 đến Alt-19) trong `OrderCancelService`. Đơn đặt riêng (Alt-03 đến Alt-07, Alt-11, Alt-12) và `cancel-requests` chưa làm. Alt-20 xem [Thu cọc đơn đặt riêng](#thu-cọc-đơn-đặt-riêng-uc-20-uc-33-alt-20) |
+| Phạm vi | Đơn mua hàng (Main Flow, Alt-01, Alt-02, Alt-08 đến Alt-10, Alt-13 đến Alt-19) trong `OrderCancelService`. Đơn đặt riêng (Alt-03 đến Alt-07, Alt-11) trong `CustomOrderCancelService`; `cancel` tự chuyển theo loại đơn. Quy tắc và mã lỗi chung ở `order-cancel-rules.ts`. Alt-20 xem [Thu cọc đơn đặt riêng](#thu-cọc-đơn-đặt-riêng-uc-20-uc-33-alt-20) |
 | Quyền | `canCancel(order, role)` dùng chung cho nút "Hủy đơn" và backend (BR-1). Người ngoài đơn và Admin nhận `ERR-UC33-05` dạng 404 như UC-32, để không lộ đơn có tồn tại |
 | Khóa | Khóa dòng đơn (`SELECT … FOR UPDATE`), kiểm tra `fromState` (`ERR-UC33-02`) rồi trạng thái (`ERR-UC33-01`), nên hủy và xác nhận cùng lúc chỉ một thao tác thắng (BR-12) |
 | Hoàn số lượng | Buyer hủy trả đủ (`restockOrder`). Xưởng hủy chỉ cộng `restockQty` từng dòng vào `products.available_qty`, `order_lines.restocked_qty` giữ số đã trả; phần hư hỏng ghi một dòng `order_events` `DAMAGED` (ví dụ "Giỏ mây đan hoa cúc: 1") |
 | Thanh toán | Chờ thanh toán: tra cổng trước (`refresh`); cổng đã nhận tiền thì đơn sang Chờ xác nhận và lần hủy này trả `ERR-UC33-02`. Còn lại giao dịch đang mở chuyển `EXPIRED`. Tiền về muộn (Alt-09): đơn đã hủy chuyển `payment_state = PAID`, ghi `order_events` `LATE_PAYMENT`, hoàn đúng giao dịch đó; thanh toán thứ hai của đơn còn hiệu lực cũng được hoàn nhưng đơn giữ `PAID`. Webhook khóa dòng đơn trước như các luồng hủy để không deadlock. Đã thanh toán online: tạo `refunds` lý do `BUYER_CANCELLED` hoặc `SHOP_CANCELLED` trong cùng transaction |
+| Đơn đặt riêng | Tra cổng trước khi hủy để cọc vừa trả cũng được hoàn. Cọc đã trả thì tạo `refunds` cho toàn bộ cọc; không đổi tồn kho và lô (BR-8). `GET /custom-orders/{id}` trả sẵn `canCancel`, `canRequestCancel`, `cancelRequest`, `refund` |
+| Yêu cầu hủy | Kiểm tra trên dòng đơn đã khóa; index duy nhất giữ tối đa một yêu cầu đang chờ (BR-6). Xưởng đồng ý: Giữ cọc thì `payment_state` giữ `DEPOSIT_PAID`, Hoàn cọc thì tạo `refunds` lý do `REQUEST_APPROVED`. Đơn sang Đang giao, Đã giao hoặc bị xưởng hủy thì yêu cầu thành `AUTO_CLOSED` (Alt-12), UC-22 gọi `closeCancelRequests` trong cùng transaction |
 | Thông báo | Buyer hủy đơn Chờ xác nhận: NT-UC33-01 cho xưởng. Buyer hủy đơn Chờ thanh toán: không báo xưởng. Xưởng hủy: NT-UC33-02 cho Buyer, có câu hoàn tiền khi đã thanh toán online |
-| Giao diện | `OrderCancelSlot` (kind `READY`) đặt trong khối nút của chi tiết đơn và ở trang kết quả thanh toán khi đơn Chờ thanh toán (UC-31 Alt-03); banner hoàn tiền theo `refund.state`: `PENDING` hiện ERR-UC33-06, `FAILED` hiện ERR-UC33-08 |
+| Giao diện | `OrderCancelSlot` (đơn mua) đặt trong khối nút của chi tiết đơn và ở trang kết quả thanh toán khi đơn Chờ thanh toán (UC-31 Alt-03); banner hoàn tiền theo `refund.state`: `PENDING` hiện ERR-UC33-06, `FAILED` hiện ERR-UC33-08. Đơn đặt riêng dùng `CustomOrderCancelButton` và `CustomOrderCancelNotice` ở trang chi tiết của Buyer và xưởng |
 
 **Dữ liệu liên quan** `orders`, `cancel_requests`, `refunds`, `payment_attempts`, `products`, `order_lines`, `order_events`, `events`.

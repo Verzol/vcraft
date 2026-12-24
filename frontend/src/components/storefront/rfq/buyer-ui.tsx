@@ -14,7 +14,7 @@ import { useAuth } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { formatVnd } from '@/lib/catalog-data';
 import { DELIVERY_LABEL } from '@/lib/checkout';
-import { formatDate } from '@/lib/orders';
+import { CUSTOM_HISTORY_LABEL, formatDate } from '@/lib/orders';
 import {
   dayVN,
   labels,
@@ -313,13 +313,9 @@ export function PriceFacts({ quote }: { quote: Quote }) {
 }
 
 function historyText(event: BuyerEvent) {
-  if (event.action === 'BALANCE_COLLECTED') return 'Xưởng đã thu tiền';
+  const known = CUSTOM_HISTORY_LABEL[event.action];
+  if (known) return known;
   if (event.action === 'AUTO_COMPLETED') return 'Tự động hoàn tất sau 7 ngày';
-  if (event.action === 'DEPOSIT_PAID') return 'Đã đặt cọc';
-  if (event.action === 'DEPOSIT_EXPIRED') return 'Tự hủy do quá hạn đặt cọc';
-  if (event.action === 'LATE_PAYMENT') return 'Nhận thanh toán sau khi đơn đã hủy';
-  if (event.action === 'REFUNDED') return 'Đã hoàn tiền';
-  if (event.action === 'REFUND_FAILED') return 'Hoàn tiền chưa thành công';
   if (event.action === 'EXTENDED') return 'Gia hạn phản hồi · Đã gửi';
   const from = event.fromState && labels[event.fromState];
   const to = labels[event.toState] ?? 'Cập nhật';
@@ -338,6 +334,7 @@ export function History({ events }: { events: BuyerEvent[] }) {
             <p className={hint}>
               {labels[event.actor]} · {formatDate(event.occurredAt)}
             </p>
+            {event.reason && <p className={hint}>Lý do: {event.reason}</p>}
           </li>
         ))}
       </ol>

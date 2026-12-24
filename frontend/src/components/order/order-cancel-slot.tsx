@@ -19,15 +19,13 @@ import {
 } from '@/lib/orders';
 
 /**
- * SLOT — owner: Giang Tuấn Minh (UC-33). Placed on ready-order detail (Minh) and custom-order
- * detail pages (Hưng Phan, UC-21/22): cancel button/modal, cancel requests, refund banners.
- * Ready orders pass `order` and get the cancel button and dialog; custom orders come with UC-20..22.
+ * SLOT — owner: Giang Tuấn Minh (UC-33): cancel button and dialog of a ready order.
+ * Custom orders use `custom-order-cancel.tsx`.
  */
 export interface OrderCancelSlotProps {
   orderId: string;
-  kind: 'READY' | 'CUSTOM';
   viewer: 'BUYER' | 'SELLER';
-  /** Ready orders: the view the page shows. */
+  /** The view the page shows. */
   order?: OrderView;
   disabled?: boolean;
   onCancelled?: (next: OrderView) => void;
@@ -36,7 +34,6 @@ export interface OrderCancelSlotProps {
 }
 
 export function OrderCancelSlot({
-  kind,
   viewer,
   order,
   disabled,
@@ -44,7 +41,7 @@ export function OrderCancelSlot({
   onError,
 }: OrderCancelSlotProps) {
   const [open, setOpen] = useState(false);
-  if (kind !== 'READY' || !order?.canCancel) return null;
+  if (!order?.canCancel) return null;
   return (
     <>
       <Button variant="ghost" disabled={disabled} onClick={() => setOpen(true)}>

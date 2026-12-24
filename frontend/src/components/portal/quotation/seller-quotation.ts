@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/components/providers/auth-provider';
 import { ApiError, apiFetch } from '@/lib/api-client';
+import type { CustomCancelView } from '@/lib/orders';
 
 export const invitationPath = '/seller/invitations';
 export const orderPath = '/seller/custom-orders';
@@ -41,6 +42,7 @@ export type HistoryEvent = {
   action: string;
   actor: 'BUYER' | 'SHOP' | 'SELLER' | 'SYSTEM';
   toState: string;
+  reason?: string | null;
   occurredAt: string;
 };
 
@@ -114,17 +116,18 @@ export type OrderSummary = {
   unit: string;
 };
 
-export type CustomOrder = OrderSummary & {
-  role: 'seller' | 'buyer';
-  shopName: string;
-  deliveryMethod: Rfq['deliveryMethod'];
-  recipientSnapshot: Recipient;
-  shippingNote: string | null;
-  balanceCollectedAt: string | null;
-  rfq: Rfq | null;
-  quote: Quote | null;
-  events: HistoryEvent[];
-};
+export type CustomOrder = OrderSummary &
+  CustomCancelView & {
+    role: 'seller' | 'buyer';
+    shopName: string;
+    deliveryMethod: Rfq['deliveryMethod'];
+    recipientSnapshot: Recipient;
+    shippingNote: string | null;
+    balanceCollectedAt: string | null;
+    rfq: Rfq | null;
+    quote: Quote | null;
+    events: HistoryEvent[];
+  };
 
 export function isUpdatePending(invitation: Invitation, now: number) {
   return (

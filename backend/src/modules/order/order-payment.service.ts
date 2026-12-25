@@ -37,6 +37,15 @@ const OPEN_ATTEMPT: PaymentAttemptStatus[] = [
   PaymentAttemptStatus.PENDING,
 ];
 
+interface TransactionInput {
+  purpose: PaymentPurpose;
+  amount: bigint;
+  expiresAt: Date | null;
+  description: string;
+  returnUrl: string;
+  onDown: () => BusinessException;
+}
+
 /**
  * UC-31 online payment (Alt-02, Alt-03, Alt-04, Alt-14). Only results verified by the backend count
  * (BR-7): a signed webhook, or the gateway's own status lookup. Closing the gateway page is not a failure.
@@ -53,24 +62,33 @@ export class OrderPaymentService {
     @Inject(PAYMENT_GATEWAY) private readonly gateway: IPaymentGateway,
   ) {}
 
-  /** Opens a gateway transaction for the whole order amount (Alt-02 step 1); returns the pay URL. */
-  async startPayment(orderId: string): Promise<string> {
-    const order = await this.prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { _count: { select: { paymentAttempts: true } } },
-    });
-    return this.openTransaction(order, {
-      purpose: 'FULL_ORDER',
-      amount: order.amount,
-      expiresAt: order.paymentDueAt,
-      description: `vCraft - Thanh toán đơn hàng ${order.code}`,
-      returnUrl: `/checkout/result/${order.id}`,
-      onDown: () =>
-        new BusinessException(
-          PaymentError.GATEWAY_DOWN,
-          'Hiện chưa kết nối được cổng thanh toán. Vui lòng thử lại.',
-          HttpStatus.BAD_GATEWAY,
-        ),
+  /**
+   * Opens a gateway transaction for the whole order amount (Alt-02 step 1); returns the pay URL, or
+   * null when the order has been paid meanwhile.
+   */
+  async startPayment(orderId: string): Promise<string | null> {
+    return this.openTransaction(orderId, (order) => {
+      if (order.paymentState === PaymentState.PAID) return null;
+      if (
+        order.state !== ReadyState.PENDING_PAYMENT ||
+        !order.paymentDueAt ||
+        order.paymentDueAt <= new Date()
+      ) {
+        throw cannotRetry();
+      }
+      return {
+        purpose: 'FULL_ORDER',
+        amount: order.amount,
+        expiresAt: order.paymentDueAt,
+        description: `vCraft - Thanh toán đơn hàng ${order.code}`,
+        returnUrl: `/checkout/result/${order.id}`,
+        onDown: () =>
+          new BusinessException(
+            PaymentError.GATEWAY_DOWN,
+            'Hiện chưa kết nối được cổng thanh toán. Vui lòng thử lại.',
+            HttpStatus.BAD_GATEWAY,
+          ),
+      };
     });
   }
 
@@ -81,69 +99,78 @@ export class OrderPaymentService {
    */
   async startDeposit(orderId: string): Promise<string | null> {
     await this.refresh(orderId);
-    const order = await this.prisma.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { _count: { select: { paymentAttempts: true } } },
-    });
-    if (order.state === 'PENDING_PRODUCTION' && order.paymentState === PaymentState.DEPOSIT_PAID) {
-      return null;
-    }
-    if (
-      order.kind !== 'CUSTOM' ||
-      order.state !== 'PENDING_PRODUCTION' ||
-      order.paymentState !== PaymentState.UNPAID ||
-      order.depositDue <= 0n ||
-      !order.depositDueAt ||
-      order.depositDueAt <= new Date()
-    ) {
-      throw new BusinessException(
-        DepositError.CANNOT_RETRY,
-        'Không thể thanh toán lại tiền cọc vì đơn đã quá hạn thanh toán, đã đặt cọc hoặc đã bị hủy.',
-        HttpStatus.CONFLICT,
-      );
-    }
-    return this.openTransaction(order, {
-      purpose: 'DEPOSIT',
-      amount: order.depositDue,
-      expiresAt: order.depositDueAt,
-      description: `vCraft - Đặt cọc đơn đặt riêng ${order.code}`,
-      returnUrl: `/custom-orders/${order.id}?deposit=return`,
-      onDown: () =>
-        new BusinessException(
-          DepositError.NOT_PAID,
-          'Chưa thanh toán được tiền cọc. Đơn đã được tạo, bạn có thể thanh toán lại trong chi tiết đơn.',
-          HttpStatus.BAD_GATEWAY,
-        ),
+    return this.openTransaction(orderId, (order) => {
+      if (
+        order.state === 'PENDING_PRODUCTION' &&
+        order.paymentState === PaymentState.DEPOSIT_PAID
+      ) {
+        return null;
+      }
+      if (
+        order.kind !== 'CUSTOM' ||
+        order.state !== 'PENDING_PRODUCTION' ||
+        order.paymentState !== PaymentState.UNPAID ||
+        order.depositDue <= 0n ||
+        !order.depositDueAt ||
+        order.depositDueAt <= new Date()
+      ) {
+        throw new BusinessException(
+          DepositError.CANNOT_RETRY,
+          'Không thể thanh toán lại tiền cọc vì đơn đã quá hạn thanh toán, đã đặt cọc hoặc đã bị hủy.',
+          HttpStatus.CONFLICT,
+        );
+      }
+      return {
+        purpose: 'DEPOSIT',
+        amount: order.depositDue,
+        expiresAt: order.depositDueAt,
+        description: `vCraft - Đặt cọc đơn đặt riêng ${order.code}`,
+        returnUrl: `/custom-orders/${order.id}?deposit=return`,
+        onDown: () =>
+          new BusinessException(
+            DepositError.NOT_PAID,
+            'Chưa thanh toán được tiền cọc. Đơn đã được tạo, bạn có thể thanh toán lại trong chi tiết đơn.',
+            HttpStatus.BAD_GATEWAY,
+          ),
+      };
     });
   }
 
+  /** `prepare` sees the locked order: it returns what to charge, null when already paid, or throws. */
   private async openTransaction(
-    order: Order & { _count: { paymentAttempts: number } },
-    input: {
-      purpose: PaymentPurpose;
-      amount: bigint;
-      expiresAt: Date | null;
-      description: string;
-      returnUrl: string;
-      onDown: () => BusinessException;
-    },
-  ): Promise<string> {
-    // yyMMdd + order code digits + 2-digit attempt, e.g. 2612122026001001: unique, digits only and
-    // short, as ZaloPay's app_trans_id requires (format yyMMddxxxxxxxxx, max 40). MH-2026-0001 and
-    // DR-2026-0001 have the same digits, so custom orders get a 9 in front of theirs.
-    const attemptNo = String(order._count.paymentAttempts + 1).padStart(2, '0');
-    const kindDigit = order.kind === 'CUSTOM' ? '9' : '';
-    const reference = `${vnDatePrefix()}${kindDigit}${order.code.replace(/\D/g, '')}${attemptNo}`;
-    const attempt = await this.prisma.paymentAttempt.create({
-      data: {
-        orderId: order.id,
-        provider: this.gateway.provider,
-        reference,
-        purpose: input.purpose,
-        amount: input.amount,
-        expiresAt: input.expiresAt,
-      },
+    orderId: string,
+    prepare: (order: Order) => TransactionInput | null,
+  ): Promise<string | null> {
+    const opened = await this.prisma.$transaction(async (tx) => {
+      // Parallel retries would count the same attempts and build the same reference without this lock.
+      await tx.$queryRaw`SELECT id FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
+      const order = await tx.order.findUniqueOrThrow({
+        where: { id: orderId },
+        include: { _count: { select: { paymentAttempts: true } } },
+      });
+      const input = prepare(order);
+      if (!input) return null;
+      // yyMMdd + order code digits + 2-digit attempt, e.g. 2612122026001001: unique, digits only and
+      // short, as ZaloPay's app_trans_id requires (format yyMMddxxxxxxxxx, max 40). MH-2026-0001 and
+      // DR-2026-0001 have the same digits, so custom orders get a 9 in front of theirs.
+      const attemptNo = String(order._count.paymentAttempts + 1).padStart(2, '0');
+      const kindDigit = order.kind === 'CUSTOM' ? '9' : '';
+      const reference = `${vnDatePrefix()}${kindDigit}${order.code.replace(/\D/g, '')}${attemptNo}`;
+      const attempt = await tx.paymentAttempt.create({
+        data: {
+          orderId: order.id,
+          provider: this.gateway.provider,
+          reference,
+          purpose: input.purpose,
+          amount: input.amount,
+          expiresAt: input.expiresAt,
+        },
+      });
+      return { attempt, reference, input };
     });
+    if (!opened) return null;
+    // The gateway is called after the commit, so a slow answer never holds the order row.
+    const { attempt, reference, input } = opened;
     try {
       const { payUrl } = await this.gateway.createPayment({
         reference,

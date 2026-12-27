@@ -50,6 +50,7 @@ Tra cứu toàn sàn thuộc UC-35. Admin không được chuyển trạng thái
 | Phần | Cách làm |
 |---|---|
 | Mở giao dịch | `OrderPaymentService.startDeposit(orderId)`: tra giao dịch cũ với cổng trước, rồi tạo `payment_attempts` `DEPOSIT` với `amount = deposit_due`, `expires_at = deposit_due_at`. Trả `null` khi cọc đã được thanh toán. Đơn không còn Chờ sản xuất và Chưa thanh toán, hoặc quá hạn: `ERR-UC20-07` |
+| Bấm thanh toán cùng lúc | Áp dụng cho cả đơn mua (`startPayment`) và cọc. Khóa dòng đơn (`SELECT … FOR UPDATE`), kiểm tra lại trạng thái và hạn, đếm số lần rồi ghi `payment_attempts` trong một transaction; commit xong mới gọi cổng. Mỗi yêu cầu nhận một `payUrl` với mã giao dịch riêng. Trả cả hai thì khoản thứ hai được hoàn với lý do `LATE_PAYMENT` |
 | Mã giao dịch | `yyMMdd` + chữ số của mã đơn + số lần. Đơn DR thêm số `9` trước mã đơn, vì `MH-2026-0001` và `DR-2026-0001` có cùng chữ số |
 | Nhận kết quả | Chung webhook và `apply`, rẽ nhánh theo `purpose`. Cọc thành công: đơn giữ Chờ sản xuất, `payment_state = DEPOSIT_PAID`, ghi `order_events` `DEPOSIT_PAID`, gửi NT-UC20-05. Kết quả trùng chỉ áp dụng một lần; sai số tiền thì bỏ qua |
 | Quá hạn | Job `order.expire-deposits` (mỗi phút): tra cổng trước, còn chưa thanh toán và quá `deposit_due_at` thì hủy đơn, ghi `DEPOSIT_EXPIRED`, gửi NT-UC33-10 cho hai bên. Không cộng tồn kho |

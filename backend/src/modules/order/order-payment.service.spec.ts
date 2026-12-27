@@ -135,7 +135,16 @@ function setup(
     },
     orderEvent: { create: jest.fn(() => Promise.resolve({})) },
   };
-  const prisma = { ...db, $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(db)) };
+  // One transaction at a time, like the order row lock.
+  let last: Promise<unknown> = Promise.resolve();
+  const prisma = {
+    ...db,
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => {
+      const run = last.then(() => fn(db));
+      last = run.catch(() => undefined);
+      return run;
+    }),
+  };
   const outbox = {
     emit: jest.fn((_tx, input: { recipients: { template: string }[] }) => {
       emitted.push(...input.recipients.map((r) => r.template));
@@ -157,7 +166,7 @@ function setup(
     refunds as unknown as RefundService,
     gateway,
   );
-  return { service, order, attempts, stock, emitted, gateway, refunds };
+  return { service, order, attempts, stock, emitted, gateway, refunds, db };
 }
 
 const codeOf = (p: Promise<unknown>) =>
@@ -218,6 +227,28 @@ describe('OrderPaymentService (UC-31 online payment)', () => {
   ])('ERR-UC31-09: cannot retry an order that is %s', async (_l, patch) => {
     const { service } = setup(patch);
     expect(await codeOf(service.retry('b1', 'o1'))).toBe('ERR-UC31-09');
+  });
+
+  it('two retries at the same time both get a pay URL, each with its own reference', async () => {
+    const { service, attempts, db } = setup();
+    const results = await Promise.all([service.retry('b1', 'o1'), service.retry('b1', 'o1')]);
+    expect(results.map((r) => r.payUrl)).toEqual(['http://pay', 'http://pay']);
+    expect(attempts.slice(1).map((a) => a.reference)).toEqual([
+      `${vnDatePrefix()}2026000102`,
+      `${vnDatePrefix()}2026000103`,
+    ]);
+    expect(db.$queryRaw).toHaveBeenCalledTimes(2);
+  });
+
+  it('opens nothing when the order was paid or cancelled before the lock', async () => {
+    const paid = setup({ state: 'PENDING_CONFIRM', paymentState: 'PAID' });
+    expect(await paid.service.startPayment('o1')).toBeNull();
+    const cancelled = setup({ state: 'CANCELLED' });
+    expect(await codeOf(cancelled.service.startPayment('o1'))).toBe('ERR-UC31-09');
+    for (const env of [paid, cancelled]) {
+      expect(env.attempts).toHaveLength(1);
+      expect(env.gateway.createPayment).not.toHaveBeenCalled();
+    }
   });
 
   it('ERR-UC31-06: gateway down keeps the order waiting and records the failed attempt', async () => {
@@ -314,6 +345,16 @@ describe('OrderPaymentService deposits of custom orders (UC-20 step 8-9, UC-33 A
         returnUrl: '/custom-orders/o1?deposit=return',
       }),
     );
+  });
+
+  it('two deposit retries at the same time both get a pay URL, each with its own reference', async () => {
+    const { service, attempts } = custom();
+    const urls = await Promise.all([service.startDeposit('o1'), service.startDeposit('o1')]);
+    expect(urls).toEqual(['http://pay', 'http://pay']);
+    expect(attempts.map((a) => a.reference)).toEqual([
+      `${vnDatePrefix()}92026000101`,
+      `${vnDatePrefix()}92026000102`,
+    ]);
   });
 
   it('never shares a reference with the ready order of the same number', async () => {

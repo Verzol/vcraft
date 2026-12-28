@@ -51,7 +51,9 @@ function setup(accounts: FakeAccount[]) {
       }),
     },
   };
-  const config = { get: (_key: string, fallback: unknown) => (_key === 'BCRYPT_ROUNDS' ? 4 : fallback) };
+  const config = {
+    get: (_key: string, fallback: unknown) => (_key === 'BCRYPT_ROUNDS' ? 4 : fallback),
+  };
   const sessions = {
     create: jest.fn(() =>
       Promise.resolve({ token: 'tok', session: { id: 's-1', expiresAt: new Date() } }),
@@ -170,7 +172,9 @@ describe('AuthService.register (UC-03)', () => {
 
   it('TC-3.2, TC-3.7: rejects an email already used by any role, ignoring case and spaces', async () => {
     const { service, prisma } = setup([buyer({ email: 'lan.tran@gmail.com' })]);
-    expect(await codeOf(service.register(form({ email: 'Lan.Tran@Gmail.com ' })))).toBe('ERR-UC03-01');
+    expect(await codeOf(service.register(form({ email: 'Lan.Tran@Gmail.com ' })))).toBe(
+      'ERR-UC03-01',
+    );
     expect(prisma.account.create).not.toHaveBeenCalled();
   });
 

@@ -198,8 +198,8 @@ describe('NotificationService (UC-29)', () => {
 
     it('does not skip the only unread row left after the cursor was marked read', async () => {
       prisma.notification.findFirst.mockResolvedValue({ id: NOTIF_2 });
-      prisma.notification.findMany.mockImplementation(
-        async ({ skip = 0 }: { skip?: number }) => [makeRow({ id: NOTIF_1 })].slice(skip),
+      prisma.notification.findMany.mockImplementation(async ({ skip = 0 }: { skip?: number }) =>
+        [makeRow({ id: NOTIF_1 })].slice(skip),
       );
 
       const res = await service.list(USER_A, { filter: 'unread', cursor: NOTIF_2 });

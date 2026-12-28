@@ -44,7 +44,8 @@ export class SellerShopController {
 
   @Post('change-requests/:id/acknowledge')
   @ApiOperation({
-    summary: 'Ẩn thông báo yêu cầu đổi tên hoặc địa chỉ bị từ chối trên mọi thiết bị (UC-07 Alt-08)',
+    summary:
+      'Ẩn thông báo yêu cầu đổi tên hoặc địa chỉ bị từ chối trên mọi thiết bị (UC-07 Alt-08)',
   })
   acknowledgeChange(@CurrentUser() user: AuthenticatedUser, @UuidParam('id') id: string) {
     return this.shops.acknowledgeChange(user, id);

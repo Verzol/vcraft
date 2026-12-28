@@ -38,12 +38,22 @@ Email là **`<vai trò>@vcraft.vn`**. Mật khẩu chung: **`Vcraft@2026`**. Đ�
 | `monitor@vcraft.vn` | Admin · giám sát | UC-35 |
 | `admin.locked@vcraft.vn` | Admin · đã khóa | UC-04 Alt-10 (`ERR-UC04-07`), UC-34 |
 | `artisan@vcraft.vn` | Artisan · xưởng đang hoạt động | Kênh Xưởng, sản phẩm, lô QR |
+| `artisan2@vcraft.vn` … `artisan5@vcraft.vn` | Artisan · 4 xưởng đang hoạt động khác | Tìm kiếm, bộ lọc, bản đồ, gửi yêu cầu cho nhiều xưởng |
 | `artisan.new@vcraft.vn` | Artisan · xưởng đang chuẩn bị | Checklist mở xưởng (UC-13) |
 | `artisan.paused@vcraft.vn` | Artisan · xưởng tạm ngừng | Gian hàng tạm ngừng |
 | `buyer@vcraft.vn`, `buyer2@vcraft.vn` | Buyer | Mua hàng, RFQ, quyền giữa 2 người mua |
 | `buyer.pending@vcraft.vn` | Buyer · hồ sơ bán hàng chờ duyệt | UC-02, UC-04 Alt-05 (`ERR-UC04-04`) |
 
 Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraft.vn"}`, copy `token`, bấm **Authorize**, dán vào ô Bearer.
+
+### Seed catalog (UC-08, UC-10)
+
+7 xưởng (5 đang hoạt động) và 104 sản phẩm thuộc 5 phân loại, có sản phẩm hết hàng và chỉ đặt riêng. Dữ liệu nằm ở `backend/prisma/seed-catalog.ts`.
+
+| Rules | Detail |
+|---|---|
+| Chạy lại `npm run db:seed` | Chỉ thêm sản phẩm còn thiếu, không ghi đè sản phẩm đã sửa |
+| Ảnh sản phẩm | Hình minh họa vẽ sẵn, chỉ nạp khi `STORAGE_DRIVER=minio` |
 
 ### Seed orders (UC-32, UC-33)
 

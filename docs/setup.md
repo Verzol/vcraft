@@ -67,7 +67,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 | `MH-2025-0114` | Chờ xác nhận, đã thanh toán ZaloPay | Nhận tại xưởng | Buyer hủy, có hoàn tiền (UC-33 Main Flow) |
 | `MH-2025-0115` | Đang chuẩn bị, đã thanh toán ZaloPay | Xưởng tự giao | Xưởng hủy, có hoàn tiền (UC-33 Alt-01) |
 
-Đơn `0114`, `0115` có giao dịch thanh toán giả (`SEED2025011x`). Với `PAYMENT_DRIVER=mock` hoàn tiền thành công sau job `order.send-refunds`; đặt `MOCK_REFUND=fail` (thử lại rồi thất bại) hoặc `MOCK_REFUND=permanent` (thất bại ngay) để xem banner hoàn tiền. Với `PAYMENT_DRIVER=zalopay` cổng không biết giao dịch này nên hoàn tiền dừng ngay ở `FAILED` (banner ERR-UC33-08); muốn thử hoàn tiền thật thì đặt và trả một đơn mới qua ZaloPay sandbox rồi hủy.
+Đơn `0114`, `0115` có giao dịch thanh toán giả (`SEED2025011x`). Với `PAYMENT_DRIVER=mock` hoàn tiền thành công sau job `order.send-refunds`; đặt `MOCK_REFUND=fail` (thử lại rồi thất bại) hoặc `MOCK_REFUND=permanent` (thất bại ngay) để xem banner hoàn tiền. Với `PAYMENT_DRIVER=zalopay` cổng không biết giao dịch này nên hoàn tiền dừng ngay ở `FAILED` (banner ERR-UC33-08); muốn thử hoàn tiền thì đặt và trả một đơn mới qua ZaloPay sandbox rồi hủy, với `ZALOPAY_REFUND_MODE=mock` vì sandbox chặn API hoàn tiền ([vendor/README.md](design/vendor/README.md#not-covered-by-the-spec)).
 
 Chạy job ngay không cần chờ: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`.
 
@@ -115,7 +115,7 @@ Mỗi lần `npm run db:seed` đặt lại tên, địa chỉ, ghim của 2 xư�
 | Kiểm tra trước khi mở PR | `npm run check` |
 | Chẩn đoán lỗi | `npm run doctor` |
 | Xóa sạch dữ liệu Docker | `npm run infra:destroy` rồi `npm run setup` |
-| Dùng ZaloPay sandbox thay cổng giả lập | Trong `backend/.env`: `PAYMENT_DRIVER=zalopay`, điền `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (lấy theo [vendor/README.md](design/vendor/README.md#not-covered-by-the-spec)), rồi chạy lại API. Thanh toán bằng thẻ ATM test của ZaloPay. Ở máy local ZaloPay không gọi được webhook vào `localhost`; kết quả được tra với cổng khi quay lại trang đơn, khi bấm Kiểm tra lại kết quả và mỗi phút |
+| Dùng ZaloPay sandbox thay cổng giả lập | Trong `backend/.env`: `PAYMENT_DRIVER=zalopay`, điền `ZALOPAY_APP_ID`, `ZALOPAY_KEY1`, `ZALOPAY_KEY2` (lấy theo [vendor/README.md](design/vendor/README.md#not-covered-by-the-spec)), đặt `ZALOPAY_REFUND_MODE=mock` để giả lập riêng bước hoàn tiền, rồi chạy lại API. App demo 554 chỉ cho quét QR bằng app ZaloPay Sandbox trên điện thoại, không nhận thẻ test. Ở máy local ZaloPay không gọi được webhook vào `localhost`; kết quả được tra với cổng khi quay lại trang đơn, khi bấm Kiểm tra lại kết quả và mỗi phút |
 
 ## 5. Troubleshooting
 

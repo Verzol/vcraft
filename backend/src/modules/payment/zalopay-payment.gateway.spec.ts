@@ -13,15 +13,23 @@ const config = {
   getOrThrow: (k: string) => env[k],
 } as unknown as ConfigService;
 
-function setup(responses: unknown[]) {
+function setup(responses: unknown[], extra: Record<string, string> = {}) {
   const calls: { url: string; body: Record<string, string> }[] = [];
   const fetchMock = jest.fn((url: string, init: { body: URLSearchParams }) => {
     calls.push({ url, body: Object.fromEntries(init.body) });
     return Promise.resolve({ ok: true, json: () => Promise.resolve(responses.shift()) });
   });
   global.fetch = fetchMock as unknown as typeof fetch;
-  return { gateway: new ZaloPayPaymentGateway(config), calls };
+  const cfg = { ...config, get: (k: string, d?: unknown) => extra[k] ?? env[k] ?? d };
+  return { gateway: new ZaloPayPaymentGateway(cfg as unknown as ConfigService), calls };
 }
+
+const refundInput = {
+  idempotencyKey: 'pay-1:cancel',
+  paymentReference: 'r1',
+  amount: 450000n,
+  reason: 'Hủy đơn',
+};
 
 describe('ZaloPayPaymentGateway (UC-31 BR-6)', () => {
   it('vnDatePrefix uses Vietnam time', () => {
@@ -99,6 +107,8 @@ describe('ZaloPayPaymentGateway (UC-31 BR-6)', () => {
     [{ return_code: 3, is_processing: true }, 'PENDING'],
     [{ return_code: 2, sub_return_code: -329 }, 'FAILED'],
     [{ return_code: 2, sub_return_code: -322 }, 'EXPIRED'],
+    [{ return_code: 2, sub_return_code: -54, is_processing: true }, 'EXPIRED'],
+    [{ return_code: 2, is_processing: true }, 'PENDING'],
   ])('query %p maps to %s; MAC is app_id|app_trans_id|key1', async (response, status) => {
     const { gateway, calls } = setup([response]);
     expect(await gateway.queryStatus('2612122026001001')).toBe(status);
@@ -109,6 +119,7 @@ describe('ZaloPayPaymentGateway (UC-31 BR-6)', () => {
     const { gateway, calls } = setup([
       { return_code: 1, zp_trans_id: 777 },
       { return_code: 1, refund_id: 5 },
+      { return_code: 1 },
     ]);
     const res = await gateway.refund({
       idempotencyKey: 'pay-1:cancel',
@@ -123,6 +134,38 @@ describe('ZaloPayPaymentGateway (UC-31 BR-6)', () => {
       hmac('test-key-1', [b.app_id, b.zp_trans_id, b.amount, b.description, b.timestamp].join('|')),
     );
     expect(b.zp_trans_id).toBe('777');
+  });
+
+  it.each([
+    [{ return_code: 1 }, 'SUCCEEDED'],
+    [{ return_code: 3 }, 'PENDING'],
+    [{ return_code: 2 }, 'FAILED'],
+    [{ return_code: -1 }, 'PENDING'],
+  ])('an accepted refund takes its result from query_refund: %p is %s', async (looked, state) => {
+    const { gateway, calls } = setup([
+      { return_code: 1, zp_trans_id: 777 },
+      { return_code: 1 },
+      looked,
+    ]);
+    const res = await gateway.refund(refundInput);
+    expect(res.state).toBe(state);
+    expect(calls[2].url).toBe('https://zp.test/v2/query_refund');
+    expect(res.providerRef).toBe(calls[1].body.m_refund_id);
+  });
+
+  it('ZALOPAY_REFUND_MODE=mock simulates the refund of a paid transaction without calling /refund', async () => {
+    const { gateway, calls } = setup([{ return_code: 1, zp_trans_id: 777 }], {
+      ZALOPAY_REFUND_MODE: 'mock',
+    });
+    const res = await gateway.refund(refundInput);
+    expect(res.state).toBe('SUCCEEDED');
+    expect(res.providerRef).toMatch(/^MOCK-REFUND-\d+$/);
+    expect(calls.map((c) => c.url)).toEqual(['https://zp.test/v2/query']);
+  });
+
+  it('ZALOPAY_REFUND_MODE=mock still refuses a payment ZaloPay never received', async () => {
+    const { gateway } = setup([{ return_code: 2 }], { ZALOPAY_REFUND_MODE: 'mock' });
+    expect(await gateway.refund(refundInput)).toMatchObject({ state: 'FAILED', permanent: true });
   });
 
   it('refund of a payment ZaloPay reports as failed stops for good (UC-33 BR-11)', async () => {

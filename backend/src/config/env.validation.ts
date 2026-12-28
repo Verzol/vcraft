@@ -32,6 +32,8 @@ export type SchedulerMode = (typeof SCHEDULER_MODES)[number];
 
 export const PAYMENT_DRIVERS = ['mock', 'zalopay'] as const;
 export type PaymentDriver = (typeof PAYMENT_DRIVERS)[number];
+export const ZALOPAY_REFUND_MODES = ['live', 'mock'] as const;
+export type ZaloPayRefundMode = (typeof ZALOPAY_REFUND_MODES)[number];
 
 const toBool = ({ value }: { value: unknown }) =>
   value === undefined || value === '' ? undefined : String(value).toLowerCase() === 'true';
@@ -150,6 +152,9 @@ export class EnvVars {
   @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_KEY1?: string;
   @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_KEY2?: string;
   ZALOPAY_ENDPOINT = 'https://sb-openapi.zalopay.vn/v2';
+  /** mock = refunds are simulated while payments stay real (the sandbox blocks /refund). */
+  @IsIn(ZALOPAY_REFUND_MODES)
+  ZALOPAY_REFUND_MODE: ZaloPayRefundMode = 'live';
   /** Public URL ZaloPay calls after a payment (`…/api/v1/payments/webhooks/zalopay`); empty = the app's registered one. */
   @Transform(emptyToUndefined) @IsOptional() @IsString() ZALOPAY_CALLBACK_URL?: string;
 }
@@ -186,6 +191,15 @@ export function validateEnv(raw: Record<string, unknown>): EnvVars {
     if (env.PAYMENT_DRIVER === 'mock' && raw.ALLOW_MOCK_PAYMENTS !== 'true') {
       problems.push(
         'PAYMENT_DRIVER: mock is not allowed in production (set ALLOW_MOCK_PAYMENTS=true for staging demos)',
+      );
+    }
+    if (
+      env.PAYMENT_DRIVER === 'zalopay' &&
+      env.ZALOPAY_REFUND_MODE === 'mock' &&
+      raw.ALLOW_MOCK_PAYMENTS !== 'true'
+    ) {
+      problems.push(
+        'ZALOPAY_REFUND_MODE: mock is not allowed in production (set ALLOW_MOCK_PAYMENTS=true for staging demos)',
       );
     }
     if (env.SCHEDULER_MODE === 'http' && (!env.JOBS_INVOKER_EMAIL || !env.JOBS_AUDIENCE)) {

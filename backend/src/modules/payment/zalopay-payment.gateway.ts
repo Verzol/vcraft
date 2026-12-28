@@ -13,6 +13,9 @@ import {
 
 const TIMEOUT_MS = 10_000;
 
+/** /query sub_return_code of an order nobody paid in time: -322 in the spec, -54 seen on the sandbox. */
+const EXPIRED_CODES = [-322, -54];
+
 /** yyMMdd in Vietnam time, the prefix ZaloPay expects on app_trans_id and m_refund_id. */
 export function vnDatePrefix(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
@@ -32,6 +35,7 @@ export const hmac = (key: string, input: string) =>
  * ZaloPay v2 sandbox adapter (BR-6, Alt-02). Our payment reference is used as `app_trans_id`, so it
  * must start with yyMMdd (Vietnam time) and stay within 40 characters (OrderPaymentService builds it).
  * MACs: create and query use key1, the callback is signed with key2.
+ * ZALOPAY_REFUND_MODE=mock simulates only the refund, because the sandbox answers /refund with HTTP 403.
  */
 @Injectable()
 export class ZaloPayPaymentGateway implements IPaymentGateway {
@@ -124,11 +128,10 @@ export class ZaloPayPaymentGateway implements IPaymentGateway {
   async queryStatus(reference: string): Promise<ProviderPaymentStatus> {
     const res = await this.query(reference);
     if (res.return_code === 1) return 'SUCCEEDED';
+    // Checked before is_processing, which the sandbox leaves true on an expired order.
+    if (res.return_code === 2 && EXPIRED_CODES.includes(res.sub_return_code ?? 0)) return 'EXPIRED';
     if (res.return_code === 3 || res.is_processing) return 'PENDING';
-    if (res.return_code === 2) {
-      // -322: the payment code expired; anything else that ZaloPay calls FAIL is a failure.
-      return res.sub_return_code === -322 ? 'EXPIRED' : 'FAILED';
-    }
+    if (res.return_code === 2) return 'FAILED';
     throw new Error(`ZaloPay query error ${res.return_code}: ${res.return_message ?? ''}`);
   }
 
@@ -148,6 +151,10 @@ export class ZaloPayPaymentGateway implements IPaymentGateway {
     )
       .toString()
       .slice(0, 12);
+    if (this.config.get<string>('ZALOPAY_REFUND_MODE') === 'mock') {
+      this.logger.warn(`Simulated refund of ${input.paymentReference}: no money moved at ZaloPay`);
+      return { state: 'SUCCEEDED', providerRef: `MOCK-REFUND-${digits}` };
+    }
     const body = {
       app_id: Number(this.appId),
       m_refund_id: `${vnDatePrefix()}_${this.appId}_${digits}`,
@@ -167,13 +174,27 @@ export class ZaloPayPaymentGateway implements IPaymentGateway {
       // The request may have reached ZaloPay: keep its id so the next try looks it up first.
       return { state: 'PENDING', providerRef: body.m_refund_id, error: String(err) };
     }
-    if (res.return_code === 1) return { state: 'SUCCEEDED', providerRef: body.m_refund_id };
+    if (res.return_code === 1) return this.refundOutcome(body.m_refund_id);
     if (res.return_code === 3) return { state: 'PENDING', providerRef: body.m_refund_id };
     return {
       state: 'FAILED',
       providerRef: body.m_refund_id,
       error: `${res.return_code} ${res.return_message ?? ''}`,
     };
+  }
+
+  /** /refund only confirms that ZaloPay received the request; /query_refund has the final result. */
+  private async refundOutcome(providerRef: string): Promise<RefundResult> {
+    try {
+      const state = await this.queryRefund(providerRef);
+      return {
+        state,
+        providerRef,
+        ...(state === 'FAILED' ? { error: 'ZaloPay reports the refund as failed' } : {}),
+      };
+    } catch (err) {
+      return { state: 'PENDING', providerRef, error: String(err) };
+    }
   }
 
   async queryRefund(providerRef: string): Promise<RefundResult['state']> {

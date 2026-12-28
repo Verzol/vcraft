@@ -31,7 +31,8 @@ function setup(initial: FakeAccount[]) {
       return (clause.OR as Record<string, unknown>[]).some((sub) => matchesClause(a, sub));
     }
     if (clause.adminGrants) {
-      const group = (clause.adminGrants as { some?: { permissionGroup?: PermissionGroup } })?.some?.permissionGroup;
+      const group = (clause.adminGrants as { some?: { permissionGroup?: PermissionGroup } })?.some
+        ?.permissionGroup;
       return group ? a.adminGrants.some((g) => g.permissionGroup === group) : false;
     }
     if (clause.fullName) {
@@ -62,14 +63,17 @@ function setup(initial: FakeAccount[]) {
     account: {
       count: jest.fn(({ where }) => Promise.resolve(filterAccounts(where).length)),
       findMany: jest.fn(({ where, skip = 0, take }) => {
-        const sorted = filterAccounts(where).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        const sorted = filterAccounts(where).sort(
+          (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+        );
         const sliced = take !== undefined ? sorted.slice(skip, skip + take) : sorted;
         return Promise.resolve(sliced);
       }),
       findFirst: jest.fn(({ where }) => {
         const found = accounts.find((a) => {
           if (where.id && a.id !== where.id) return false;
-          if (where.email?.equals && a.email.toLowerCase() !== where.email.equals.toLowerCase()) return false;
+          if (where.email?.equals && a.email.toLowerCase() !== where.email.equals.toLowerCase())
+            return false;
           if (where.accountType?.in && !where.accountType.in.includes(a.accountType)) return false;
           return true;
         });
@@ -100,7 +104,8 @@ function setup(initial: FakeAccount[]) {
         if (data.adminStatus !== undefined) target.adminStatus = data.adminStatus;
         if (data.lockReason !== undefined) target.lockReason = data.lockReason;
         if (data.passwordHash !== undefined) target.passwordHash = data.passwordHash;
-        if (data.failedLoginAttempts !== undefined) target.failedLoginAttempts = data.failedLoginAttempts;
+        if (data.failedLoginAttempts !== undefined)
+          target.failedLoginAttempts = data.failedLoginAttempts;
         if (data.lockedUntil !== undefined) target.lockedUntil = data.lockedUntil;
         if (data.adminGrants?.create) target.adminGrants = [...data.adminGrants.create];
         return Promise.resolve({ ...target, adminGrants: [...target.adminGrants] });
@@ -125,7 +130,9 @@ function setup(initial: FakeAccount[]) {
     ...tx,
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
   };
-  const config = { get: (_key: string, fallback: unknown) => (_key === 'BCRYPT_ROUNDS' ? 4 : fallback) };
+  const config = {
+    get: (_key: string, fallback: unknown) => (_key === 'BCRYPT_ROUNDS' ? 4 : fallback),
+  };
   const service = new AdminAccountsService(
     prisma as unknown as PrismaService,
     config as unknown as ConfigService,
@@ -200,7 +207,10 @@ describe('AdminAccountsService (UC-34)', () => {
     const byPhone = await service.list({ q: '09123456' });
     expect(byPhone.items.map((a) => a.id)).toEqual(['admin-2', 'admin-1']);
 
-    const byEmailAndGroup = await service.list({ q: 'locked@', permissionGroup: PermissionGroup.TRANSACTION_MONITORING });
+    const byEmailAndGroup = await service.list({
+      q: 'locked@',
+      permissionGroup: PermissionGroup.TRANSACTION_MONITORING,
+    });
     expect(byEmailAndGroup.items.map((a) => a.id)).toEqual(['admin-2']);
   });
 
@@ -249,7 +259,12 @@ describe('AdminAccountsService (UC-34)', () => {
 
   it('AC-03: rejects duplicate email across any role (case-insensitive) with ERR-UC34-02', async () => {
     const buyer: FakeAccount = {
-      ...regularAdmin({ id: 'buyer-1', email: 'lan.tran@gmail.com', accountType: AccountType.BUYER, adminStatus: null }),
+      ...regularAdmin({
+        id: 'buyer-1',
+        email: 'lan.tran@gmail.com',
+        accountType: AccountType.BUYER,
+        adminStatus: null,
+      }),
     };
     const { service, prisma } = setup([superAdmin(), buyer]);
 
@@ -323,7 +338,13 @@ describe('AdminAccountsService (UC-34)', () => {
     expect(locked.lockReason).toBe('Cán bộ chuyển công tác');
     expect(revokedFor).toEqual(['admin-1']);
 
-    const unlocked = await service.setLockStatus('admin-1', 'super-1', AdminStatus.ACTIVE, undefined, SUPER_PASSWORD);
+    const unlocked = await service.setLockStatus(
+      'admin-1',
+      'super-1',
+      AdminStatus.ACTIVE,
+      undefined,
+      SUPER_PASSWORD,
+    );
     expect(unlocked.adminStatus).toBe(AdminStatus.ACTIVE);
     expect(unlocked.lockReason).toBeNull();
     expect(unlocked.adminGrants).toEqual([PermissionGroup.NEWS]);
@@ -351,10 +372,12 @@ describe('AdminAccountsService (UC-34)', () => {
       ),
     ).toBe('ERR-UC34-03');
     expect(
-      await codeOf(service.setLockStatus('super-1', 'super-1', AdminStatus.LOCKED, undefined, SUPER_PASSWORD)),
+      await codeOf(
+        service.setLockStatus('super-1', 'super-1', AdminStatus.LOCKED, undefined, SUPER_PASSWORD),
+      ),
     ).toBe('ERR-UC34-03');
-    expect(await codeOf(service.resetPassword('super-1', 'super-1', 'NewPass2026', SUPER_PASSWORD))).toBe(
-      'ERR-UC34-03',
-    );
+    expect(
+      await codeOf(service.resetPassword('super-1', 'super-1', 'NewPass2026', SUPER_PASSWORD)),
+    ).toBe('ERR-UC34-03');
   });
 });

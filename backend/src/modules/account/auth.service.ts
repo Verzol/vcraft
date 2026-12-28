@@ -22,22 +22,46 @@ export const LoginError = {
 
 /** UC-03 Error Messages; texts match docs/design/error-codes.md. */
 const RegisterError = {
-  EMAIL_TAKEN: ['ERR-UC03-01', 'Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập.', HttpStatus.CONFLICT],
-  WEAK_PASSWORD: ['ERR-UC03-02', 'Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số.', HttpStatus.UNPROCESSABLE_ENTITY],
-  PASSWORD_MISMATCH: ['ERR-UC03-03', 'Mật khẩu nhập lại không khớp.', HttpStatus.UNPROCESSABLE_ENTITY],
+  EMAIL_TAKEN: [
+    'ERR-UC03-01',
+    'Email này đã được sử dụng. Vui lòng dùng email khác hoặc đăng nhập.',
+    HttpStatus.CONFLICT,
+  ],
+  WEAK_PASSWORD: [
+    'ERR-UC03-02',
+    'Mật khẩu cần từ 8 đến 64 ký tự, gồm cả chữ và số.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  ],
+  PASSWORD_MISMATCH: [
+    'ERR-UC03-03',
+    'Mật khẩu nhập lại không khớp.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  ],
   INVALID_NAME: ['ERR-UC03-04', 'Vui lòng nhập họ tên.', HttpStatus.UNPROCESSABLE_ENTITY],
-  INVALID_EMAIL: ['ERR-UC03-04', 'Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com.', HttpStatus.UNPROCESSABLE_ENTITY],
-  TERMS_NOT_ACCEPTED: ['ERR-UC03-05', 'Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản.', HttpStatus.UNPROCESSABLE_ENTITY],
+  INVALID_EMAIL: [
+    'ERR-UC03-04',
+    'Email chưa đúng định dạng, ví dụ: lan.tran@gmail.com.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  ],
+  TERMS_NOT_ACCEPTED: [
+    'ERR-UC03-05',
+    'Vui lòng đồng ý Điều khoản sử dụng để tạo tài khoản.',
+    HttpStatus.UNPROCESSABLE_ENTITY,
+  ],
 } as const;
 
-const registerError = ([code, message, status]: (typeof RegisterError)[keyof typeof RegisterError], field: string) =>
-  new BusinessException(code, message, status, { field });
+const registerError = (
+  [code, message, status]: (typeof RegisterError)[keyof typeof RegisterError],
+  field: string,
+) => new BusinessException(code, message, status, { field });
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** UC-03 Data Fields: 8 to 64 characters with at least one letter and one digit. */
 export function isValidPassword(password: string): boolean {
-  return password.length >= 8 && password.length <= 64 && /\p{L}/u.test(password) && /\d/.test(password);
+  return (
+    password.length >= 8 && password.length <= 64 && /\p{L}/u.test(password) && /\d/.test(password)
+  );
 }
 
 /** Compared against when the email is unknown, so both paths cost one bcrypt check (BR-4). */
@@ -127,11 +151,13 @@ export class AuthService {
     const email = input.email.trim().toLowerCase();
     if (!fullName) throw registerError(RegisterError.INVALID_NAME, 'fullName');
     if (!EMAIL_PATTERN.test(email)) throw registerError(RegisterError.INVALID_EMAIL, 'email');
-    if (!isValidPassword(input.password)) throw registerError(RegisterError.WEAK_PASSWORD, 'password');
+    if (!isValidPassword(input.password))
+      throw registerError(RegisterError.WEAK_PASSWORD, 'password');
     if (input.confirmPassword !== input.password) {
       throw registerError(RegisterError.PASSWORD_MISMATCH, 'confirmPassword');
     }
-    if (input.acceptTerms !== true) throw registerError(RegisterError.TERMS_NOT_ACCEPTED, 'acceptTerms');
+    if (input.acceptTerms !== true)
+      throw registerError(RegisterError.TERMS_NOT_ACCEPTED, 'acceptTerms');
 
     const taken = await this.prisma.account.findFirst({
       where: { email: { equals: email, mode: 'insensitive' } },
@@ -139,7 +165,10 @@ export class AuthService {
     });
     if (taken) throw registerError(RegisterError.EMAIL_TAKEN, 'email');
 
-    const passwordHash = await bcrypt.hash(input.password, Number(this.config.get('BCRYPT_ROUNDS', 10)));
+    const passwordHash = await bcrypt.hash(
+      input.password,
+      Number(this.config.get('BCRYPT_ROUNDS', 10)),
+    );
     let account: Pick<Account, 'id' | 'accountType'>;
     try {
       account = await this.prisma.account.create({

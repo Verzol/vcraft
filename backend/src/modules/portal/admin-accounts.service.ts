@@ -62,7 +62,8 @@ function toAdminItem(row: RawAdminAccount): AdminAccountItem {
 function invalidInput(field: string, message?: string) {
   return new BusinessException(
     AdminAccountError.INVALID_INPUT,
-    message ?? 'Thông tin chưa hợp lệ hoặc chưa chọn nhóm quyền. Vui lòng kiểm tra lại các trường được đánh dấu.',
+    message ??
+      'Thông tin chưa hợp lệ hoặc chưa chọn nhóm quyền. Vui lòng kiểm tra lại các trường được đánh dấu.',
     HttpStatus.UNPROCESSABLE_ENTITY,
     { field },
   );
@@ -218,7 +219,10 @@ export class AdminAccountsService {
     });
     if (existing) throw emailTaken();
 
-    const passwordHash = await bcrypt.hash(input.password, Number(this.config.get('BCRYPT_ROUNDS', 10)));
+    const passwordHash = await bcrypt.hash(
+      input.password,
+      Number(this.config.get('BCRYPT_ROUNDS', 10)),
+    );
     try {
       const created = await this.prisma.account.create({
         data: {
@@ -360,7 +364,8 @@ export class AdminAccountsService {
       where: { id: actorId, accountType: AccountType.SUPER_ADMIN },
       select: { passwordHash: true },
     });
-    const ok = Boolean(actor?.passwordHash) && (await bcrypt.compare(actorPassword, actor!.passwordHash!));
+    const ok =
+      Boolean(actor?.passwordHash) && (await bcrypt.compare(actorPassword, actor!.passwordHash!));
     if (!ok) {
       throw invalidInput('actorPassword', 'Mật khẩu xác nhận của Trưởng BQL không đúng.');
     }

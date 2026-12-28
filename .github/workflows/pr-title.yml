@@ -3,8 +3,9 @@
 name: PR title
 
 on:
-  # Chỉ đọc tiêu đề, không checkout code của PR, nên an toàn với pull_request_target.
-  pull_request_target:
+  # Không dùng pull_request_target: GitHub mặc định chặn ở repo public.
+  pull_request:
+    branches: [main]
     types: [opened, reopened, edited, synchronize]
 
 permissions:

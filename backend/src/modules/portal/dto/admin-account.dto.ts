@@ -26,12 +26,21 @@ export class CreateAdminDto {
   @MaxLength(64)
   password!: string;
 
-  @ApiProperty({ enum: PermissionGroup, isArray: true, example: [PermissionGroup.MODERATION_CATALOG] })
+  @ApiProperty({
+    enum: PermissionGroup,
+    isArray: true,
+    example: [PermissionGroup.MODERATION_CATALOG],
+  })
   @IsArray()
   @IsString({ each: true })
   permissionGroups!: string[];
 
-  @ApiProperty({ example: 'Vcraft@2026', maxLength: 64, format: 'password', description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận' })
+  @ApiProperty({
+    example: 'Vcraft@2026',
+    maxLength: 64,
+    format: 'password',
+    description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận',
+  })
   @IsString()
   @MaxLength(64)
   actorPassword!: string;
@@ -49,12 +58,21 @@ export class UpdateAdminDto {
   @MaxLength(15)
   phone?: string;
 
-  @ApiProperty({ enum: PermissionGroup, isArray: true, example: [PermissionGroup.TRANSACTION_MONITORING] })
+  @ApiProperty({
+    enum: PermissionGroup,
+    isArray: true,
+    example: [PermissionGroup.TRANSACTION_MONITORING],
+  })
   @IsArray()
   @IsString({ each: true })
   permissionGroups!: string[];
 
-  @ApiProperty({ example: 'Vcraft@2026', maxLength: 64, format: 'password', description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận' })
+  @ApiProperty({
+    example: 'Vcraft@2026',
+    maxLength: 64,
+    format: 'password',
+    description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận',
+  })
   @IsString()
   @MaxLength(64)
   actorPassword!: string;
@@ -71,7 +89,12 @@ export class LockAdminDto {
   @MaxLength(300)
   reason?: string;
 
-  @ApiProperty({ example: 'Vcraft@2026', maxLength: 64, format: 'password', description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận' })
+  @ApiProperty({
+    example: 'Vcraft@2026',
+    maxLength: 64,
+    format: 'password',
+    description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận',
+  })
   @IsString()
   @MaxLength(64)
   actorPassword!: string;
@@ -83,7 +106,12 @@ export class ResetAdminPasswordDto {
   @MaxLength(64)
   password!: string;
 
-  @ApiProperty({ example: 'Vcraft@2026', maxLength: 64, format: 'password', description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận' })
+  @ApiProperty({
+    example: 'Vcraft@2026',
+    maxLength: 64,
+    format: 'password',
+    description: 'Mật khẩu hiện tại của Trưởng BQL để xác nhận',
+  })
   @IsString()
   @MaxLength(64)
   actorPassword!: string;

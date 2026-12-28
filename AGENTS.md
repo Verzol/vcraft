@@ -62,7 +62,7 @@ npm run infra:up       # start Postgres + MinIO
 npm run dev            # backend + frontend together
 npm run lint           # backend + frontend
 npm run typecheck      # backend + frontend
-npm test               # backend unit tests
+npm test               # backend + frontend unit tests
 npm run db:migrate -- --name <change>   # after editing schema.prisma
 ```
 

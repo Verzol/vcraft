@@ -1,6 +1,6 @@
 # CI/CD
 
-> Trạng thái: đã áp dụng từ 2026-10-30. **CI đang tạm tắt từ 2026-11-18**: PR chưa được kiểm tra tự động, mỗi người tự chạy `npm run check` trước khi mở PR.
+> Trạng thái: đã áp dụng từ 2026-10-30, tạm tắt từ 2026-11-18, bật lại từ 2026-12-25. Chạy `npm run check` trước khi mở PR để biết lỗi sớm.
 
 Frontend, Portal và Backend nằm chung repo này. Mỗi lần ai đó mở Pull Request vào `main`, GitHub Actions tự kiểm tra phần bị thay đổi. Chỉ merge được khi kiểm tra pass và có người approve. Chưa làm deploy tự động.
 
@@ -46,10 +46,11 @@ Ngoài tiêu đề PR, CI chỉ chạy phần liên quan đến file bị đổi
 |---|---|
 | Mọi PR | Tiêu đề PR đúng dạng `<loại>: <mô tả>` |
 | `docs/`, file `.md` | Format Markdown, link giữa các tài liệu không bị gãy |
-| `frontend/` (khi có code) | Lint, kiểm tra kiểu, unit test, build |
-| `backend/` (khi có code) | Lint, unit test, build |
+| `frontend/` | Lint, kiểm tra kiểu, unit test, build, Docker image |
+| `backend/` | Prisma schema, format (Prettier), lint, kiểm tra kiểu, unit test, migration khớp schema, seed chạy được 2 lần, build, Docker image |
+| `docker-compose.yml`, `docker/`, `scripts/`, `package.json`, `.env.example` | Docker Compose hợp lệ, Postgres và MinIO chạy được |
 
-Công cụ cụ thể cho frontend và backend chọn sau khi nhóm chốt framework.
+Format backend sai thì chạy `npm --prefix backend run format`.
 
 ## Quy tắc cho `main`
 
@@ -76,5 +77,5 @@ Phải dùng `-D` vì squash merge tạo commit mới trên `main`, git ở máy
 ## Lộ trình
 
 1. **Đã xong:** kiểm tra tiêu đề PR, kiểm tra tài liệu và các quy tắc cho `main`.
-2. **Khi có code:** thêm kiểm tra cho `frontend/` và `backend/`.
+2. **Đã xong:** kiểm tra `frontend/`, `backend/` và hạ tầng local.
 3. **Khi chốt nơi deploy:** bàn tiếp phần deploy tự động.

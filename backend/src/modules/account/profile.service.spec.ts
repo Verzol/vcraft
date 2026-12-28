@@ -40,7 +40,11 @@ describe('ProfileService (UC-05)', () => {
 
   describe('updateProfile', () => {
     it('TC-5.1, TC-5.6: updates trimmed fullName and valid 10-digit phone without touching email', async () => {
-      prisma.account.update.mockResolvedValue({ ...baseAccount, fullName: 'Trần Minh Anh', phone: '0987654321' });
+      prisma.account.update.mockResolvedValue({
+        ...baseAccount,
+        fullName: 'Trần Minh Anh',
+        phone: '0987654321',
+      });
       prisma.account.findUnique.mockResolvedValue({
         ...baseAccount,
         fullName: 'Trần Minh Anh',
@@ -62,7 +66,11 @@ describe('ProfileService (UC-05)', () => {
     });
 
     it('TC-5.10: allows clearing phone to null (optional for Admin and others)', async () => {
-      prisma.account.update.mockResolvedValue({ ...baseAccount, fullName: 'Cán bộ Kiểm duyệt', phone: null });
+      prisma.account.update.mockResolvedValue({
+        ...baseAccount,
+        fullName: 'Cán bộ Kiểm duyệt',
+        phone: null,
+      });
       prisma.account.findUnique.mockResolvedValue({
         ...baseAccount,
         accountType: AccountType.ADMIN,
@@ -101,13 +109,16 @@ describe('ProfileService (UC-05)', () => {
       ['11-digit phone', { fullName: 'Nguyễn Văn Vinh', phone: '09123456789' }, 'phone'],
       ['phone not starting with 0', { fullName: 'Nguyễn Văn Vinh', phone: '8412345678' }, 'phone'],
       ['non-numeric phone', { fullName: 'Nguyễn Văn Vinh', phone: '091234567a' }, 'phone'],
-    ])('TC-5.3: rejects %s with ERR-UC05-01 and leaves account untouched', async (_label, input, field) => {
-      await expect(service.updateProfile('acc-1', input)).rejects.toMatchObject({
-        code: 'ERR-UC05-01',
-        details: { field },
-      });
-      expect(prisma.account.update).not.toHaveBeenCalled();
-    });
+    ])(
+      'TC-5.3: rejects %s with ERR-UC05-01 and leaves account untouched',
+      async (_label, input, field) => {
+        await expect(service.updateProfile('acc-1', input)).rejects.toMatchObject({
+          code: 'ERR-UC05-01',
+          details: { field },
+        });
+        expect(prisma.account.update).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('changePassword', () => {

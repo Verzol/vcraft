@@ -138,6 +138,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build
       - name: Docker image builds
         run: docker build -t vcraft-web:ci .

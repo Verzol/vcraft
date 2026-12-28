@@ -1,8 +1,8 @@
 /**
  * Seed data. Idempotent: safe to run again at any time (`npm run db:seed`).
  *
- * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED),
- *   categories, products, ready orders MH-2025-01xx in every state (UC-32, UC-33), workshop change
+ * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED), 4 more
+ *   open shops and over 100 products with images (seed-catalog.ts), categories, ready orders MH-2025-01xx in every state (UC-32, UC-33), workshop change
  *   requests and certificates (UC-02 Alt-05, Alt-06). Every demo account uses the password
  *   DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
@@ -27,6 +27,7 @@ import {
 import bcrypt from 'bcryptjs';
 import { Client as MinioClient } from 'minio';
 import sharp from 'sharp';
+import { CATALOG_PRODUCTS, CATALOG_SHOPS, productImage } from './seed-catalog';
 
 const prisma = new PrismaClient();
 const DEV_PASSWORD = 'Vcraft@2026';
@@ -811,6 +812,103 @@ async function seedDepositQuotes() {
   });
 }
 
+const PUBLIC_BUCKET = process.env.MINIO_PUBLIC_BUCKET ?? 'vcraft-public';
+
+/** Null unless STORAGE_DRIVER=minio: sample images are then left out. */
+function minioClient() {
+  if (process.env.STORAGE_DRIVER !== 'minio' || !process.env.MINIO_ENDPOINT) return null;
+  return new MinioClient({
+    endPoint: process.env.MINIO_ENDPOINT,
+    port: Number(process.env.MINIO_PORT ?? 9000),
+    useSSL: process.env.MINIO_USE_SSL === 'true',
+    accessKey: process.env.MINIO_ACCESS_KEY ?? '',
+    secretKey: process.env.MINIO_SECRET_KEY ?? '',
+  });
+}
+
+/**
+ * Adds the catalog products that are missing, then an illustration to each one without an image.
+ * Existing products are left alone, so edits made in the app survive another run.
+ */
+async function seedCatalog(categoryIds: string[]) {
+  const shops = await prisma.shop.findMany({
+    where: { slug: { in: [...new Set(CATALOG_PRODUCTS.map((p) => p.shopSlug))] } },
+    select: { id: true, slug: true },
+  });
+  const shopIds = new Map(shops.map((s) => [s.slug, s.id]));
+  const now = Date.now();
+  await prisma.product.createMany({
+    skipDuplicates: true,
+    data: CATALOG_PRODUCTS.flatMap((p, i) => {
+      const shopId = shopIds.get(p.shopSlug);
+      if (!shopId) return [];
+      return {
+        shopId,
+        categoryId: categoryIds[p.category],
+        name: p.name,
+        slug: p.slug,
+        description: p.description,
+        kind: p.kind,
+        price: p.price === null ? null : BigInt(p.price),
+        availableQty: p.qty,
+        visibility: ProductVisibility.PUBLISHED,
+        everPublished: true,
+        // Spread over the past weeks and mixed between workshops, so "newest" lists look real.
+        createdAt: new Date(now - (((i * 37) % CATALOG_PRODUCTS.length) + 1) * 9 * HOUR),
+      };
+    }),
+  });
+
+  const minio = minioClient();
+  if (!minio) return;
+  const seeds = [
+    ...SHOPS.flatMap((s) => s.products.map((p) => ({ slug: p.slug, category: p.category }))),
+    ...CATALOG_PRODUCTS,
+  ];
+  const products = await prisma.product.findMany({
+    where: { slug: { in: seeds.map((p) => p.slug) } },
+    select: { id: true, slug: true },
+  });
+  const productIds = new Map(products.map((p) => [p.slug, p.id]));
+  const withImage = await prisma.asset.findMany({
+    where: { ownerKind: 'PRODUCT', ownerId: { in: products.map((p) => p.id) } },
+    select: { ownerId: true },
+  });
+  const done = new Set(withImage.map((a) => a.ownerId));
+  for (const [i, seed] of seeds.entries()) {
+    const ownerId = productIds.get(seed.slug);
+    if (!ownerId || done.has(ownerId)) continue;
+    const objectKey = `product/seed/${ownerId}.webp`;
+    const thumbnailKey = `product/seed/${ownerId}_thumb.webp`;
+    const [body, thumbnail] = await Promise.all([
+      productImage(seed.category, i, 1000),
+      productImage(seed.category, i, 640),
+    ]);
+    const meta = { 'Content-Type': 'image/webp' };
+    try {
+      await minio.putObject(PUBLIC_BUCKET, objectKey, body, body.length, meta);
+      await minio.putObject(PUBLIC_BUCKET, thumbnailKey, thumbnail, thumbnail.length, meta);
+    } catch (err) {
+      console.warn(
+        `Product images not uploaded (${(err as Error).message}); seeding without them.`,
+      );
+      return;
+    }
+    await prisma.asset.create({
+      data: {
+        objectKey,
+        thumbnailKey,
+        originalFilename: `${seed.slug}.webp`,
+        mime: 'image/webp',
+        size: body.length,
+        ownerKind: 'PRODUCT',
+        ownerId,
+        purpose: 'GALLERY',
+      },
+    });
+  }
+}
+
 /** A certificate-like PNG drawn from SVG, so the seed needs no binary files. */
 function certificateImage(title: string, color: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
@@ -888,19 +986,9 @@ async function seedModeration(reviewerId: string) {
   const oldAssets = await prisma.asset.findMany({
     where: { ownerKind: 'CERTIFICATE', ownerId: { in: old.map((c) => c.id) } },
   });
-  const minio =
-    process.env.STORAGE_DRIVER === 'minio' && process.env.MINIO_ENDPOINT
-      ? new MinioClient({
-          endPoint: process.env.MINIO_ENDPOINT,
-          port: Number(process.env.MINIO_PORT ?? 9000),
-          useSSL: process.env.MINIO_USE_SSL === 'true',
-          accessKey: process.env.MINIO_ACCESS_KEY ?? '',
-          secretKey: process.env.MINIO_SECRET_KEY ?? '',
-        })
-      : null;
-  const bucket = process.env.MINIO_PUBLIC_BUCKET ?? 'vcraft-public';
+  const minio = minioClient();
   for (const asset of oldAssets) {
-    await minio?.removeObject(bucket, asset.objectKey).catch(() => undefined);
+    await minio?.removeObject(PUBLIC_BUCKET, asset.objectKey).catch(() => undefined);
   }
   await prisma.asset.deleteMany({ where: { id: { in: oldAssets.map((a) => a.id) } } });
   await prisma.certificate.deleteMany({ where: { shopId: main.id } });
@@ -924,7 +1012,9 @@ async function seedModeration(reviewerId: string) {
     const body = await certificateImage(c.title, c.color);
     const objectKey = `certificates/seed/${certificate.id}.png`;
     try {
-      await minio.putObject(bucket, objectKey, body, body.length, { 'Content-Type': 'image/png' });
+      await minio.putObject(PUBLIC_BUCKET, objectKey, body, body.length, {
+        'Content-Type': 'image/png',
+      });
     } catch (err) {
       console.warn(
         `Certificate image not uploaded (${(err as Error).message}); seeding without it.`,
@@ -966,7 +1056,12 @@ async function main() {
   for (const admin of ADMINS) await upsertAccount(admin, passwordHash);
   for (const buyer of BUYERS) await upsertAccount(buyer, passwordHash);
   await seedPendingApplication(PENDING_APPLICANT, passwordHash);
-  for (const shop of SHOPS) {
+  const catalogShops: ShopSeed[] = CATALOG_SHOPS.map(({ email, fullName, phone, ...shop }) => ({
+    ...shop,
+    owner: { email, fullName, phone, accountType: AccountType.ARTISAN },
+    products: [],
+  }));
+  for (const shop of [...SHOPS, ...catalogShops]) {
     await seedShop(
       shop,
       superAdmin.id,
@@ -974,6 +1069,7 @@ async function main() {
       categories.map((c) => c.id),
     );
   }
+  await seedCatalog(categories.map((c) => c.id));
   await seedOrders();
   await seedDepositQuotes();
   await seedModeration(superAdmin.id);

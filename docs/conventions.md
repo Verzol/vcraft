@@ -33,7 +33,7 @@
 | Thông báo | Gọi [`OutboxService.emit(tx, {...})`](design/architecture.md#31-transactional-outbox-uc-29) **trong cùng transaction** với thay đổi nghiệp vụ. Truyền `actorId` của người thao tác để loại họ khỏi danh sách nhận. Truyền `actorId: null` cho webhook, kết quả tra lại từ cổng thanh toán (kể cả khi Buyer yêu cầu kiểm tra) và job định kỳ. |
 | Tác vụ định kỳ | File `*.scheduler.ts` trong module, gắn `@ScheduledJob({ name: '...', schedule: 'every-minute' })`. Job chạy lại nhiều lần vẫn phải đúng. Chạy thử: `curl -X POST http://localhost:3001/api/v1/internal/jobs/run/<tên-job>`. |
 | Thanh toán | Inject `PAYMENT_GATEWAY`. Dev dùng `MockPaymentGateway` (cách giả lập webhook: chú thích trong `backend/src/modules/payment/mock-payment.gateway.ts`). |
-| Tệp | Upload `POST /api/v1/assets/upload`. Tệp `APPLICATION`, `ARTICLE`, `RFQ` là riêng tư, đọc qua `GET /api/v1/assets/{id}/content`; quyền đọc ở `backend/src/modules/assets/asset-access.policy.ts`. |
+| Tệp | Upload `POST /api/v1/assets/upload`. Tệp `APPLICATION`, `ARTICLE`, `RFQ` là riêng tư, đọc qua `GET /api/v1/assets/{id}/content`; quyền đọc ở `backend/src/modules/assets/asset-access.policy.ts`. Tệp phải được gắn `ownerId` trong 24 giờ kể từ lúc tải, nếu không sẽ bị job `assets.delete-orphans` xóa (lưu ý với ảnh `INLINE` của bài viết UC-27, UC-28). Riêng ảnh `PRODUCT` còn xuất hiện trong `order_lines.product_snapshot` hoặc `rfqs.sample_product_snapshot` vẫn được giữ, nên UC-09 chỉ cần đặt `owner_id = NULL` khi gỡ ảnh. |
 | Thời gian | DB lưu UTC (`timestamptz`). Đổi sang `Asia/Ho_Chi_Minh` ở Backend khi tính hạn, gom theo ngày, hiển thị. SQL thô: `AT TIME ZONE 'Asia/Ho_Chi_Minh'`. |
 
 ## 3. Frontend

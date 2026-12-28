@@ -514,11 +514,11 @@ Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18
 | `mime` | `mime` | `VARCHAR(100)` | NOT NULL | Ảnh: `image/jpeg`, `image/png`, `image/webp`; Tệp: PDF/DOC/DOCX/XLS/XLSX | Theo chủ thể |
 | `size` | `size` | `INT` | NOT NULL | `1..10_485_760` bytes (≤ 10 MB) | Theo chủ thể |
 | `owner_kind` | `ownerKind` | `VARCHAR(40)` | NOT NULL | `APPLICATION`, `SHOP`, `CERTIFICATE`, `PRODUCT`, `RFQ`, `LOT_STEP`, `ARTICLE` | Theo chủ thể |
-| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể: ảnh mẫu RFQ, tin chưa lưu nháp, ảnh hồ sơ bán hàng trước khi lưu nháp hoặc ảnh bị bỏ khỏi hồ sơ (job dọn orphan) | Theo chủ thể |
+| `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể hoặc ảnh bị gỡ khỏi chủ thể (kể cả ảnh sản phẩm UC-09). Job `assets.delete-orphans` (`daily-0200`) xóa bản ghi `owner_id IS NULL` có `created_at` cũ hơn 24 giờ; riêng `PRODUCT` còn `object_key` hoặc `thumbnail_key` trong `order_lines.product_snapshot` hoặc `rfqs.sample_product_snapshot` thì được giữ | Theo chủ thể |
 | `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE`. `SHOP`: `AVATAR` (0–1), `GALLERY` (0–10); `CERTIFICATE`: `GALLERY` (1–3) (UC-07) | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
 | `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |
-| `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Dùng job dọn tệp mồ côi `owner_id IS NULL` | `Internal` |
+| `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Mốc tính hạn 24 giờ cho job `assets.delete-orphans`: chỉ xóa khi `owner_id IS NULL` và `created_at` cũ hơn 24 giờ tính tới lúc chạy (đúng 24 giờ hoặc mới hơn thì giữ) | `Internal` |
 
 #### Bảng `events` & `notifications` (Outbox & Trung tâm thông báo — UC-29)
 

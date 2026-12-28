@@ -24,6 +24,30 @@ import { UploadAssetDto } from './dto/upload-asset.dto';
 import { contentMatchesMime } from './file-signature';
 
 const THUMBNAIL_WIDTH = 640;
+export const ORPHAN_RETENTION_MS = 24 * 60 * 60 * 1000;
+export const ORPHAN_BATCH_SIZE = 100;
+export const ORPHAN_MAX_PER_RUN = 200;
+const ORPHAN_MAX_RUN_MS = 8 * 60 * 1000;
+const ORPHAN_TX_OPTIONS = { maxWait: 5_000, timeout: 15_000 };
+
+export interface OrphanCleanupResult {
+  deleted: number;
+  skipped: number;
+  failed: number;
+}
+
+interface OrphanCandidateRow {
+  id: string;
+  createdAt: string;
+  referenced: boolean;
+}
+
+interface LockedOrphanRow {
+  id: string;
+  objectKey: string;
+  thumbnailKey: string | null;
+  ownerKind: string;
+}
 
 export interface AssetView {
   id: string;
@@ -261,6 +285,182 @@ export class AssetsService {
           : `${contentUrl}?variant=thumb`
         : null,
     };
+  }
+
+  /**
+   * Deletes unattached assets (`owner_id IS NULL`) whose `created_at` is strictly older than 24 h.
+   * Each candidate is locked individually (`FOR UPDATE SKIP LOCKED`) and removed from storage before
+   * deleting its DB row so concurrent attaches cannot lose files and storage failures retry later.
+   * Orphan `PRODUCT` assets whose key still appears in `order_lines.product_snapshot` or
+   * `rfqs.sample_product_snapshot` are kept without consuming the per-run deletion budget.
+   */
+  async deleteOrphans(
+    now = new Date(),
+    maxPerRun = ORPHAN_MAX_PER_RUN,
+    batchSize = ORPHAN_BATCH_SIZE,
+  ): Promise<OrphanCleanupResult> {
+    const cutoff = new Date(now.getTime() - ORPHAN_RETENTION_MS);
+    const startedAt = Date.now();
+    const result: OrphanCleanupResult = { deleted: 0, skipped: 0, failed: 0 };
+    let attempted = 0;
+    let cursor: { createdAt: string; id: string } | null = null;
+
+    while (attempted < maxPerRun && Date.now() - startedAt < ORPHAN_MAX_RUN_MS) {
+      const candidates = await this.listOrphanCandidates(cutoff, cursor, batchSize);
+      if (candidates.length === 0) break;
+
+      for (const candidate of candidates) {
+        if (attempted >= maxPerRun || Date.now() - startedAt >= ORPHAN_MAX_RUN_MS) break;
+        cursor = { createdAt: candidate.createdAt, id: candidate.id };
+
+        if (candidate.referenced) {
+          result.skipped += 1;
+          continue;
+        }
+
+        try {
+          const outcome = await this.deleteSingleOrphan(candidate.id, cutoff);
+          if (outcome === 'deleted') {
+            result.deleted += 1;
+            attempted += 1;
+          } else {
+            result.skipped += 1;
+          }
+        } catch (err) {
+          result.failed += 1;
+          attempted += 1;
+          this.logger.warn(
+            `Failed to delete orphan asset ${candidate.id}: ${err instanceof Error ? err.message : 'unknown error'}`,
+          );
+        }
+      }
+
+      if (candidates.length < batchSize) break;
+    }
+
+    this.logger.log(
+      `Orphan asset cleanup finished: deleted=${result.deleted}, skipped=${result.skipped}, failed=${result.failed}`,
+    );
+    return result;
+  }
+
+  private listOrphanCandidates(
+    cutoff: Date,
+    cursor: { createdAt: string; id: string } | null,
+    batchSize: number,
+  ): Promise<OrphanCandidateRow[]> {
+    const cursorFilter = cursor
+      ? Prisma.sql`AND (a.created_at, a.id) > (${cursor.createdAt}::timestamptz, ${cursor.id}::uuid)`
+      : Prisma.empty;
+    return this.prisma.$queryRaw<OrphanCandidateRow[]>`
+      SELECT
+        a.id,
+        a.created_at::text AS "createdAt",
+        (
+          a.owner_kind = 'PRODUCT'
+          AND (
+            EXISTS (
+              SELECT 1
+              FROM order_lines ol
+              WHERE ol.product_snapshot IS NOT NULL
+                AND (
+                  (a.object_key <> '' AND strpos(ol.product_snapshot::text, a.object_key) > 0)
+                  OR (
+                    a.thumbnail_key IS NOT NULL
+                    AND a.thumbnail_key <> ''
+                    AND strpos(ol.product_snapshot::text, a.thumbnail_key) > 0
+                  )
+                )
+            )
+            OR EXISTS (
+              SELECT 1
+              FROM rfqs r
+              WHERE r.sample_product_snapshot IS NOT NULL
+                AND (
+                  (a.object_key <> '' AND strpos(r.sample_product_snapshot::text, a.object_key) > 0)
+                  OR (
+                    a.thumbnail_key IS NOT NULL
+                    AND a.thumbnail_key <> ''
+                    AND strpos(r.sample_product_snapshot::text, a.thumbnail_key) > 0
+                  )
+                )
+            )
+          )
+        ) AS "referenced"
+      FROM assets a
+      WHERE a.owner_id IS NULL
+        AND a.created_at < ${cutoff.toISOString()}::timestamptz
+        ${cursorFilter}
+      ORDER BY a.created_at ASC, a.id ASC
+      LIMIT ${batchSize}
+    `;
+  }
+
+  private deleteSingleOrphan(id: string, cutoff: Date): Promise<'deleted' | 'skipped'> {
+    return this.prisma.$transaction(async (tx) => {
+      const [locked] = await tx.$queryRaw<LockedOrphanRow[]>`
+        SELECT
+          id,
+          object_key AS "objectKey",
+          thumbnail_key AS "thumbnailKey",
+          owner_kind AS "ownerKind"
+        FROM assets
+        WHERE id = ${id}::uuid
+          AND owner_id IS NULL
+          AND created_at < ${cutoff.toISOString()}::timestamptz
+        FOR UPDATE SKIP LOCKED
+      `;
+      if (!locked) return 'skipped';
+
+      if (locked.ownerKind === 'PRODUCT' && (await this.isReferencedBySnapshot(tx, locked))) {
+        return 'skipped';
+      }
+
+      const visibility = visibilityOf(locked.ownerKind);
+      await this.storage.deleteObject(locked.objectKey, visibility);
+      if (locked.thumbnailKey) {
+        await this.storage.deleteObject(locked.thumbnailKey, visibility);
+      }
+      await tx.asset.delete({ where: { id: locked.id } });
+      return 'deleted';
+    }, ORPHAN_TX_OPTIONS);
+  }
+
+  private async isReferencedBySnapshot(
+    tx: Prisma.TransactionClient,
+    asset: Pick<LockedOrphanRow, 'objectKey' | 'thumbnailKey'>,
+  ): Promise<boolean> {
+    const [row] = await tx.$queryRaw<Array<{ referenced: boolean }>>`
+      SELECT (
+        EXISTS (
+          SELECT 1
+          FROM order_lines ol
+          WHERE ol.product_snapshot IS NOT NULL
+            AND (
+              (${asset.objectKey}::text <> '' AND strpos(ol.product_snapshot::text, ${asset.objectKey}::text) > 0)
+              OR (
+                ${asset.thumbnailKey}::text IS NOT NULL
+                AND ${asset.thumbnailKey}::text <> ''
+                AND strpos(ol.product_snapshot::text, ${asset.thumbnailKey}::text) > 0
+              )
+            )
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM rfqs r
+          WHERE r.sample_product_snapshot IS NOT NULL
+            AND (
+              (${asset.objectKey}::text <> '' AND strpos(r.sample_product_snapshot::text, ${asset.objectKey}::text) > 0)
+              OR (
+                ${asset.thumbnailKey}::text IS NOT NULL
+                AND ${asset.thumbnailKey}::text <> ''
+                AND strpos(r.sample_product_snapshot::text, ${asset.thumbnailKey}::text) > 0
+              )
+            )
+        )
+      ) AS "referenced"
+    `;
+    return row?.referenced === true;
   }
 
   /**

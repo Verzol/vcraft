@@ -70,3 +70,14 @@ Sau khi ghi, đọc lại chi tiết lô. Đọc mốc và ảnh trong cùng gia
 ## Liên kết với Trang quản trị
 
 UC-35 tra các lô theo đơn đặt riêng qua lots.order_id và lấy QR hiện có. Chi tiết giám sát chỉ đọc. Các quyền quản lý lô và điều kiện in tem tiếp tục kiểm tra tại UC-14 đến UC-16.
+
+## Dọn tệp tải lên chưa gắn chủ thể
+
+Job nền `assets.delete-orphans` (module `assets`, lịch `daily-0200`) dọn các bản ghi `assets` chưa gắn chủ thể (`owner_id IS NULL`) sau 24 giờ, gồm cả ảnh mốc nhật ký bị bỏ dở hoặc gỡ khỏi mốc ở UC-15.
+
+| Step | Action | Check |
+|---|---|---|
+| 1 | Duyệt theo lô bằng con trỏ `(created_at, id)` các bản ghi `owner_id IS NULL` và `created_at` cũ hơn 24 giờ tính tới lúc chạy | Bản ghi đúng 24 giờ hoặc mới hơn được giữ; giới hạn số bản ghi xử lý mỗi lần chạy để nằm dưới `JOB_TIMEOUT_MS` |
+| 2 | Mở transaction ngắn cho từng bản ghi, khóa bằng `SELECT ... FOR UPDATE SKIP LOCKED` và kiểm tra lại hai điều kiện trên | Không xóa bản ghi vừa được gắn `owner_id` hoặc đang bị giao dịch khác khóa |
+| 3 | Với `owner_kind = 'PRODUCT'`, kiểm tra lại sau khóa xem `object_key` hoặc `thumbnail_key` còn nằm trong `order_lines.product_snapshot` hay `rfqs.sample_product_snapshot` bằng `strpos` | Nếu còn tham chiếu thì bỏ qua, không tính lỗi và không chiếm giới hạn mỗi lần chạy |
+| 4 | Xóa object gốc và thumbnail trong bucket tương ứng (`public`/`private`), rồi mới xóa dòng trong bảng `assets` | Xóa object không còn tồn tại được coi là thành công; lỗi ở một bản ghi ghi log cảnh báo kèm `id` và bỏ qua để lần chạy sau thử lại |

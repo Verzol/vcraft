@@ -112,3 +112,12 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | -------- | ----------------------------- | -------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------- |
 | TC-17.16 | UC-17 BR-2, BR-8 · UC-09 BR-2 | Xưởng đã mở; sản phẩm Nháp hoặc không liệt kê lô ở UC-11 | Giải mã PNG của UC-14 và mở URL | Đúng lô, có link gian hàng; chỉ có link sản phẩm nếu sản phẩm Hiển thị                    |
 | TC-17.17 | UC-17-AC-09 · BR-3            | Lô đặt riêng có dữ liệu Buyer, giá và ảnh mốc            | Kiểm tra toàn bộ JSON công khai | Chỉ có trường trong DTO UC-17, không ID nội bộ, tên tệp, đơn, giá, Buyer hay sản phẩm mẫu |
+
+### Check — Dọn tệp chưa gắn chủ thể
+
+| TC | Rules | Chuẩn bị | Thao tác | Kết quả mong đợi |
+|---|---|---|---|---|
+| TC-17.18 | `assets.delete-orphans` | Ảnh mồ côi (`owner_id IS NULL`) cũ hơn 24 giờ ở cả bucket công khai và riêng tư (có và không có thumbnail) | Chạy job `assets.delete-orphans` | Xóa đúng object gốc, thumbnail đúng bucket và xóa dòng DB; chạy lại lần hai không xóa thêm |
+| TC-17.19 | `assets.delete-orphans` | Tệp đã gắn `owner_id`, tệp mồ côi dưới 24 giờ, đúng mốc 24 giờ, tệp vừa được gắn chủ thể hoặc đang bị khóa | Chạy job `assets.delete-orphans` | Giữ nguyên cả object lẫn dòng DB cho toàn bộ các trường hợp này |
+| TC-17.20 | `assets.delete-orphans` | Storage lỗi với một bản ghi, hoặc xóa DB lỗi sau khi đã xóa object | Chạy job hai lần liên tiếp | Lần một giữ dòng DB lỗi, ghi log cảnh báo kèm `id` và vẫn xử lý bản ghi khác; lần hai xóa thành công và không lặp vô hạn |
+| TC-17.21 | `assets.delete-orphans` | Ảnh `PRODUCT` mồ côi cũ hơn 24 giờ: còn trong `order_lines.product_snapshot`, còn trong `rfqs.sample_product_snapshot`, chỉ khớp `thumbnail_key`, và ảnh không còn nơi nào dùng | Chạy job với giới hạn mỗi lần chạy nhỏ hơn tổng số bản ghi | Giữ ba ảnh còn trong snapshot, không tính lỗi và không chiếm giới hạn; xóa ảnh `PRODUCT` không còn dùng và các ảnh phía sau |

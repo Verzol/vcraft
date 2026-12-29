@@ -110,6 +110,7 @@ Mỗi lần `npm run db:seed` đặt lại tên, địa chỉ, ghim của 2 xư�
 | <http://localhost:3000/dev/login> | Đăng nhập nhanh không cần mật khẩu (chỉ dev) |
 | <http://localhost:3000/dev/ui> | Xem bộ component |
 | `/dev/mock-pay` | Cổng thanh toán giả lập khi `PAYMENT_DRIVER=mock`: đặt đơn ZaloPay sẽ mở trang này để chọn thành công, thất bại hoặc đóng trang (UC-31) |
+| `/admin/demo` | Trưởng BQL (`admin@vcraft.vn`) bật chế độ demo rồi tua một đơn đến hạn ([chi tiết](srs/09-portal/01-architecture.md#công-cụ-demo)) |
 | <http://localhost:3001/api/docs> | Swagger |
 | <http://localhost:3001/api/v1/health/ready> | Kiểm tra API, DB, Storage |
 | <http://localhost:9001> | MinIO Console (`vcraft_minio` / `vcraft_minio_password`) |

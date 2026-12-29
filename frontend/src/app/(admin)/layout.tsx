@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, FileCheck2, FolderTree, LayoutGrid, Newspaper, ShieldCheck } from 'lucide-react';
+import { Activity, FastForward, FileCheck2, FolderTree, LayoutGrid, Newspaper, ShieldCheck } from 'lucide-react';
 import { AdminGate } from '@/components/account/area-gate';
 import { PortalShell, type PortalNavItem } from '@/components/layout/portal-shell';
 import { useAuth, type PermissionGroup } from '@/components/providers/auth-provider';
@@ -20,6 +20,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     { label: 'Tin làng nghề', href: buildAreaUrl('ADMIN', '/articles'), icon: Newspaper, visible: can('NEWS') }, // UC-27
     { label: 'Giám sát giao dịch', href: buildAreaUrl('ADMIN', '/monitor'), icon: Activity, visible: can('TRANSACTION_MONITORING') }, // UC-35
     { label: 'Quản trị viên', href: buildAreaUrl('ADMIN', '/admins'), icon: ShieldCheck, visible: !user || isSuper }, // UC-34
+    { label: 'Công cụ demo', href: buildAreaUrl('ADMIN', '/demo'), icon: FastForward, visible: !user || isSuper },
   ];
 
   return (

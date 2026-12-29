@@ -26,3 +26,26 @@ Chỉ Trưởng BQL được tạo Admin, sửa quyền, khóa, mở khóa và �
 `GET /admin/monitor/summary` · `GET /admin/monitor/{kind}` · `GET /admin/monitor/{kind}/{id}`
 
 Tách truy vấn tổng quan, danh sách và chi tiết. Kiểm quyền Giám sát giao dịch trên từng API. Loại nháp ở cả ba truy vấn. Thống kê theo ngày tạo đơn hoặc lần gửi RFQ đầu tiên, phân nhóm theo trạng thái hiện tại. Chỉ số chờ hoàn đếm đơn hủy/từ chối có tiền online đang chờ hoàn trên mọi kỳ. Lấy đầy đủ thông tin nhận hàng cho quản trị đủ quyền. Chi tiết nối YC, phiên bản báo giá, DR, lô/QR, yêu cầu hủy và giao dịch tiền bằng ID.
+
+## Công cụ demo
+
+`GET, PUT /admin/demo` · `GET /admin/demo/orders/{code}` · `POST /admin/demo/orders/{code}/fast-forward`
+
+Trưởng BQL dùng trang `/admin/demo` khi giới thiệu vCraft cho xưởng, đối tác hoặc khi thi vấn đáp: bật chế độ demo rồi đưa một đơn đến hạn ngay, để người xem thấy hệ thống tự xử lý mà không phải chờ.
+
+| Đơn đang ở | Hạn được đưa về quá khứ | Job chạy ngay |
+|---|---|---|
+| Chờ thanh toán | `payment_due_at` | `order.cancel-unpaid-online` |
+| Chờ xác nhận | `confirm_due_at` | `order.expire-unconfirmed` |
+| Đơn đặt riêng chờ đặt cọc | `deposit_due_at` | `order.expire-deposits` |
+| Đã giao | `delivered_at` lùi hơn 7 ngày | `order.auto-complete` hoặc `quotation.auto-complete` |
+| Có khoản hoàn đang chờ | `refunds.next_retry_at` | `order.send-refunds` |
+
+| Rules | Detail |
+|---|---|
+| Quyền | Chỉ Trưởng BQL bật, tắt và dùng |
+| Bật, tắt | Mặc định tắt. Lưu ở `accounts.demo_until`, tự tắt sau 4 giờ |
+| Xác nhận | Đơn được xử lý thật và không hoàn tác được, nên trang hỏi lại kèm tên người mua trước khi tua. Khi demo nên dùng đơn của tài khoản mẫu |
+| Phạm vi | Chỉ sửa hạn của đơn được nhập. Job vẫn xử lý các đơn khác đã quá hạn, như khi chạy theo lịch |
+| Kết quả | Hủy, trả kho, hoàn tiền, lịch sử và thông báo do job thật thực hiện. Chạy thêm `outbox.dispatch` để thông báo đến ngay |
+| Job đang bận | Job theo lịch đang giữ khóa thì chờ rồi chạy lại, tối đa 5 lần |

@@ -7,6 +7,8 @@
  *   DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
  *   SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD (never a hard-coded password).
+ * - production with SEED_DEMO=true (the public demo site): the same data as development, but every
+ *   account uses SEED_DEMO_PASSWORD, because DEV_PASSWORD is public in this repository.
  */
 import {
   AccountType,
@@ -24,6 +26,7 @@ import {
   ShopStatus,
   VisitMode,
 } from '@prisma/client';
+import { Storage } from '@google-cloud/storage';
 import bcrypt from 'bcryptjs';
 import { Client as MinioClient } from 'minio';
 import sharp from 'sharp';
@@ -32,6 +35,7 @@ import { CATALOG_PRODUCTS, CATALOG_SHOPS, productImage } from './seed-catalog';
 const prisma = new PrismaClient();
 const DEV_PASSWORD = 'Vcraft@2026';
 const isProduction = process.env.NODE_ENV === 'production';
+const isDemoSite = isProduction && process.env.SEED_DEMO === 'true';
 
 const CATEGORY_NAMES = [
   'Đèn mây tre',
@@ -812,18 +816,35 @@ async function seedDepositQuotes() {
   });
 }
 
-const PUBLIC_BUCKET = process.env.MINIO_PUBLIC_BUCKET ?? 'vcraft-public';
+interface PublicFiles {
+  put(key: string, body: Buffer, contentType: string): Promise<unknown>;
+  remove(key: string): Promise<unknown>;
+}
 
-/** Null unless STORAGE_DRIVER=minio: sample images are then left out. */
-function minioClient() {
+/** The public bucket of STORAGE_DRIVER; null when it is not configured, then images are left out. */
+function publicFiles(): PublicFiles | null {
+  if (process.env.STORAGE_DRIVER === 'gcs' && process.env.GCS_PUBLIC_BUCKET) {
+    const bucket = new Storage().bucket(process.env.GCS_PUBLIC_BUCKET);
+    return {
+      put: (key, body, contentType) =>
+        bucket.file(key).save(body, { resumable: false, contentType }),
+      remove: (key) => bucket.file(key).delete({ ignoreNotFound: true }),
+    };
+  }
   if (process.env.STORAGE_DRIVER !== 'minio' || !process.env.MINIO_ENDPOINT) return null;
-  return new MinioClient({
+  const bucket = process.env.MINIO_PUBLIC_BUCKET ?? 'vcraft-public';
+  const client = new MinioClient({
     endPoint: process.env.MINIO_ENDPOINT,
     port: Number(process.env.MINIO_PORT ?? 9000),
     useSSL: process.env.MINIO_USE_SSL === 'true',
     accessKey: process.env.MINIO_ACCESS_KEY ?? '',
     secretKey: process.env.MINIO_SECRET_KEY ?? '',
   });
+  return {
+    put: (key, body, contentType) =>
+      client.putObject(bucket, key, body, body.length, { 'Content-Type': contentType }),
+    remove: (key) => client.removeObject(bucket, key),
+  };
 }
 
 /**
@@ -859,8 +880,8 @@ async function seedCatalog(categoryIds: string[]) {
     }),
   });
 
-  const minio = minioClient();
-  if (!minio) return;
+  const files = publicFiles();
+  if (!files) return;
   const seeds = [
     ...SHOPS.flatMap((s) => s.products.map((p) => ({ slug: p.slug, category: p.category }))),
     ...CATALOG_PRODUCTS,
@@ -884,10 +905,9 @@ async function seedCatalog(categoryIds: string[]) {
       productImage(seed.category, i, 1000),
       productImage(seed.category, i, 640),
     ]);
-    const meta = { 'Content-Type': 'image/webp' };
     try {
-      await minio.putObject(PUBLIC_BUCKET, objectKey, body, body.length, meta);
-      await minio.putObject(PUBLIC_BUCKET, thumbnailKey, thumbnail, thumbnail.length, meta);
+      await files.put(objectKey, body, 'image/webp');
+      await files.put(thumbnailKey, thumbnail, 'image/webp');
     } catch (err) {
       console.warn(
         `Product images not uploaded (${(err as Error).message}); seeding without them.`,
@@ -927,8 +947,8 @@ function certificateImage(title: string, color: string) {
 /**
  * UC-02 Alt-05, Alt-06 test data. UC-07 (where workshops send these) is not built yet, so the seed
  * puts back the sample shops' name, address and pin, then recreates two pending change requests, one
- * rejected request and three certificates with an image each. Images go to MinIO only when
- * STORAGE_DRIVER=minio; otherwise the certificates have no image.
+ * rejected request and three certificates with an image each. Images are uploaded only when
+ * a storage driver is configured; otherwise the certificates have no image.
  */
 async function seedModeration(reviewerId: string) {
   const [main, paused] = await Promise.all([
@@ -986,9 +1006,9 @@ async function seedModeration(reviewerId: string) {
   const oldAssets = await prisma.asset.findMany({
     where: { ownerKind: 'CERTIFICATE', ownerId: { in: old.map((c) => c.id) } },
   });
-  const minio = minioClient();
+  const files = publicFiles();
   for (const asset of oldAssets) {
-    await minio?.removeObject(PUBLIC_BUCKET, asset.objectKey).catch(() => undefined);
+    await files?.remove(asset.objectKey).catch(() => undefined);
   }
   await prisma.asset.deleteMany({ where: { id: { in: oldAssets.map((a) => a.id) } } });
   await prisma.certificate.deleteMany({ where: { shopId: main.id } });
@@ -1008,13 +1028,11 @@ async function seedModeration(reviewerId: string) {
         verifiedAt: c.verified ? new Date(now - 72 * HOUR) : null,
       },
     });
-    if (!minio) continue;
+    if (!files) continue;
     const body = await certificateImage(c.title, c.color);
     const objectKey = `certificates/seed/${certificate.id}.png`;
     try {
-      await minio.putObject(PUBLIC_BUCKET, objectKey, body, body.length, {
-        'Content-Type': 'image/png',
-      });
+      await files.put(objectKey, body, 'image/png');
     } catch (err) {
       console.warn(
         `Certificate image not uploaded (${(err as Error).message}); seeding without it.`,
@@ -1038,7 +1056,7 @@ async function seedModeration(reviewerId: string) {
 async function main() {
   const categories = await seedCategories();
 
-  if (isProduction) {
+  if (isProduction && !isDemoSite) {
     const email = process.env.SEED_SUPER_ADMIN_EMAIL;
     const password = process.env.SEED_SUPER_ADMIN_PASSWORD;
     if (!email || !password || password.length < 12) {
@@ -1051,8 +1069,12 @@ async function main() {
     return;
   }
 
-  const passwordHash = await bcrypt.hash(DEV_PASSWORD, 10);
-  const superAdmin = await seedSuperAdmin('admin@vcraft.vn', DEV_PASSWORD);
+  const password = isDemoSite ? process.env.SEED_DEMO_PASSWORD : DEV_PASSWORD;
+  if (!password || (isDemoSite && (password.length < 12 || password === DEV_PASSWORD))) {
+    throw new Error('SEED_DEMO=true needs its own SEED_DEMO_PASSWORD (12+ chars).');
+  }
+  const passwordHash = await bcrypt.hash(password, 10);
+  const superAdmin = await seedSuperAdmin('admin@vcraft.vn', password);
   for (const admin of ADMINS) await upsertAccount(admin, passwordHash);
   for (const buyer of BUYERS) await upsertAccount(buyer, passwordHash);
   await seedPendingApplication(PENDING_APPLICANT, passwordHash);
@@ -1074,7 +1096,9 @@ async function main() {
   await seedDepositQuotes();
   await seedModeration(superAdmin.id);
 
-  console.log(`Development seed completed. All demo accounts use the password ${DEV_PASSWORD}.`);
+  console.log(
+    `Sample data loaded. All demo accounts use ${isDemoSite ? 'SEED_DEMO_PASSWORD' : `the password ${DEV_PASSWORD}`}.`,
+  );
 }
 
 main()

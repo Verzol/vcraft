@@ -1,0 +1,2 @@
+# Files `gcloud builds submit` must not upload: the same as for the Docker build.
+#!include:.dockerignore

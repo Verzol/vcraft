@@ -46,6 +46,7 @@ vCraft is a digital showcase and marketplace for the Phú Vinh rattan and bamboo
 | How it is built, test cases | `docs/srs/<NN>-<group>/` and [docs/srs/README.md](docs/srs/README.md) (cross-group contracts) |
 | Endpoints (`/api/v1`) | [docs/design/api.md](docs/design/api.md) — wins over older paths in `srs/*/01-architecture.md` |
 | Local setup, seed accounts | [docs/setup.md](docs/setup.md) |
+| Google Cloud deploy | [docs/deploy.md](docs/deploy.md) |
 | Coding conventions | [docs/conventions.md](docs/conventions.md) |
 
 Codes link across layers: use case → `BR` / `ERR` → acceptance criteria → test case. When changing a rule, follow the code to every place that uses it.

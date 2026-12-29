@@ -78,4 +78,4 @@ Phải dùng `-D` vì squash merge tạo commit mới trên `main`, git ở máy
 
 1. **Đã xong:** kiểm tra tiêu đề PR, kiểm tra tài liệu và các quy tắc cho `main`.
 2. **Đã xong:** kiểm tra `frontend/`, `backend/` và hạ tầng local.
-3. **Khi chốt nơi deploy:** bàn tiếp phần deploy tự động.
+3. **Deploy:** chạy tay bằng `npm run gcp:deploy` ([deploy.md](../deploy.md)). Chưa deploy tự động khi merge.

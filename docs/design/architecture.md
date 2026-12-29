@@ -95,7 +95,7 @@ RETURNING id, dispatch_status;
 ## 4. Triển khai & CI/CD
 
 - **Môi trường cục bộ:** `docker-compose.yml` dựng PostgreSQL 16 và MinIO (bucket do `minio-init` tạo); extension `unaccent`, `pg_trgm`, `pgcrypto` và các ràng buộc viết tay nằm trong migration Prisma để chạy được cả trên Cloud SQL. Cài đặt: [setup.md](../setup.md).
-- **Môi trường triển khai:** Google Cloud Run (`frontend`, `backend`), Cloud SQL for PostgreSQL và Google Cloud Storage.
+- **Môi trường triển khai:** Google Cloud Run (`frontend`, `backend`), Cloud SQL for PostgreSQL và Google Cloud Storage. Cách deploy: [deploy.md](../deploy.md).
 - **CI trên Pull Request:** Kiểm tra tiêu đề PR, Markdown lint và link nội bộ ([ci-cd.md](ci-cd.md)); job `backend` chạy lint, typecheck, test, toàn bộ migration trên PostgreSQL thật, kiểm tra lệch schema, seed và build Docker; job `frontend` chạy lint, typecheck, build và build Docker; job `infra` kiểm tra `docker-compose.yml`.
 
 ## 5. Quyết định công nghệ (ADR)

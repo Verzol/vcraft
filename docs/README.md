@@ -34,6 +34,7 @@ docs/
 ├── overview.md                        # tổng quan hệ thống + 8 sơ đồ tuần tự draw.io
 ├── overview/problem-statement.md      # đề bài & tiêu chí chấm điểm
 ├── setup.md                           # cài môi trường dev (Docker, tài khoản mẫu, xử lý sự cố)
+├── deploy.md                          # deploy lên Google Cloud: các bước, chi phí, xử lý sự cố
 ├── conventions.md                     # quy ước khi code (schema, backend, frontend, webhook)
 ├── plan.md                            # kế hoạch 2 phase: ai làm UC nào, thứ tự, ai chờ ai
 ├── brd/                               # yêu cầu nghiệp vụ — 9 nhóm (01-account .. 09-portal) + _template/

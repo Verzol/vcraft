@@ -11,6 +11,7 @@ export const ADMIN_SECTIONS: { path: string; group: PermissionGroup | null }[] =
   { path: '/articles', group: 'NEWS' }, // UC-27
   { path: '/monitor', group: 'TRANSACTION_MONITORING' }, // UC-35
   { path: '/admins', group: null }, // UC-34
+  { path: '/demo', group: null }, // demo tool
 ];
 
 /** Storefront routes that belong strictly to shopping / selling — never Admins (UC-04 BR-6). */

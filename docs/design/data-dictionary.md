@@ -92,6 +92,7 @@ Mọi PR thay đổi cột dữ liệu (thêm, xóa, đổi kiểu, đổi valid
 | `lock_reason` | `lockReason` | `VARCHAR(300)` | NULL | Lý do khóa tài khoản Admin (tùy chọn, tối đa 300 ký tự); xóa về `NULL` khi mở khóa (UC-34 Alt-04) | Super Admin |
 | `failed_login_attempts` | — | `SMALLINT` | NOT NULL, `0` | Tăng khi sai MK; reset về 0 khi đúng MK hoặc khi bắt đầu khóa | `Internal` |
 | `locked_until` | — | `TIMESTAMPTZ` | NULL | Đặt `NOW() + 15m` ở lần sai thứ 5 liên tiếp; còn hạn thì từ chối cả khi đúng MK (`ERR-UC04-02`) | `Internal` |
+| `demo_until` | `until` (`/admin/demo`) | `TIMESTAMPTZ` | NULL | Chỉ dùng cho `SUPER_ADMIN`: chế độ demo bật đến thời điểm này; `NULL` hoặc đã qua là tắt | Super Admin |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Thời điểm tạo tài khoản | Owner, Admin |
 
 #### Bảng `admin_grants`

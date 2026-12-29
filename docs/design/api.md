@@ -334,3 +334,7 @@ Danh sách dùng `page` từ 1, `q` tìm mã (tối đa 20 ký tự), `tab` lọ
 | `GET` | `/admin/monitor/shops` | Admin (`TRANSACTION_MONITORING`) | Danh sách xưởng đã duyệt cho dropdown bộ lọc | UC-35 |
 | `GET` | `/admin/monitor/{kind}` | Admin (`TRANSACTION_MONITORING`) | Danh sách chỉ đọc theo tab (`ready-orders` \| `custom-orders` \| `rfqs`), lọc trạng thái/thanh toán/xưởng/mã | UC-35 |
 | `GET` | `/admin/monitor/{kind}/{id}` | Admin (`TRANSACTION_MONITORING`) | Chi tiết chỉ đọc kèm liên kết chéo YC ↔ DR ↔ Lô/QR ↔ Thanh toán/Hoàn tiền (`FAILED`) | UC-35 |
+| `GET` | `/admin/demo` | Super Admin | Chế độ demo: `{ enabled, until }` | VCR-41 |
+| `PUT` | `/admin/demo` | Super Admin | Bật hoặc tắt chế độ demo (`{ enabled }`); khi bật tự tắt sau 4 giờ | VCR-41 |
+| `GET` | `/admin/demo/orders/{code}` | Super Admin | Trạng thái và hạn đang chờ của một đơn: `deadline = { type, dueAt }`, `type` = `PAYMENT` \| `CONFIRM` \| `DEPOSIT` \| `AUTO_COMPLETE` \| `REFUND`; `null` khi không còn hạn. Chế độ demo tắt trả `409 ERR-SYS-09`; không có đơn trả `404 ERR-SYS-06` | VCR-41 |
+| `POST` | `/admin/demo/orders/{code}/fast-forward` | Super Admin | Đưa hạn của riêng đơn đó về quá khứ rồi chạy job tương ứng, trả `{ before, after }`. Chế độ demo tắt hoặc không còn hạn trả `409 ERR-SYS-09` | VCR-41 |

@@ -71,7 +71,7 @@ export default function LeafletPinMap({
     <div
       role="application"
       aria-label={label}
-      className="h-[280px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)]"
+      className="isolate h-[280px] overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)]"
     >
       <MapContainer
         center={[center.lat, center.lng]}

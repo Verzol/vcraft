@@ -54,6 +54,7 @@ Gọi API bằng Swagger: `POST /api/v1/dev/login` với `{"email": "buyer@vcraf
 |---|---|
 | Chạy lại `npm run db:seed` | Chỉ thêm sản phẩm còn thiếu, không ghi đè sản phẩm đã sửa |
 | Ảnh sản phẩm | Hình minh họa vẽ sẵn, nạp lên MinIO hoặc Google Cloud Storage theo `STORAGE_DRIVER` |
+| Ảnh xưởng | Ảnh minh họa trong `backend/prisma/seed-images/`, chỉ thêm cho xưởng mẫu chưa có ảnh; nguồn và giấy phép ở [README](../backend/prisma/seed-images/README.md) |
 
 ### Seed orders (UC-32, UC-33)
 

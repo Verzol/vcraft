@@ -110,6 +110,19 @@ export const CATALOG_SHOPS: CatalogShop[] = [
   ),
 ];
 
+/**
+ * Photos in seed-images/ by workshop; the first one is the cover. The workshop being prepared
+ * (xuong-gio-coi-mai-phu-vinh) has none on purpose, to show the state without photos.
+ */
+export const SHOP_PHOTOS: Record<string, string[]> = {
+  [MAIN]: ['phu-vinh-yellow-pots.webp'],
+  [LAMP]: ['rattan-lamps.webp', 'bamboo-lampshade.webp'],
+  [HOME]: ['phu-vinh-chair-frames.webp', 'rattan-armchair-making.webp'],
+  [BASKET]: ['phu-vinh-baskets.webp'],
+  [GIFT]: ['rattan-wall-decor.webp'],
+  'xuong-dan-luc-binh-hung-phat': ['phu-vinh-bowls.webp'],
+};
+
 /** [workshop, category, name, description, first price, [variants]]; a null price means made to order. */
 type Line = [string, number, string, string, number | null, [string, string, string]];
 

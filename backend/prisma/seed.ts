@@ -3,13 +3,15 @@
  *
  * - development / test: demo accounts for every role, 3 shops (ACTIVE / PREPARING / PAUSED), 4 more
  *   open shops and over 100 products with images (seed-catalog.ts), categories, ready orders MH-2025-01xx in every state (UC-32, UC-33), workshop change
- *   requests and certificates (UC-02 Alt-05, Alt-06). Every demo account uses the password
+ *   requests, shop photos (seed-images/) and certificates (UC-02 Alt-05, Alt-06). Every demo account uses the password
  *   DEV_PASSWORD below.
  * - production: only the categories and the single SUPER_ADMIN, whose credentials come from
  *   SEED_SUPER_ADMIN_EMAIL / SEED_SUPER_ADMIN_PASSWORD (never a hard-coded password).
  * - production with SEED_DEMO=true (the public demo site): the same data as development, but every
  *   account uses SEED_DEMO_PASSWORD, because DEV_PASSWORD is public in this repository.
  */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import {
   AccountType,
   AdminStatus,
@@ -30,7 +32,7 @@ import { Storage } from '@google-cloud/storage';
 import bcrypt from 'bcryptjs';
 import { Client as MinioClient } from 'minio';
 import sharp from 'sharp';
-import { CATALOG_PRODUCTS, CATALOG_SHOPS, productImage } from './seed-catalog';
+import { CATALOG_PRODUCTS, CATALOG_SHOPS, productImage, SHOP_PHOTOS } from './seed-catalog';
 
 const prisma = new PrismaClient();
 const DEV_PASSWORD = 'Vcraft@2026';
@@ -929,6 +931,53 @@ async function seedCatalog(categoryIds: string[]) {
   }
 }
 
+/**
+ * Gives each sample workshop without photos the ones listed in SHOP_PHOTOS. Workshops that already
+ * have a photo are left alone. Sources and licences: seed-images/README.md.
+ */
+async function seedShopPhotos() {
+  const files = publicFiles();
+  if (!files) return;
+  const shops = await prisma.shop.findMany({
+    where: { slug: { in: Object.keys(SHOP_PHOTOS) } },
+    select: { id: true, slug: true },
+  });
+  const withPhoto = await prisma.asset.findMany({
+    where: { ownerKind: 'SHOP', purpose: 'GALLERY', ownerId: { in: shops.map((s) => s.id) } },
+    select: { ownerId: true },
+  });
+  const done = new Set(withPhoto.map((a) => a.ownerId));
+  for (const shop of shops) {
+    if (done.has(shop.id)) continue;
+    for (const [position, name] of SHOP_PHOTOS[shop.slug].entries()) {
+      const objectKey = `shop/seed/${shop.id}_${position}.webp`;
+      const thumbnailKey = `shop/seed/${shop.id}_${position}_thumb.webp`;
+      const body = await readFile(join(__dirname, 'seed-images', name));
+      const thumbnail = await sharp(body).resize({ width: 640 }).webp({ quality: 80 }).toBuffer();
+      try {
+        await files.put(objectKey, body, 'image/webp');
+        await files.put(thumbnailKey, thumbnail, 'image/webp');
+      } catch (err) {
+        console.warn(`Shop photos not uploaded (${(err as Error).message}); seeding without them.`);
+        return;
+      }
+      await prisma.asset.create({
+        data: {
+          objectKey,
+          thumbnailKey,
+          originalFilename: name,
+          mime: 'image/webp',
+          size: body.length,
+          ownerKind: 'SHOP',
+          ownerId: shop.id,
+          purpose: 'GALLERY',
+          position,
+        },
+      });
+    }
+  }
+}
+
 /** A certificate-like PNG drawn from SVG, so the seed needs no binary files. */
 function certificateImage(title: string, color: string) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700">
@@ -1092,6 +1141,7 @@ async function main() {
     );
   }
   await seedCatalog(categories.map((c) => c.id));
+  await seedShopPhotos();
   await seedOrders();
   await seedDepositQuotes();
   await seedModeration(superAdmin.id);

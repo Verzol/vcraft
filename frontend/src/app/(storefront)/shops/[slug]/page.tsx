@@ -19,7 +19,7 @@ const loadShop = cache(async (slug: string): Promise<ShopDetail | null> => {
   try {
     return await apiFetch<ShopDetail>(`/shops/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
-      // The owner may preview a shop that is not open yet (Alt-05).
+      // The owner and admins may preview a shop that is not open yet (Alt-05, Alt-07).
       headers: { cookie: (await cookies()).toString() },
       signal: AbortSignal.timeout(15000),
     });
@@ -66,7 +66,7 @@ export default async function ShopPage({ params }: Props) {
         ]}
       />
       {shop.status === 'PREPARING' && (
-        <Alert tone="info" title="Chỉ bạn xem được, gian hàng chưa mở" />
+        <Alert tone="info" title="Gian hàng chưa mở, người mua chưa xem được" />
       )}
       {shop.status === 'PAUSED' && (
         <Alert tone="warning" title="Xưởng đang tạm ngừng nhận giao dịch mới" />

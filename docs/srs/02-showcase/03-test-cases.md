@@ -60,7 +60,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-8.3 | UC-08-AC-03 · Alt-02, BR-1 | Gian hàng Đang chuẩn bị | Guest mở link trực tiếp | Hiển thị ERR-UC08-01 |
 | TC-8.4 | UC-08-AC-04 · Alt-03 | API danh sách lỗi | Guest lọc phân loại | Hiển thị ERR-UC08-02; bộ lọc được giữ; có nút Thử lại |
 | TC-8.5 | UC-08-AC-05 · Alt-04, BR-2 | Gian hàng Tạm ngừng | Guest mở trang gian hàng | Có dòng tạm ngừng; nút Gửi yêu cầu báo giá bị vô hiệu; xưởng vẫn nằm trong danh sách |
-| TC-8.6 | UC-08-AC-06 · Alt-05, BR-7 | Artisan mở gian hàng của mình đang Đang chuẩn bị | Xem trang gian hàng | Thấy đầy đủ, có dòng "Chỉ bạn xem được"; không có nút Gửi yêu cầu báo giá |
+| TC-8.6 | UC-08-AC-06 · Alt-05, BR-7 | Artisan mở gian hàng của mình đang Đang chuẩn bị | Xem trang gian hàng | Thấy đầy đủ, có dòng "Gian hàng chưa mở, người mua chưa xem được"; không có nút Gửi yêu cầu báo giá |
 | TC-8.7 | UC-08-AC-07 · BR-3 | Xưởng A có sản phẩm Hiển thị thuộc phân loại X | Guest lọc phân loại X | Xưởng A có trong kết quả; xưởng chỉ có sản phẩm Ẩn thì không |
 | TC-8.8 | UC-08-AC-08 · BR-4 | Xưởng đang bật Đang đón khách và đang Tạm ngừng | Guest lọc Đang đón khách | Xưởng vẫn có trong kết quả |
 | TC-8.9 | UC-08-AC-09 · BR-5 | Gian hàng có chứng nhận | Guest xem gian hàng | Mỗi chứng nhận có nhãn nguồn |
@@ -73,6 +73,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-8.16 | UC-08-AC-16 · BR-12 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại |
 | TC-8.17 | UC-08-AC-17 · BR-13 | Xưởng có 25 sản phẩm Hiển thị | Guest xem trang gian hàng, rồi sang trang 2 của sản phẩm | Mỗi trang tối đa 12 sản phẩm, có 3 trang; phần còn lại của gian hàng không tải lại |
 | TC-8.18 | UC-08-AC-18 · BR-14 | Xưởng A có ảnh xưởng và câu chuyện dài; xưởng B chỉ có ảnh đại diện | Guest xem danh sách xưởng | Thẻ A hiện ảnh xưởng đầu tiên và phần đầu câu chuyện; thẻ B hiện ảnh đại diện |
+| TC-8.19 | UC-08-AC-19 · Alt-07, BR-1 | Gian hàng Đang chuẩn bị | Admin mở link trực tiếp | Thấy đầy đủ, có dòng "Gian hàng chưa mở, người mua chưa xem được"; không có nút Gửi yêu cầu báo giá |
 
 ## UC-09 — Quản lý sản phẩm
 
@@ -165,7 +166,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-13.5 | UC-13-AC-05 · Alt-04 | Mở gian hàng ở tab khác đã xong | Mở tiếp ở tab cũ | Hiển thị ERR-UC13-02; trạng thái hiện tại được tải lại |
 | TC-13.6 | UC-13-AC-06 · Alt-05, BR-7 | Tài khoản khác | Gửi thao tác đổi trạng thái gian hàng này | Hiển thị ERR-UC13-03; trạng thái không đổi |
 | TC-13.7 | UC-13-AC-07 · BR-1 | Gian hàng Đang hoạt động | Tìm cách đưa về Đang chuẩn bị | Không có thao tác nào làm được |
-| TC-13.8 | UC-13-AC-08 · BR-2 | Gian hàng Đang chuẩn bị | Guest tìm xưởng và mở bản đồ | Xưởng không xuất hiện; chỉ chủ xưởng xem trước |
+| TC-13.8 | UC-13-AC-08 · BR-2 | Gian hàng Đang chuẩn bị | Guest tìm xưởng và mở bản đồ | Xưởng không xuất hiện; chỉ chủ xưởng và Admin xem trước trang gian hàng |
 | TC-13.9 | UC-13-AC-09 · BR-3 | Checklist đủ | Artisan mở gian hàng | Không có bước Admin duyệt |
 | TC-13.10 | UC-13-AC-10 · BR-4 | Xưởng đã báo giá trước khi tạm ngừng | Buyer chấp nhận báo giá đó | Chấp nhận được; đơn mới và yêu cầu mới thì không |
 | TC-13.11 | UC-13-AC-11 · BR-5 | Xưởng Tạm ngừng | Bật Đang đón khách | Hai trạng thái đặt độc lập, không ảnh hưởng nhau |

@@ -11,6 +11,9 @@ const SHOP_ID = '11111111-1111-4111-8111-111111111111';
 const CATEGORY_ID = '22222222-2222-4222-8222-222222222222';
 const owner = { id: 'acc-1' } as AuthenticatedUser;
 const buyer = { id: 'acc-2' } as AuthenticatedUser;
+const admin = { id: 'acc-3', accountType: 'ADMIN', adminStatus: 'ACTIVE' } as AuthenticatedUser;
+const superAdmin = { ...admin, id: 'acc-4', accountType: 'SUPER_ADMIN' } as AuthenticatedUser;
+const lockedAdmin = { ...admin, id: 'acc-5', adminStatus: 'LOCKED' } as AuthenticatedUser;
 
 const product = (id: string, over: Record<string, unknown> = {}) => ({
   id,
@@ -267,7 +270,7 @@ describe('ShopsService (UC-08)', () => {
       await expect(service.get(SHOP_ID, null)).resolves.toMatchObject({ status: 'PAUSED' });
     });
 
-    it('TC-8.3, TC-8.6: a shop being prepared opens for its owner only (BR-1)', async () => {
+    it('TC-8.3, TC-8.6: a shop being prepared is hidden from everyone but its owner (BR-1)', async () => {
       db.shop.findUnique.mockResolvedValue(shopRow({ status: ShopStatus.PREPARING }));
       await expect(service.get(SHOP_ID, owner)).resolves.toMatchObject({
         status: 'PREPARING',
@@ -275,6 +278,18 @@ describe('ShopsService (UC-08)', () => {
       });
       await expectError(service.get(SHOP_ID, null), 'ERR-UC08-01', 404);
       await expectError(service.get(SHOP_ID, buyer), 'ERR-UC08-01', 404);
+    });
+
+    it('TC-8.19: every active admin opens a shop being prepared (BR-1, Alt-07)', async () => {
+      db.shop.findUnique.mockResolvedValue(shopRow({ status: ShopStatus.PREPARING }));
+      for (const user of [admin, superAdmin]) {
+        await expect(service.get(SHOP_ID, user)).resolves.toMatchObject({
+          status: 'PREPARING',
+          isOwner: false,
+        });
+        await expect(service.products(SHOP_ID, user, {})).resolves.toMatchObject({ total: 0 });
+      }
+      await expectError(service.get(SHOP_ID, lockedAdmin), 'ERR-UC08-01', 404);
     });
 
     it('an unknown or malformed address gets ERR-UC08-01', async () => {
@@ -321,7 +336,7 @@ describe('ShopsService (UC-08)', () => {
       });
     });
 
-    it('hides the products of a shop being prepared from everyone but its owner (BR-1)', async () => {
+    it('hides the products of a shop being prepared from guests and buyers (BR-1)', async () => {
       db.shop.findUnique.mockResolvedValue(shopRow({ status: ShopStatus.PREPARING }));
       await expectError(service.products(SHOP_ID, buyer, {}), 'ERR-UC08-01', 404);
       expect(db.product.findMany).not.toHaveBeenCalled();

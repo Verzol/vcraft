@@ -22,10 +22,12 @@ export class ShopsController {
     return this.shops.list(query);
   }
 
-  /** The session is read when present so an owner can preview a shop that is not open yet (Alt-05). */
+  /** The session is read when present so the owner and admins can preview a shop that is not open yet (Alt-05, Alt-07). */
   @OptionalAuth()
   @Get(':slugOrId')
-  @ApiOperation({ summary: 'Trang gian hàng; chủ xưởng xem trước khi Đang chuẩn bị (UC-08)' })
+  @ApiOperation({
+    summary: 'Trang gian hàng; chủ xưởng và Admin xem trước khi Đang chuẩn bị (UC-08)',
+  })
   get(@Param('slugOrId') slugOrId: string, @CurrentUser() user: AuthenticatedUser | null) {
     return this.shops.get(slugOrId, user);
   }

@@ -21,7 +21,7 @@ Nhóm chức năng trưng bày làng nghề: trang chủ giới thiệu làng ng
 | Term | Meaning |
 |---|---|
 | Gian hàng | Không gian riêng của một xưởng trên sàn: giới thiệu, ảnh, chứng nhận, sản phẩm. Mỗi tài khoản Artisan quản lý đúng một gian hàng. |
-| Trạng thái gian hàng | Đang chuẩn bị (chỉ chủ xưởng xem trước), Đang hoạt động, Tạm ngừng nhận giao dịch mới. |
+| Trạng thái gian hàng | Đang chuẩn bị (chỉ chủ xưởng và Admin xem trước), Đang hoạt động, Tạm ngừng nhận giao dịch mới. |
 | Gian hàng đã mở | Gian hàng đang ở trạng thái Đang hoạt động hoặc Tạm ngừng; hiển thị công khai. |
 | Checklist mở gian hàng | Danh sách điều kiện xưởng phải đạt trước khi tự mở gian hàng. Admin không duyệt lần hai. |
 | Sản phẩm có sẵn | Sản phẩm có giá và số lượng, mua qua giỏ hàng. |
@@ -438,7 +438,7 @@ Resume: Tiếp tục bước 5.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Frontend | Frontend hiển thị đầy đủ và ẩn nút Gửi yêu cầu báo giá; nếu gian hàng Đang chuẩn bị thì hiện dòng "Chỉ bạn xem được, gian hàng chưa mở". | Artisan xem trước gian hàng như người mua. |
+| 1 | Frontend | Frontend hiển thị đầy đủ và ẩn nút Gửi yêu cầu báo giá; nếu gian hàng Đang chuẩn bị thì hiện dòng "Gian hàng chưa mở, người mua chưa xem được". | Artisan xem trước gian hàng như người mua. |
 
 Resume: Tiếp tục bước 5.
 
@@ -449,6 +449,16 @@ Resume: Tiếp tục bước 5.
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Frontend | Frontend chuyển sang đăng nhập (UC-04) và nhớ xưởng đang xem. | Sau đăng nhập quay lại đúng gian hàng. |
+
+Resume: Tiếp tục bước 5.
+
+##### Alt-07 — Admin xem gian hàng Đang chuẩn bị
+
+- At step: 4 · Trigger: Admin đã đăng nhập mở link gian hàng Đang chuẩn bị.
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Frontend | Frontend hiển thị đầy đủ, hiện dòng "Gian hàng chưa mở, người mua chưa xem được" và ẩn nút Gửi yêu cầu báo giá (UC-04 BR-6). | Admin xem được gian hàng trước khi mở. |
 
 Resume: Tiếp tục bước 5.
 
@@ -471,7 +481,7 @@ Resume: Tiếp tục bước 5.
 
 | ID | Rule | Source |
 |---|---|---|
-| BR-1 | Gian hàng đã mở (Đang hoạt động, Tạm ngừng) hiển thị công khai; gian hàng Đang chuẩn bị chỉ chủ xưởng xem trước. | Overview 3.2 |
+| BR-1 | Gian hàng đã mở (Đang hoạt động, Tạm ngừng) hiển thị công khai; gian hàng Đang chuẩn bị chỉ chủ xưởng và Admin (mọi nhóm quyền) xem trước. | Overview 3.2; chốt 2026-12-30 |
 | BR-2 | Gian hàng Tạm ngừng vẫn hiển thị trên danh sách. | Overview 3.2 |
 | BR-3 | Xưởng thuộc một phân loại khi có ít nhất một sản phẩm Hiển thị thuộc phân loại đó. | Nhóm đề xuất |
 | BR-4 | Trạng thái Đang đón khách độc lập với trạng thái tạm ngừng. | Overview 3.2 |
@@ -495,7 +505,7 @@ Resume: Tiếp tục bước 5.
 | UC-08-AC-03 | Gian hàng Đang chuẩn bị | Guest mở link trực tiếp | Hiển thị ERR-UC08-01 | Alt-02, BR-1 |
 | UC-08-AC-04 | API danh sách lỗi | Guest lọc phân loại | Hiển thị ERR-UC08-02; bộ lọc được giữ; có nút Thử lại | Alt-03 |
 | UC-08-AC-05 | Gian hàng Tạm ngừng | Guest mở trang gian hàng | Có dòng tạm ngừng; nút Gửi yêu cầu báo giá bị vô hiệu; xưởng vẫn nằm trong danh sách | Alt-04, BR-2 |
-| UC-08-AC-06 | Artisan mở gian hàng của mình đang Đang chuẩn bị | Xem trang gian hàng | Thấy đầy đủ, có dòng "Chỉ bạn xem được"; không có nút Gửi yêu cầu báo giá | Alt-05, BR-7 |
+| UC-08-AC-06 | Artisan mở gian hàng của mình đang Đang chuẩn bị | Xem trang gian hàng | Thấy đầy đủ, có dòng "Gian hàng chưa mở, người mua chưa xem được"; không có nút Gửi yêu cầu báo giá | Alt-05, BR-7 |
 | UC-08-AC-07 | Xưởng A có sản phẩm Hiển thị thuộc phân loại X | Guest lọc phân loại X | Xưởng A có trong kết quả; xưởng chỉ có sản phẩm Ẩn thì không | BR-3 |
 | UC-08-AC-08 | Xưởng đang bật Đang đón khách và đang Tạm ngừng | Guest lọc Đang đón khách | Xưởng vẫn có trong kết quả | BR-4 |
 | UC-08-AC-09 | Gian hàng có chứng nhận | Guest xem gian hàng | Mỗi chứng nhận có nhãn nguồn | BR-5 |
@@ -508,6 +518,7 @@ Resume: Tiếp tục bước 5.
 | UC-08-AC-16 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại | BR-12 |
 | UC-08-AC-17 | Xưởng có 25 sản phẩm Hiển thị | Guest xem trang gian hàng, rồi sang trang 2 của sản phẩm | Mỗi trang tối đa 12 sản phẩm, có 3 trang; phần còn lại của gian hàng không tải lại | BR-13 |
 | UC-08-AC-18 | Xưởng A có ảnh xưởng và câu chuyện dài; xưởng B chỉ có ảnh đại diện | Guest xem danh sách xưởng | Thẻ A hiện ảnh xưởng đầu tiên và phần đầu câu chuyện; thẻ B hiện ảnh đại diện | BR-14 |
+| UC-08-AC-19 | Gian hàng Đang chuẩn bị | Admin mở link trực tiếp | Thấy đầy đủ, có dòng "Gian hàng chưa mở, người mua chưa xem được"; không có nút Gửi yêu cầu báo giá | Alt-07, BR-1 |
 
 ### UC-09 — Quản lý sản phẩm
 
@@ -1269,7 +1280,7 @@ Resume: Kết thúc.
 | ID | Rule | Source |
 |---|---|---|
 | BR-1 | Vòng đời: Đang chuẩn bị sang Đang hoạt động; Đang hoạt động và Tạm ngừng chuyển qua lại; không quay về Đang chuẩn bị. | Overview 3.2 |
-| BR-2 | Đang chuẩn bị: chỉ chủ xưởng xem trước, chưa lên tìm kiếm và bản đồ. | Overview 3.2 |
+| BR-2 | Đang chuẩn bị: chỉ chủ xưởng và Admin xem trước (UC-08 BR-1), chưa lên tìm kiếm và bản đồ. | Overview 3.2 |
 | BR-3 | Đủ checklist thì chủ xưởng tự mở; Admin không duyệt lần hai. | Overview 3.2 |
 | BR-4 | Tạm ngừng: vẫn hiển thị (kể cả pin trên bản đồ), không nhận đơn hoặc yêu cầu mới, giao dịch cũ xử lý tiếp. Với yêu cầu báo giá đã nhận trước khi tạm ngừng, xưởng chỉ từ chối được, không gửi hay cập nhật báo giá; báo giá xưởng đã gửi trước khi tạm ngừng vẫn được Buyer chấp nhận. | Overview 3.2, 3.4; UC-19 BR-8 (BRD 04) |
 | BR-5 | Trạng thái hoạt động độc lập với trạng thái Đang đón khách (UC-25). | Overview 3.2 |
@@ -1289,7 +1300,7 @@ Resume: Kết thúc.
 | UC-13-AC-05 | Mở gian hàng ở tab khác đã xong | Mở tiếp ở tab cũ | Hiển thị ERR-UC13-02; trạng thái hiện tại được tải lại | Alt-04 |
 | UC-13-AC-06 | Tài khoản khác | Gửi thao tác đổi trạng thái gian hàng này | Hiển thị ERR-UC13-03; trạng thái không đổi | Alt-05, BR-7 |
 | UC-13-AC-07 | Gian hàng Đang hoạt động | Tìm cách đưa về Đang chuẩn bị | Không có thao tác nào làm được | BR-1 |
-| UC-13-AC-08 | Gian hàng Đang chuẩn bị | Guest tìm xưởng và mở bản đồ | Xưởng không xuất hiện; chỉ chủ xưởng xem trước | BR-2 |
+| UC-13-AC-08 | Gian hàng Đang chuẩn bị | Guest tìm xưởng và mở bản đồ | Xưởng không xuất hiện; chỉ chủ xưởng và Admin xem trước trang gian hàng | BR-2 |
 | UC-13-AC-09 | Checklist đủ | Artisan mở gian hàng | Không có bước Admin duyệt | BR-3 |
 | UC-13-AC-10 | Xưởng đã báo giá trước khi tạm ngừng | Buyer chấp nhận báo giá đó | Chấp nhận được; đơn mới và yêu cầu mới thì không | BR-4 |
 | UC-13-AC-11 | Xưởng Tạm ngừng | Bật Đang đón khách | Hai trạng thái đặt độc lập, không ảnh hưởng nhau | BR-5 |

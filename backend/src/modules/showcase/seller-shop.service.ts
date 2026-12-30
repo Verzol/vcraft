@@ -254,7 +254,9 @@ export class SellerShopService {
       shop.startedYear = year;
     }
 
-    if (dto.publicPhones !== undefined) {
+    // @IsOptional() lets null past the DTO type checks; lists and fees cannot be null.
+    if (dto.publicPhones === null) errors.publicPhones = 'invalid';
+    else if (dto.publicPhones !== undefined) {
       const phones = dto.publicPhones.map((p) => p.trim());
       if (phones.length > MAX_PUBLIC_PHONES) errors.publicPhones = 'tooMany';
       const seen = new Set<string>();
@@ -266,18 +268,19 @@ export class SellerShopService {
       shop.publicPhones = phones;
     }
 
-    if (dto.photoAssetIds !== undefined && dto.photoAssetIds.length > MAX_PHOTOS) {
+    if (dto.photoAssetIds === null) errors.photoAssetIds = 'invalid';
+    else if (dto.photoAssetIds !== undefined && dto.photoAssetIds.length > MAX_PHOTOS) {
       imageErrors.photoAssetIds = 'tooMany';
     }
 
+    if (dto.certificates === null) errors.certificates = 'invalid';
     const certificates =
-      dto.certificates === undefined
+      dto.certificates == null
         ? undefined
         : this.validateCertificates(dto.certificates, errors, imageErrors);
+    if (dto.deliveryOptions === null) errors.deliveryOptions = 'invalid';
     const delivery =
-      dto.deliveryOptions === undefined
-        ? undefined
-        : this.validateDelivery(dto.deliveryOptions, errors);
+      dto.deliveryOptions == null ? undefined : this.validateDelivery(dto.deliveryOptions, errors);
 
     if (Object.keys(errors).length) {
       throw shopError(ShopError.INVALID_INFO, { fields: errors });
@@ -319,7 +322,7 @@ export class SellerShopService {
         return { method: option.method, enabled: option.enabled, fee: 0 };
       }
       const fee = option.fee;
-      const feeValid = fee !== undefined && fee >= 0 && fee <= MAX_SHOP_DELIVERY_FEE;
+      const feeValid = fee != null && fee >= 0 && fee <= MAX_SHOP_DELIVERY_FEE;
       if (fee !== undefined && !feeValid) errors['deliveryOptions.SHOP_DELIVERY.fee'] = 'invalid';
       if (option.enabled && fee === undefined) {
         errors['deliveryOptions.SHOP_DELIVERY.fee'] = 'required';
@@ -354,8 +357,8 @@ export class SellerShopService {
     if (addressChanged) {
       const lat = dto.proposedLatitude;
       const lng = dto.proposedLongitude;
-      if (lat === undefined || lat < -90 || lat > 90) errors.proposedLatitude = 'invalid';
-      if (lng === undefined || lng < -180 || lng > 180) errors.proposedLongitude = 'invalid';
+      if (lat == null || lat < -90 || lat > 90) errors.proposedLatitude = 'invalid';
+      if (lng == null || lng < -180 || lng > 180) errors.proposedLongitude = 'invalid';
       latitude = lat ?? null;
       longitude = lng ?? null;
     }

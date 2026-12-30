@@ -10,6 +10,8 @@ import { BusinessException } from '../../common/exceptions/business.exception';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
+import { ShopChangeRequestDto } from './dto/shop-change-request.dto';
+import { UpdateShopDto } from './dto/update-shop.dto';
 import { SellerShopService } from './seller-shop.service';
 
 const artisan: AuthenticatedUser = {
@@ -203,6 +205,26 @@ describe('SellerShopService (UC-07)', () => {
           },
         }),
       );
+    });
+
+    // @IsOptional() lets null past the DTO, so the service must refuse it (not crash with 500).
+    it.each([
+      ['publicPhones', { publicPhones: null }],
+      ['photoAssetIds', { photoAssetIds: null }],
+      ['certificates', { certificates: null }],
+      ['deliveryOptions', { deliveryOptions: null }],
+      [
+        'deliveryOptions.SHOP_DELIVERY.fee',
+        { deliveryOptions: [{ method: 'SHOP_DELIVERY', enabled: true, fee: null }] },
+      ],
+    ])('refuses null %s with ERR-UC07-01', async (field, body) => {
+      const promise = service.update(artisan, body as unknown as UpdateShopDto);
+      await expectCode(promise, 'ERR-UC07-01');
+      await promise.catch((err: BusinessException) =>
+        expect(err.details).toEqual({ fields: { [field]: 'invalid' } }),
+      );
+      expect(db.shop.update).not.toHaveBeenCalled();
+      expect(db.deliveryOption.upsert).not.toHaveBeenCalled();
     });
 
     it('requires a fee when shop delivery is switched on', async () => {
@@ -442,6 +464,21 @@ describe('SellerShopService (UC-07)', () => {
       await expectCode(
         service.requestChange(artisan, { proposedAddress: 'Xóm Mới, Phú Vinh' }),
         'ERR-UC07-01',
+      );
+      expect(db.shopChange.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses an address change with a null pin', async () => {
+      const promise = service.requestChange(artisan, {
+        proposedAddress: 'Xóm Mới, Phú Vinh',
+        proposedLatitude: null,
+        proposedLongitude: null,
+      } as unknown as ShopChangeRequestDto);
+      await expectCode(promise, 'ERR-UC07-01');
+      await promise.catch((err: BusinessException) =>
+        expect(err.details).toEqual({
+          fields: { proposedLatitude: 'invalid', proposedLongitude: 'invalid' },
+        }),
       );
       expect(db.shopChange.create).not.toHaveBeenCalled();
     });

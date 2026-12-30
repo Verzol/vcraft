@@ -280,9 +280,7 @@ export class SellerShopService {
         : this.validateCertificates(dto.certificates, errors, imageErrors);
     if (dto.deliveryOptions === null) errors.deliveryOptions = 'invalid';
     const delivery =
-      dto.deliveryOptions == null
-        ? undefined
-        : this.validateDelivery(dto.deliveryOptions, errors);
+      dto.deliveryOptions == null ? undefined : this.validateDelivery(dto.deliveryOptions, errors);
 
     if (Object.keys(errors).length) {
       throw shopError(ShopError.INVALID_INFO, { fields: errors });

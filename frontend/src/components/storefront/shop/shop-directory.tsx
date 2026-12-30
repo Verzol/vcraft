@@ -177,7 +177,7 @@ export function ShopDirectory() {
               {data.total} xưởng
             </p>
             <ul
-              className={`grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-55' : ''}`}
+              className={`grid gap-5 transition-opacity sm:grid-cols-2 lg:grid-cols-3 ${loading ? 'opacity-55' : ''}`}
             >
               {data.items.map((shop) => (
                 <ShopCard key={shop.id} shop={shop} />
@@ -196,33 +196,38 @@ export function ShopDirectory() {
   );
 }
 
-/** BR-10: no categories on the card. */
+/** BR-14: a large photo and the opening of the story. BR-10: no categories on the card. */
 function ShopCard({ shop }: { shop: ShopSummary }) {
   return (
     <li>
       <Link
         href={shopHref(shop.slug)}
-        className="flex h-full items-center gap-4 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] p-4 transition-shadow hover:shadow-[var(--shadow-md)] sm:p-5"
+        className="group flex h-full flex-col overflow-hidden rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--bg-surface)] transition-shadow hover:shadow-[var(--shadow-md)]"
       >
-        <span className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[var(--brand-rattan-soft)] text-[var(--brand-rattan)]">
-          {shop.avatar ? (
+        <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-[var(--brand-rattan-soft)] text-[var(--brand-rattan)]">
+          {shop.cover ? (
             // eslint-disable-next-line @next/next/no-img-element -- served by the object store
             <img
-              src={shop.avatar.thumbnailUrl ?? shop.avatar.url}
+              src={shop.cover.thumbnailUrl ?? shop.cover.url}
               alt=""
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-500 ease-[var(--ease-calm)] group-hover:scale-[1.03] motion-reduce:transition-none"
             />
           ) : (
-            <Store className="h-7 w-7" strokeWidth={1.5} aria-hidden />
+            <Store className="h-12 w-12" strokeWidth={1.25} aria-hidden />
           )}
         </span>
-        <span className="flex min-w-0 flex-col items-start gap-2">
-          <span className="font-display text-[17px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
+        <span className="flex flex-1 flex-col items-start gap-2.5 p-5">
+          <span className="font-display text-[20px] font-semibold leading-snug text-[var(--text-primary)] [overflow-wrap:anywhere]">
             {shop.name}
           </span>
+          {shop.summary && (
+            <span className="line-clamp-3 text-[15px] leading-relaxed text-[var(--text-secondary)] [overflow-wrap:anywhere]">
+              {shop.summary}
+            </span>
+          )}
           {(shop.isVisitingOpen || shop.status === 'PAUSED') && (
-            <span className="flex flex-wrap gap-1.5">
+            <span className="mt-auto flex flex-wrap gap-1.5 pt-1">
               {shop.isVisitingOpen && (
                 <Badge tone="success" size="sm" dot>
                   Đang đón khách

@@ -17,16 +17,23 @@ export interface Page<T> {
   totalPages: number;
 }
 
-export interface ShopSummary {
+interface ShopBase {
   id: string;
   slug: string;
   name: string;
   status: ShopStatus;
-  avatar: ShopImage | null;
   isVisitingOpen: boolean;
 }
 
-export interface ShopDetail extends ShopSummary {
+export interface ShopSummary extends ShopBase {
+  /** Opening of the story; null when the workshop has not written one. */
+  summary: string | null;
+  /** First workshop photo, else the avatar. */
+  cover: ShopImage | null;
+}
+
+export interface ShopDetail extends ShopBase {
+  avatar: ShopImage | null;
   address: string;
   startedYear: number | null;
   story: string | null;

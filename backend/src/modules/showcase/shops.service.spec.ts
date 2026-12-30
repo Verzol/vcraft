@@ -88,10 +88,7 @@ describe('ShopsService (UC-08)', () => {
           .mockImplementation(({ where }) =>
             Promise.resolve(
               images.filter(
-                (a) =>
-                  a.ownerKind === where.ownerKind &&
-                  where.ownerId.in.includes(a.ownerId) &&
-                  (!where.purpose || a.purpose === where.purpose),
+                (a) => a.ownerKind === where.ownerKind && where.ownerId.in.includes(a.ownerId),
               ),
             ),
           ),
@@ -130,10 +127,26 @@ describe('ShopsService (UC-08)', () => {
           slug: 'xuong-may-tre-binh-an',
           name: 'Xưởng mây tre Bình An',
           status: 'ACTIVE',
-          avatar: { id: 'img-1', url: '/img-1', thumbnailUrl: null },
+          summary: 'Ba đời làm mây tre.',
+          cover: image('img-1'),
           isVisitingOpen: true,
         },
       ]);
+    });
+
+    it('TC-8.18: a card shows the first photo, else the avatar, and a short story (BR-14)', async () => {
+      images = [
+        asset('avatar', 'SHOP', SHOP_ID, 'AVATAR'),
+        asset('photo-1', 'SHOP', SHOP_ID),
+        asset('photo-2', 'SHOP', SHOP_ID),
+      ];
+      const story = `Dòng đầu.\n\n${'mây tre '.repeat(60)}`;
+      db.shop.findMany.mockResolvedValue([shopRow({ story }), shopRow({ id: 's2', story: ' ' })]);
+      const [first, second] = (await service.list({})).items;
+      expect(first.cover).toEqual(image('photo-1'));
+      expect(first.summary).toMatch(/^Dòng đầu\. mây tre .*(mây|tre)…$/);
+      expect(first.summary!.length).toBeLessThanOrEqual(161);
+      expect(second).toMatchObject({ cover: null, summary: null });
     });
 
     it('TC-8.7: filters by listed products of the category (BR-3)', async () => {

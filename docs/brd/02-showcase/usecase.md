@@ -382,7 +382,7 @@ Trigger: Guest chọn mục Xưởng.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Guest | Guest mở mục Xưởng. | Danh sách xưởng đã mở: ảnh đại diện, tên, nhãn "Đang đón khách" nếu có. Chia trang theo BR-12. |
+| 1 | Guest | Guest mở mục Xưởng. | Danh sách xưởng đã mở: ảnh lớn, tên, mô tả ngắn (BR-14), nhãn "Đang đón khách" nếu có. Chia trang theo BR-12. |
 | 2 | Guest | Guest nhập tên xưởng vào ô tìm. | Danh sách lọc theo tên, không tải lại trang. |
 | 3 | Guest | Guest chọn phân loại và hoặc bật lọc "Đang đón khách". | Danh sách cập nhật theo bộ lọc. |
 | 4 | Guest | Guest chọn một xưởng. | Trang gian hàng: ảnh đại diện, tên, câu chuyện, ảnh xưởng, chứng nhận kèm nhãn, địa chỉ, số điện thoại liên hệ, phương thức giao đang bật kèm phí, phân loại sản phẩm của xưởng, trạng thái đón khách, sản phẩm đang Hiển thị. |
@@ -484,6 +484,7 @@ Resume: Tiếp tục bước 5.
 | BR-11 | Nút Gửi yêu cầu báo giá ở trang gian hàng tạo yêu cầu gửi riêng cho xưởng này, không gắn sản phẩm (UC-18). | Chốt 2026-11-18 |
 | BR-12 | Danh sách xưởng chia trang, mỗi trang 12 xưởng, xếp theo thời điểm mở lần đầu, mới nhất trước. | Nhóm đề xuất |
 | BR-13 | Sản phẩm ở trang gian hàng chia trang, mỗi trang 12 sản phẩm, mới nhất trước. Chuyển trang không tải lại trang gian hàng. | Nhóm đề xuất |
+| BR-14 | Thẻ xưởng dùng ảnh xưởng đầu tiên, chưa có thì dùng ảnh đại diện. Mô tả ngắn là phần đầu câu chuyện xưởng, tối đa 160 ký tự; chưa có câu chuyện thì không hiện. | Nhóm đề xuất |
 
 #### Acceptance Criteria
 
@@ -506,6 +507,7 @@ Resume: Tiếp tục bước 5.
 | UC-08-AC-15 | Guest đã đăng nhập xem gian hàng đang hoạt động | Chọn Gửi yêu cầu báo giá | Chuyển sang UC-18 kèm xưởng đang xem, không kèm sản phẩm | Main Flow, BR-11 |
 | UC-08-AC-16 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại | BR-12 |
 | UC-08-AC-17 | Xưởng có 25 sản phẩm Hiển thị | Guest xem trang gian hàng, rồi sang trang 2 của sản phẩm | Mỗi trang tối đa 12 sản phẩm, có 3 trang; phần còn lại của gian hàng không tải lại | BR-13 |
+| UC-08-AC-18 | Xưởng A có ảnh xưởng và câu chuyện dài; xưởng B chỉ có ảnh đại diện | Guest xem danh sách xưởng | Thẻ A hiện ảnh xưởng đầu tiên và phần đầu câu chuyện; thẻ B hiện ảnh đại diện | BR-14 |
 
 ### UC-09 — Quản lý sản phẩm
 

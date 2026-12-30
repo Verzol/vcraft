@@ -72,6 +72,7 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-8.15 | UC-08-AC-15 · Main Flow, BR-11 | Guest đã đăng nhập xem gian hàng đang hoạt động | Chọn Gửi yêu cầu báo giá | Chuyển sang UC-18 kèm xưởng đang xem, không kèm sản phẩm |
 | TC-8.16 | UC-08-AC-16 · BR-12 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại |
 | TC-8.17 | UC-08-AC-17 · BR-13 | Xưởng có 25 sản phẩm Hiển thị | Guest xem trang gian hàng, rồi sang trang 2 của sản phẩm | Mỗi trang tối đa 12 sản phẩm, có 3 trang; phần còn lại của gian hàng không tải lại |
+| TC-8.18 | UC-08-AC-18 · BR-14 | Xưởng A có ảnh xưởng và câu chuyện dài; xưởng B chỉ có ảnh đại diện | Guest xem danh sách xưởng | Thẻ A hiện ảnh xưởng đầu tiên và phần đầu câu chuyện; thẻ B hiện ảnh đại diện |
 
 ## UC-09 — Quản lý sản phẩm
 

@@ -20,6 +20,8 @@ import { SHOP_DELIVERY_METHODS } from './dto/update-shop.dto';
 const PAGE_SIZE = 12;
 /** BR-1, BR-2: opened shops are public, paused ones included. */
 const OPENED: ShopStatus[] = [ShopStatus.ACTIVE, ShopStatus.PAUSED];
+/** BR-14: length of the story excerpt on a shop card. */
+const SUMMARY_LENGTH = 160;
 const SLUG_PATTERN = /^[a-z0-9-]{1,180}$/;
 
 const unavailable = () =>
@@ -196,28 +198,29 @@ export class ShopsService {
           slug: true,
           name: true,
           status: true,
+          story: true,
           visitMode: true,
           ...visitingRelations(now),
         },
       }),
     ]);
-    const avatars = firstByOwner(
-      await this.imagesOf(
-        'SHOP',
-        shops.map((s) => s.id),
-        'AVATAR',
-      ),
+    const images = await this.imagesOf(
+      'SHOP',
+      shops.map((s) => s.id),
     );
+    const photos = firstByOwner(images.filter((a) => a.purpose === 'GALLERY'));
+    const avatars = firstByOwner(images.filter((a) => a.purpose === 'AVATAR'));
 
     return {
       items: shops.map((shop) => {
-        const avatar = avatars.get(shop.id);
+        const cover = photos.get(shop.id) ?? avatars.get(shop.id); // BR-14
         return {
           id: shop.id,
           slug: shop.slug,
           name: shop.name,
           status: shop.status,
-          avatar: avatar ? this.toImage(avatar) : null,
+          summary: excerpt(shop.story),
+          cover: cover ? this.toImage(cover) : null,
           isVisitingOpen: isVisitingOpen(shop, now),
         };
       }),
@@ -242,10 +245,10 @@ export class ShopsService {
     return shops.filter((shop) => isVisitingOpen(shop, now)).map((shop) => shop.id);
   }
 
-  private async imagesOf(ownerKind: string, ownerIds: string[], purpose?: string) {
+  private async imagesOf(ownerKind: string, ownerIds: string[]) {
     if (!ownerIds.length) return [];
     return this.prisma.asset.findMany({
-      where: { ownerKind, ownerId: { in: ownerIds }, ...(purpose ? { purpose } : {}) },
+      where: { ownerKind, ownerId: { in: ownerIds } },
       orderBy: [{ position: 'asc' }, { id: 'asc' }],
     });
   }
@@ -273,6 +276,15 @@ function assertVisible<T extends { ownerId: string; status: ShopStatus }>(
 
 function pageInfo(page: number, limit: number, total: number) {
   return { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) };
+}
+
+/** BR-14: the opening of the story on one line, cut between words. */
+function excerpt(story: string | null): string | null {
+  const text = story?.replace(/\s+/g, ' ').trim() ?? '';
+  if (text.length <= SUMMARY_LENGTH) return text || null;
+  const cut = text.slice(0, SUMMARY_LENGTH);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${cut.slice(0, lastSpace > 0 ? lastSpace : SUMMARY_LENGTH).replace(/[\s,;:.]+$/, '')}…`;
 }
 
 function firstByOwner(images: Asset[]): Map<string, Asset> {

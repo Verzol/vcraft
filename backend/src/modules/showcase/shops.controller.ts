@@ -6,7 +6,7 @@ import {
   OptionalAuth,
   Public,
 } from '../../common/decorators/auth.decorators';
-import { ListShopsQueryDto } from './dto/list-shops.dto';
+import { ListShopsQueryDto, PageQueryDto } from './dto/list-shops.dto';
 import { ShopsService } from './shops.service';
 
 /** `/shops` (UC-08): public workshop list and shop page. */
@@ -28,5 +28,16 @@ export class ShopsController {
   @ApiOperation({ summary: 'Trang gian hàng; chủ xưởng xem trước khi Đang chuẩn bị (UC-08)' })
   get(@Param('slugOrId') slugOrId: string, @CurrentUser() user: AuthenticatedUser | null) {
     return this.shops.get(slugOrId, user);
+  }
+
+  @OptionalAuth()
+  @Get(':slugOrId/products')
+  @ApiOperation({ summary: 'Sản phẩm đang Hiển thị của gian hàng, chia trang (UC-08)' })
+  products(
+    @Param('slugOrId') slugOrId: string,
+    @Query() query: PageQueryDto,
+    @CurrentUser() user: AuthenticatedUser | null,
+  ) {
+    return this.shops.products(slugOrId, user, query);
   }
 }

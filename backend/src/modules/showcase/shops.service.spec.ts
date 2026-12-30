@@ -12,12 +12,6 @@ const CATEGORY_ID = '22222222-2222-4222-8222-222222222222';
 const owner = { id: 'acc-1' } as AuthenticatedUser;
 const buyer = { id: 'acc-2' } as AuthenticatedUser;
 
-const category = (id: string, name: string, sortOrder: number, status = 'PUBLISHED') => ({
-  id,
-  name,
-  sortOrder,
-  status,
-});
 const product = (id: string, over: Record<string, unknown> = {}) => ({
   id,
   slug: `sp-${id}`,
@@ -25,7 +19,6 @@ const product = (id: string, over: Record<string, unknown> = {}) => ({
   kind: ProductKind.READY,
   price: 250000n,
   availableQty: 3,
-  category: category('c-1', 'Đèn', 2),
   ...over,
 });
 const shopRow = (over: Record<string, unknown> = {}) => ({
@@ -44,9 +37,9 @@ const shopRow = (over: Record<string, unknown> = {}) => ({
   closures: [],
   certificates: [],
   deliveryOptions: [],
-  products: [],
   ...over,
 });
+const image = (id: string) => ({ id, url: `/${id}`, thumbnailUrl: null });
 const asset = (id: string, ownerKind: string, ownerId: string, purpose = 'GALLERY') => ({
   id,
   ownerKind,
@@ -69,6 +62,8 @@ describe('ShopsService (UC-08)', () => {
   let service: ShopsService;
   let db: {
     shop: { findUnique: jest.Mock; findMany: jest.Mock; count: jest.Mock };
+    category: { findMany: jest.Mock };
+    product: { findMany: jest.Mock; count: jest.Mock };
     asset: { findMany: jest.Mock };
     $queryRaw: jest.Mock;
   };
@@ -81,6 +76,11 @@ describe('ShopsService (UC-08)', () => {
         findUnique: jest.fn().mockResolvedValue(shopRow()),
         findMany: jest.fn().mockResolvedValue([shopRow()]),
         count: jest.fn().mockResolvedValue(1),
+      },
+      category: { findMany: jest.fn().mockResolvedValue([]) },
+      product: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       },
       asset: {
         findMany: jest
@@ -208,8 +208,6 @@ describe('ShopsService (UC-08)', () => {
         asset('avatar', 'SHOP', SHOP_ID, 'AVATAR'),
         asset('photo', 'SHOP', SHOP_ID),
         asset('cert-img', 'CERTIFICATE', 'cert-1'),
-        asset('p1-a', 'PRODUCT', 'p1'),
-        asset('p1-b', 'PRODUCT', 'p1'),
       ];
       db.shop.findUnique.mockResolvedValue(
         shopRow({
@@ -218,23 +216,14 @@ describe('ShopsService (UC-08)', () => {
             { method: 'SHOP_DELIVERY', enabled: true, fee: 30000n },
             { method: 'PICKUP', enabled: true, fee: 0n },
           ],
-          products: [
-            product('p1'),
-            product('p2', { category: category('c-2', 'Giỏ', 1) }),
-            product('p3', {
-              category: category('c-3', 'Bàn', 3),
-              kind: 'CUSTOM_ONLY',
-              price: null,
-            }),
-            product('p4'),
-          ],
         }),
       );
-      const image = (id: string) => ({ id, url: `/${id}`, thumbnailUrl: null });
+      db.category.findMany.mockResolvedValue([{ id: 'c-1', name: 'Đèn' }]);
       const view = await service.get('xuong-may-tre-binh-an', buyer);
 
-      expect(db.shop.findUnique.mock.lastCall![0].include.products.where).toEqual({
-        visibility: 'PUBLISHED',
+      expect(db.category.findMany.mock.lastCall![0].where).toEqual({
+        status: 'PUBLISHED',
+        products: { some: { shopId: SHOP_ID, visibility: 'PUBLISHED' } },
       });
       expect(view).toEqual({
         id: SHOP_ID,
@@ -256,17 +245,7 @@ describe('ShopsService (UC-08)', () => {
         ],
         isVisitingOpen: true,
         isOwner: false,
-        categories: [
-          { id: 'c-2', name: 'Giỏ' },
-          { id: 'c-1', name: 'Đèn' },
-          { id: 'c-3', name: 'Bàn' },
-        ],
-        products: [
-          expect.objectContaining({ id: 'p1', price: 250000, image: image('p1-a') }),
-          expect.objectContaining({ id: 'p2', image: null }),
-          expect.objectContaining({ id: 'p3', price: null }),
-          expect.objectContaining({ id: 'p4' }),
-        ],
+        categories: [{ id: 'c-1', name: 'Đèn' }],
       });
     });
 
@@ -291,6 +270,49 @@ describe('ShopsService (UC-08)', () => {
       db.shop.findUnique.mockClear();
       await expectError(service.get('a\0b', null), 'ERR-UC08-01', 404);
       expect(db.shop.findUnique).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /shops/{slugOrId}/products', () => {
+    it('TC-8.17: pages listed products, newest first, 12 per page (BR-13)', async () => {
+      images = [asset('p1-a', 'PRODUCT', 'p1'), asset('p1-b', 'PRODUCT', 'p1')];
+      db.product.count.mockResolvedValue(25);
+      db.product.findMany.mockResolvedValue([
+        product('p1'),
+        product('p2', { kind: 'CUSTOM_ONLY', price: null }),
+      ]);
+      const result = await service.products(SHOP_ID, null, { page: 2 });
+      expect(db.product.findMany).toHaveBeenCalledWith({
+        where: { shopId: SHOP_ID, visibility: 'PUBLISHED' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip: 12,
+        take: 12,
+      });
+      expect(result).toEqual({
+        items: [
+          {
+            id: 'p1',
+            slug: 'sp-p1',
+            name: 'Sản phẩm p1',
+            kind: 'READY',
+            price: 250000,
+            availableQty: 3,
+            image: image('p1-a'),
+          },
+          expect.objectContaining({ id: 'p2', price: null, image: null }),
+        ],
+        page: 2,
+        limit: 12,
+        total: 25,
+        totalPages: 3,
+      });
+    });
+
+    it('hides the products of a shop being prepared from everyone but its owner (BR-1)', async () => {
+      db.shop.findUnique.mockResolvedValue(shopRow({ status: ShopStatus.PREPARING }));
+      await expectError(service.products(SHOP_ID, buyer, {}), 'ERR-UC08-01', 404);
+      expect(db.product.findMany).not.toHaveBeenCalled();
+      await expect(service.products(SHOP_ID, owner, {})).resolves.toMatchObject({ total: 0 });
     });
   });
 });

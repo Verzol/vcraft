@@ -483,6 +483,7 @@ Resume: Tiếp tục bước 5.
 | BR-10 | Thẻ xưởng ở danh sách không hiện phân loại vì một xưởng có thể thuộc nhiều phân loại; phân loại chỉ là bộ lọc và hiện đầy đủ ở trang gian hàng. | Chốt 2026-11-18 |
 | BR-11 | Nút Gửi yêu cầu báo giá ở trang gian hàng tạo yêu cầu gửi riêng cho xưởng này, không gắn sản phẩm (UC-18). | Chốt 2026-11-18 |
 | BR-12 | Danh sách xưởng chia trang, mỗi trang 12 xưởng, xếp theo thời điểm mở lần đầu, mới nhất trước. | Nhóm đề xuất |
+| BR-13 | Sản phẩm ở trang gian hàng chia trang, mỗi trang 12 sản phẩm, mới nhất trước. Chuyển trang không tải lại trang gian hàng. | Nhóm đề xuất |
 
 #### Acceptance Criteria
 
@@ -504,6 +505,7 @@ Resume: Tiếp tục bước 5.
 | UC-08-AC-14 | Xưởng có sản phẩm thuộc ba phân loại | Guest xem danh sách xưởng và trang gian hàng | Thẻ xưởng không hiện phân loại; trang gian hàng hiện đủ ba phân loại | BR-10 |
 | UC-08-AC-15 | Guest đã đăng nhập xem gian hàng đang hoạt động | Chọn Gửi yêu cầu báo giá | Chuyển sang UC-18 kèm xưởng đang xem, không kèm sản phẩm | Main Flow, BR-11 |
 | UC-08-AC-16 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại | BR-12 |
+| UC-08-AC-17 | Xưởng có 25 sản phẩm Hiển thị | Guest xem trang gian hàng, rồi sang trang 2 của sản phẩm | Mỗi trang tối đa 12 sản phẩm, có 3 trang; phần còn lại của gian hàng không tải lại | BR-13 |
 
 ### UC-09 — Quản lý sản phẩm
 

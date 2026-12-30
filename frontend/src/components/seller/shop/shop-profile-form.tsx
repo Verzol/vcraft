@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeft, Eye, Plus, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from '@/components/arc/alert/alert';
 import { Badge } from '@/components/arc/badge/badge';
@@ -45,6 +46,7 @@ import {
   type ShopImage,
   type UpdateShopInput,
 } from '@/lib/seller-shop';
+import { shopHref } from '@/lib/shops';
 
 type Image = {
   assetId: string;
@@ -418,6 +420,13 @@ function Editor({ initial }: { initial: SellerShop }) {
             Thông tin này hiện trên trang gian hàng cho người mua xem.
           </p>
         </div>
+        {/* UC-07 Alt-07: the saved shop page, open to its owner in every status (UC-08 Alt-05). */}
+        <Link
+          href={shopHref(shop.slug)}
+          className="inline-flex min-h-11 items-center text-[14px] font-medium text-[var(--brand-bamboo)] underline-offset-4 hover:underline"
+        >
+          Mở trang gian hàng
+        </Link>
       </header>
 
       {formError && <Alert tone="danger" title={formError} />}

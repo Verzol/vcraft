@@ -1,4 +1,4 @@
-import { BadgeCheck, MapPin, Phone, Truck } from 'lucide-react';
+import { BadgeCheck, MapPin, Phone, Store, Truck } from 'lucide-react';
 import { Badge } from '@/components/arc/badge/badge';
 
 export type PublicCertificateLabel = 'SELF_PROVIDED' | 'VERIFIED';
@@ -34,6 +34,9 @@ export interface PublicShopData {
     method: 'PICKUP' | 'SHOP_DELIVERY' | 'GHN';
     fee: number;
   }[];
+  /** Computed by the server, so the UC-07 preview of unsaved values leaves these two out. */
+  isVisitingOpen?: boolean;
+  categories?: { id: string; name: string }[];
 }
 
 const LABEL: Record<PublicCertificateLabel, string> = {
@@ -58,25 +61,36 @@ function feeText(method: PublicShopData['deliveryOptions'][number]['method'], fe
 /* eslint-disable @next/next/no-img-element -- images come from the object store or local previews */
 
 /** Shop page body (UC-08), also used by the UC-07 preview (Alt-07). */
-export function ShopPublicView({ shop }: { shop: PublicShopData }) {
+export function ShopPublicView({
+  shop,
+  actions,
+}: {
+  shop: PublicShopData;
+  /** Buttons for the visitor: under the header on phones, sticky beside the content on desktop. */
+  actions?: React.ReactNode;
+}) {
   const cover = shop.photos[0];
   return (
     <article className="flex flex-col gap-8">
       <header className="overflow-hidden rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--bg-surface)]">
-        <div className="relative h-[180px] bg-[var(--brand-rattan-soft)] sm:h-[240px]">
+        <div
+          className={`relative bg-[var(--brand-rattan-soft)] ${cover ? 'h-[180px] sm:h-[240px]' : 'h-20'}`}
+        >
           {cover && <img src={cover.url} alt={cover.alt} className="h-full w-full object-cover" />}
         </div>
-        <div className="flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-end sm:px-8">
-          <div className="-mt-12 h-24 w-24 shrink-0 overflow-hidden rounded-full border-4 border-[var(--bg-surface)] bg-[var(--bg-subtle)]">
-            {shop.avatar && (
+        <div className="flex flex-col gap-4 px-5 pb-6 sm:flex-row sm:items-start sm:px-8">
+          <div className="relative -mt-12 flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-4 border-[var(--bg-surface)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+            {shop.avatar ? (
               <img
                 src={shop.avatar.thumbnailUrl ?? shop.avatar.url}
                 alt={shop.avatar.alt}
                 className="h-full w-full object-cover"
               />
+            ) : (
+              <Store className="h-8 w-8" strokeWidth={1.5} aria-hidden />
             )}
           </div>
-          <div className="flex min-w-0 flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5 sm:pt-4">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[clamp(24px,3vw,32px)] font-bold leading-tight text-[var(--text-primary)]">
                 {shop.name || 'Tên xưởng'}
@@ -84,6 +98,11 @@ export function ShopPublicView({ shop }: { shop: PublicShopData }) {
               {shop.status === 'PAUSED' && (
                 <Badge tone="warning" size="sm">
                   Tạm ngừng nhận đơn
+                </Badge>
+              )}
+              {shop.isVisitingOpen !== undefined && (
+                <Badge tone={shop.isVisitingOpen ? 'success' : 'neutral'} size="sm" dot>
+                  {shop.isVisitingOpen ? 'Đang đón khách' : 'Không đón khách'}
                 </Badge>
               )}
             </div>
@@ -96,9 +115,17 @@ export function ShopPublicView({ shop }: { shop: PublicShopData }) {
                 Làm nghề từ năm {shop.startedYear}
               </p>
             )}
+            {!!shop.categories?.length && (
+              <p className="text-[14px] text-[var(--text-secondary)]">
+                <span className="text-[var(--text-muted)]">Làm: </span>
+                {shop.categories.map((c) => c.name).join(' · ')}
+              </p>
+            )}
           </div>
         </div>
       </header>
+
+      {actions && <div className="lg:hidden">{actions}</div>}
 
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
         <div className="flex min-w-0 flex-col gap-8">
@@ -169,7 +196,8 @@ export function ShopPublicView({ shop }: { shop: PublicShopData }) {
           )}
         </div>
 
-        <aside className="flex flex-col gap-6">
+        <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
+          {actions && <div className="hidden lg:block">{actions}</div>}
           <Section title="Liên hệ">
             {shop.publicPhones.length ? (
               <ul className="flex flex-col gap-2">

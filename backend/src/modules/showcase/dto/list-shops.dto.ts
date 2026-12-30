@@ -2,8 +2,27 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 
+/** Shared by the shop list and a shop's products (UC-08 BR-12, BR-13). */
+export class PageQueryDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 12, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
 /** `GET /shops` (UC-08 Data Fields). */
-export class ListShopsQueryDto {
+export class ListShopsQueryDto extends PageQueryDto {
   @ApiPropertyOptional({ maxLength: 100, example: 'binh an', description: 'Tên xưởng (BR-8)' })
   @IsOptional()
   // NFC: some keyboards send decomposed accents. PostgreSQL text cannot hold NUL.
@@ -23,20 +42,4 @@ export class ListShopsQueryDto {
   @IsOptional()
   @IsIn(['true', 'false'])
   visiting?: 'true' | 'false';
-
-  @ApiPropertyOptional({ default: 1 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(1_000_000)
-  page?: number;
-
-  @ApiPropertyOptional({ default: 12, maximum: 50 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(50)
-  limit?: number;
 }

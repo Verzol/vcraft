@@ -13,10 +13,10 @@ import { BusinessException } from '../../common/exceptions/business.exception';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
 import { isVisitingOpen, visitingRelations } from '../village-map/visiting';
-import { ListShopsQueryDto } from './dto/list-shops.dto';
+import { ListShopsQueryDto, PageQueryDto } from './dto/list-shops.dto';
 import { SHOP_DELIVERY_METHODS } from './dto/update-shop.dto';
 
-/** BR-12. */
+/** BR-12, BR-13. */
 const PAGE_SIZE = 12;
 /** BR-1, BR-2: opened shops are public, paused ones included. */
 const OPENED: ShopStatus[] = [ShopStatus.ACTIVE, ShopStatus.PAUSED];
@@ -53,48 +53,36 @@ export class ShopsService {
     }
   }
 
-  /** `GET /shops/{slugOrId}` (step 4). A shop still being prepared exists only for its owner (BR-1). */
+  /** `GET /shops/{slugOrId}` (step 4). Products are paged separately by `products()`. */
   async get(slugOrId: string, user: AuthenticatedUser | null) {
-    const byId = isUUID(slugOrId);
-    if (!byId && !SLUG_PATTERN.test(slugOrId)) throw unavailable();
-
     const now = new Date();
     const shop = await this.prisma.shop.findUnique({
-      where: byId ? { id: slugOrId } : { slug: slugOrId },
+      where: shopKey(slugOrId),
       include: {
         ...visitingRelations(now),
         certificates: { orderBy: { updatedAt: 'asc' } },
         deliveryOptions: { where: { enabled: true } },
-        products: {
-          where: { visibility: ProductVisibility.PUBLISHED },
-          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
-          include: { category: true },
-        },
       },
     });
-    const isOwner = !!shop && shop.ownerId === user?.id;
-    if (!shop || (!isOwner && !OPENED.includes(shop.status))) throw unavailable();
+    assertVisible(shop, user);
 
-    const [shopImages, certificateImages, productImages] = await Promise.all([
+    const [shopImages, certificateImages, categories] = await Promise.all([
       this.imagesOf('SHOP', [shop.id]),
       this.imagesOf(
         'CERTIFICATE',
         shop.certificates.map((c) => c.id),
       ),
-      this.imagesOf(
-        'PRODUCT',
-        shop.products.map((p) => p.id),
-      ),
+      // BR-3, BR-10: the shop's categories are those of its listed products.
+      this.prisma.category.findMany({
+        where: {
+          status: CategoryStatus.PUBLISHED,
+          products: { some: { shopId: shop.id, visibility: ProductVisibility.PUBLISHED } },
+        },
+        orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+        select: { id: true, name: true },
+      }),
     ]);
     const avatar = shopImages.find((a) => a.purpose === 'AVATAR');
-    const productImage = firstByOwner(productImages);
-
-    // BR-3, BR-10: the shop's categories are those of its listed products.
-    const categories = new Map(
-      shop.products.flatMap(({ category }) =>
-        category?.status === CategoryStatus.PUBLISHED ? [[category.id, category] as const] : [],
-      ),
-    );
 
     return {
       id: shop.id,
@@ -121,12 +109,42 @@ export class ShopsService {
         return row ? [{ method, fee: Number(row.fee) }] : [];
       }),
       isVisitingOpen: isVisitingOpen(shop, now),
-      isOwner,
-      categories: [...categories.values()]
-        .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'vi'))
-        .map(({ id, name }) => ({ id, name })),
-      products: shop.products.map((p) => {
-        const image = productImage.get(p.id);
+      isOwner: shop.ownerId === user?.id,
+      categories,
+    };
+  }
+
+  /** `GET /shops/{slugOrId}/products` (step 4, BR-13): listed products, newest first. */
+  async products(
+    slugOrId: string,
+    user: AuthenticatedUser | null,
+    { page = 1, limit = PAGE_SIZE }: PageQueryDto,
+  ) {
+    const shop = await this.prisma.shop.findUnique({
+      where: shopKey(slugOrId),
+      select: { id: true, ownerId: true, status: true },
+    });
+    assertVisible(shop, user);
+
+    const where = { shopId: shop.id, visibility: ProductVisibility.PUBLISHED };
+    const [total, products] = await Promise.all([
+      this.prisma.product.count({ where }),
+      this.prisma.product.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+    ]);
+    const images = firstByOwner(
+      await this.imagesOf(
+        'PRODUCT',
+        products.map((p) => p.id),
+      ),
+    );
+    return {
+      items: products.map((p) => {
+        const image = images.get(p.id);
         return {
           id: p.id,
           slug: p.slug,
@@ -137,6 +155,7 @@ export class ShopsService {
           image: image ? this.toImage(image) : null,
         };
       }),
+      ...pageInfo(page, limit, total),
     };
   }
 
@@ -202,10 +221,7 @@ export class ShopsService {
           isVisitingOpen: isVisitingOpen(shop, now),
         };
       }),
-      page,
-      limit,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / limit)),
+      ...pageInfo(page, limit, total),
     };
   }
 
@@ -239,6 +255,24 @@ export class ShopsService {
     const { id, url, thumbnailUrl } = this.assets.toView(asset);
     return { id, url, thumbnailUrl };
   }
+}
+
+function shopKey(slugOrId: string): Prisma.ShopWhereUniqueInput {
+  if (isUUID(slugOrId)) return { id: slugOrId };
+  if (!SLUG_PATTERN.test(slugOrId)) throw unavailable();
+  return { slug: slugOrId };
+}
+
+/** BR-1: a shop still being prepared exists only for its owner. */
+function assertVisible<T extends { ownerId: string; status: ShopStatus }>(
+  shop: T | null,
+  user: AuthenticatedUser | null,
+): asserts shop is T {
+  if (!shop || (!OPENED.includes(shop.status) && shop.ownerId !== user?.id)) throw unavailable();
+}
+
+function pageInfo(page: number, limit: number, total: number) {
+  return { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) };
 }
 
 function firstByOwner(images: Asset[]): Map<string, Asset> {

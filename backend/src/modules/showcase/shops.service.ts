@@ -8,6 +8,7 @@ import {
   VisitMode,
 } from '@prisma/client';
 import { isUUID } from 'class-validator';
+import { isActiveAdmin } from '../../common/auth/permissions';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
@@ -266,12 +267,14 @@ function shopKey(slugOrId: string): Prisma.ShopWhereUniqueInput {
   return { slug: slugOrId };
 }
 
-/** BR-1: a shop still being prepared exists only for its owner. */
+/** BR-1: a shop still being prepared exists only for its owner and admins. */
 function assertVisible<T extends { ownerId: string; status: ShopStatus }>(
   shop: T | null,
   user: AuthenticatedUser | null,
 ): asserts shop is T {
-  if (!shop || (!OPENED.includes(shop.status) && shop.ownerId !== user?.id)) throw unavailable();
+  if (!shop) throw unavailable();
+  if (OPENED.includes(shop.status)) return;
+  if (!user || (shop.ownerId !== user.id && !isActiveAdmin(user))) throw unavailable();
 }
 
 function pageInfo(page: number, limit: number, total: number) {

@@ -49,7 +49,7 @@ Phân trang xưởng công khai. Lọc phân loại từ sản phẩm Hiển th�
 
 | Rule | Action |
 |---|---|
-| BR-1, Alt-02, Alt-05 | API đọc phiên nếu có. Gian hàng `PREPARING` chỉ trả cho chủ xưởng (`isOwner: true`); người khác nhận `ERR-UC08-01` như gian hàng không tồn tại |
+| BR-1, Alt-02, Alt-05, Alt-07 | API đọc phiên nếu có. Gian hàng `PREPARING` chỉ trả cho chủ xưởng (`isOwner: true`) và Admin đang hoạt động (`isActiveAdmin()`, `isOwner: false`); người khác nhận `ERR-UC08-01` như gian hàng không tồn tại |
 | BR-3 | Lọc bằng sản phẩm `PUBLISHED` thuộc phân loại `PUBLISHED` |
 | BR-4, UC-25 BR-4 | `isVisitingOpen()` trong `backend/src/modules/village-map/visiting.ts` là nơi duy nhất tính Đang đón khách. UC-25, UC-26 dùng lại hàm này |
 | BR-8 | So tên bằng `f_unaccent(lower(name))`. Ký tự `%`, `_` trong từ khóa được tìm như chữ thường |

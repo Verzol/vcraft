@@ -3,8 +3,8 @@ title: "02 — Triển lãm số"
 group: 02-showcase
 type: brd
 status: draft
-version: 0.3.0
-date: 2026-12-23
+version: 0.4.0
+date: 2026-12-30
 author: Khánh Chi
 ---
 
@@ -382,10 +382,10 @@ Trigger: Guest chọn mục Xưởng.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Guest | Guest mở mục Xưởng. | Danh sách xưởng đã mở: ảnh đại diện, tên, nhãn "Đang đón khách" nếu có. |
+| 1 | Guest | Guest mở mục Xưởng. | Danh sách xưởng đã mở: ảnh đại diện, tên, nhãn "Đang đón khách" nếu có. Chia trang theo BR-12. |
 | 2 | Guest | Guest nhập tên xưởng vào ô tìm. | Danh sách lọc theo tên, không tải lại trang. |
 | 3 | Guest | Guest chọn phân loại và hoặc bật lọc "Đang đón khách". | Danh sách cập nhật theo bộ lọc. |
-| 4 | Guest | Guest chọn một xưởng. | Trang gian hàng: ảnh đại diện, tên, câu chuyện, ảnh xưởng, chứng nhận kèm nhãn, địa chỉ, số điện thoại liên hệ, phân loại sản phẩm của xưởng, trạng thái đón khách, sản phẩm đang Hiển thị. |
+| 4 | Guest | Guest chọn một xưởng. | Trang gian hàng: ảnh đại diện, tên, câu chuyện, ảnh xưởng, chứng nhận kèm nhãn, địa chỉ, số điện thoại liên hệ, phương thức giao đang bật kèm phí, phân loại sản phẩm của xưởng, trạng thái đón khách, sản phẩm đang Hiển thị. |
 | 5 | Guest | Guest chọn Xem trên bản đồ, một sản phẩm hoặc Gửi yêu cầu báo giá cho xưởng này (yêu cầu chung của xưởng, không gắn sản phẩm). | Chuyển tới UC-26, UC-11 hoặc UC-18; UC-18 nhận kèm xưởng đang xem, không kèm sản phẩm. |
 
 Outcome: Guest nắm được thông tin xưởng và đi tiếp tới sản phẩm hoặc bản đồ.
@@ -482,6 +482,7 @@ Resume: Tiếp tục bước 5.
 | BR-9 | Lọc và tìm cập nhật danh sách bằng API, không tải lại trang. | Đề bài §1 (tiêu chí 4) |
 | BR-10 | Thẻ xưởng ở danh sách không hiện phân loại vì một xưởng có thể thuộc nhiều phân loại; phân loại chỉ là bộ lọc và hiện đầy đủ ở trang gian hàng. | Chốt 2026-11-18 |
 | BR-11 | Nút Gửi yêu cầu báo giá ở trang gian hàng tạo yêu cầu gửi riêng cho xưởng này, không gắn sản phẩm (UC-18). | Chốt 2026-11-18 |
+| BR-12 | Danh sách xưởng chia trang, mỗi trang 12 xưởng, xếp theo thời điểm mở lần đầu, mới nhất trước. | Nhóm đề xuất |
 
 #### Acceptance Criteria
 
@@ -502,6 +503,7 @@ Resume: Tiếp tục bước 5.
 | UC-08-AC-13 | Guest chưa đăng nhập đang xem gian hàng | Chọn Gửi yêu cầu báo giá | Chuyển sang đăng nhập; sau đó quay lại đúng gian hàng | Alt-06 |
 | UC-08-AC-14 | Xưởng có sản phẩm thuộc ba phân loại | Guest xem danh sách xưởng và trang gian hàng | Thẻ xưởng không hiện phân loại; trang gian hàng hiện đủ ba phân loại | BR-10 |
 | UC-08-AC-15 | Guest đã đăng nhập xem gian hàng đang hoạt động | Chọn Gửi yêu cầu báo giá | Chuyển sang UC-18 kèm xưởng đang xem, không kèm sản phẩm | Main Flow, BR-11 |
+| UC-08-AC-16 | Có 13 gian hàng đã mở | Guest mở mục Xưởng, rồi sang trang 2 | Trang 1 có 12 xưởng, mới mở nhất đứng đầu; trang 2 có xưởng còn lại | BR-12 |
 
 ### UC-09 — Quản lý sản phẩm
 

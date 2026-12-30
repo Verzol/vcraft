@@ -4,6 +4,8 @@ import { AdminCategoriesController, CategoriesController } from './categories.co
 import { CategoriesService } from './categories.service';
 import { SellerShopController } from './seller-shop.controller';
 import { SellerShopService } from './seller-shop.service';
+import { ShopsController } from './shops.controller';
+import { ShopsService } from './shops.service';
 
 /**
  * Owner: Lê Chi (UC-06..11, 13) · Hưng Phan (UC-12 categories) — docs/brd/02-showcase
@@ -13,7 +15,12 @@ import { SellerShopService } from './seller-shop.service';
  */
 @Module({
   imports: [AssetsModule],
-  controllers: [CategoriesController, AdminCategoriesController, SellerShopController],
-  providers: [CategoriesService, SellerShopService],
+  controllers: [
+    CategoriesController,
+    AdminCategoriesController,
+    SellerShopController,
+    ShopsController,
+  ],
+  providers: [CategoriesService, SellerShopService, ShopsService],
 })
 export class ShowcaseModule {}

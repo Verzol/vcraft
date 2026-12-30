@@ -43,11 +43,21 @@ Lưu riêng dữ liệu chủ hộ và liên hệ công khai. Chuyển tên/đ�
 
 ## UC-08 — Khám phá xưởng
 
-`GET /shops` · `GET /shops/{id}`
+`GET /shops` · `GET /shops/{slugOrId}` · `GET /shops/{slugOrId}/products` (tham số và dữ liệu trả về: [api.md](../../design/api.md) mục 2.3)
 
 Phân trang xưởng công khai. Lọc phân loại từ sản phẩm Hiển thị, tính đón khách như UC-25. Mở đúng xưởng khi gửi RFQ riêng.
 
-**Dữ liệu liên quan** `shops`, `products`, `categories`, `weekly_hours`, `closures`.
+| Rule | Action |
+|---|---|
+| BR-1, Alt-02, Alt-05 | API đọc phiên nếu có. Gian hàng `PREPARING` chỉ trả cho chủ xưởng (`isOwner: true`); người khác nhận `ERR-UC08-01` như gian hàng không tồn tại |
+| BR-3 | Lọc bằng sản phẩm `PUBLISHED` thuộc phân loại `PUBLISHED` |
+| BR-4, UC-25 BR-4 | `isVisitingOpen()` trong `backend/src/modules/village-map/visiting.ts` là nơi duy nhất tính Đang đón khách. UC-25, UC-26 dùng lại hàm này |
+| BR-8 | So tên bằng `f_unaccent(lower(name))`. Ký tự `%`, `_` trong từ khóa được tìm như chữ thường |
+| BR-9, BR-12, BR-13 | Frontend giữ từ khóa, bộ lọc và số trang trên URL (`/shops?q=&category=&visiting=1&page=`, `/shops/{slug}?page=`) để nút Quay lại và link chia sẻ đúng trạng thái |
+| Bước 5 | Xem trên bản đồ mở `/map?shop={slug}` (UC-26). Gửi yêu cầu báo giá mở `/rfqs/new?targetShopId={id}` (UC-18); Guest qua `/login?next=/shops/{slug}`. Tài khoản quản trị không thấy nút này (UC-04 BR-6) |
+| Alt-03 | Lỗi ngoài dự kiến khi tải danh sách trả `ERR-UC08-02`; tham số sai định dạng trả `ERR-SYS-07` |
+
+**Dữ liệu liên quan** `shops`, `products`, `categories`, `certificates`, `delivery_options`, `assets`, `weekly_hours`, `closures`.
 
 ## UC-09 — Quản lý sản phẩm
 

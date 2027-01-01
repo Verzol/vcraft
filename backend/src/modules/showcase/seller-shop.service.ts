@@ -16,7 +16,6 @@ import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
 import { OutboxService } from '../../infrastructure/outbox/outbox.service';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
-import { IMAGE_MIMES } from '../assets/asset.constants';
 import { AssetsService } from '../assets/assets.service';
 import { ShopChangeRequestDto } from './dto/shop-change-request.dto';
 import {
@@ -26,6 +25,7 @@ import {
   ShopDeliveryMethod,
   UpdateShopDto,
 } from './dto/update-shop.dto';
+import { assetsById, bindList, isBindable } from './owned-images';
 
 /** UC-07 Data Fields (docs/brd/02-showcase/usecase.md). */
 const MAX_NAME = 150;
@@ -50,9 +50,9 @@ const GALLERY = 'GALLERY';
 /**
  * Methods that checkout can sell with today (UC-31 offers PICKUP and SHOP_DELIVERY; GHN is a Should
  * not built yet). BR-6 counts only these, otherwise a shop with GHN alone would pass and still be
- * unable to take an order.
+ * unable to take an order. UC-09 BR-12 uses the same set.
  */
-const SELLABLE_METHODS: ReadonlySet<DeliveryMethod> = new Set([
+export const SELLABLE_METHODS: ReadonlySet<DeliveryMethod> = new Set([
   DeliveryMethod.PICKUP,
   DeliveryMethod.SHOP_DELIVERY,
 ]);
@@ -397,7 +397,7 @@ export class SellerShopService {
     if (new Set(requested).size !== requested.length) {
       throw shopError(ShopError.INVALID_IMAGE, { reason: 'DUPLICATE' });
     }
-    const byId = await this.assetsById(tx, requested);
+    const byId = await assetsById(tx, requested);
 
     for (const [, field, ids] of lists) {
       for (const id of ids ?? []) {
@@ -408,7 +408,7 @@ export class SellerShopService {
       }
     }
     for (const [purpose, , ids] of lists) {
-      if (ids !== undefined) await this.bindList(tx, 'SHOP', shopId, purpose, ids);
+      if (ids !== undefined) await bindList(tx, 'SHOP', shopId, purpose, ids);
     }
   }
 
@@ -435,7 +435,7 @@ export class SellerShopService {
     if (new Set(requested).size !== requested.length) {
       throw shopError(ShopError.INVALID_IMAGE, { reason: 'DUPLICATE' });
     }
-    const byId = await this.assetsById(tx, requested);
+    const byId = await assetsById(tx, requested);
     plan.forEach((cert, i) => {
       for (const id of cert.assetIds) {
         const asset = byId.get(id);
@@ -490,12 +490,14 @@ export class SellerShopService {
           });
         }
       }
-      await this.bindList(tx, 'CERTIFICATE', certId, GALLERY, cert.assetIds);
+      await bindList(tx, 'CERTIFICATE', certId, GALLERY, cert.assetIds);
     }
   }
 
   /** Upserts the three rows: a shop approved by UC-02 starts with none (UC-31 reads enabled rows). */
   private async saveDelivery(tx: Prisma.TransactionClient, shopId: string, plan: DeliveryPlan[]) {
+    // UC-09 takes the same lock before it lists a ready product, so BR-6 holds for both.
+    await tx.$queryRaw`SELECT id FROM shops WHERE id = ${shopId}::uuid FOR NO KEY UPDATE`;
     const stored = await tx.deliveryOption.findMany({ where: { shopId } });
     const finalEnabled = new Map<DeliveryMethod, boolean>(
       stored.map((row) => [row.method, row.enabled]),
@@ -522,28 +524,6 @@ export class SellerShopService {
         update: { enabled: option.enabled, ...(fee === undefined ? {} : { fee }) },
       });
     }
-  }
-
-  /** Attaches `ids` in list order; images dropped from the list are detached for the cleanup job. */
-  private async bindList(
-    tx: Prisma.TransactionClient,
-    ownerKind: string,
-    ownerId: string,
-    purpose: string,
-    ids: string[],
-  ) {
-    await tx.asset.updateMany({
-      where: { ownerKind, ownerId, purpose, id: { notIn: ids } },
-      data: { ownerId: null },
-    });
-    for (const [position, id] of ids.entries()) {
-      await tx.asset.update({ where: { id }, data: { ownerId, purpose, position } });
-    }
-  }
-
-  private async assetsById(tx: Prisma.TransactionClient, ids: string[]) {
-    const found = ids.length ? await tx.asset.findMany({ where: { id: { in: ids } } }) : [];
-    return new Map(found.map((a) => [a.id, a]));
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -653,13 +633,6 @@ export class SellerShopService {
         : null,
     };
   }
-}
-
-/** An image the caller may attach: uploaded by them and unattached, or already on this owner. */
-function isBindable(asset: Asset, ownerKind: string, accountId: string, ownerId: string | null) {
-  if (asset.ownerKind !== ownerKind || !IMAGE_MIMES.has(asset.mime)) return false;
-  if (asset.ownerId === null) return asset.uploadedById === accountId;
-  return ownerId !== null && asset.ownerId === ownerId;
 }
 
 function sameSet(a: string[], b: string[]) {

@@ -84,7 +84,12 @@ export class CategoriesService {
       .$transaction(async (tx) => {
         // BR-3: apply the published-product predicate to the write itself, never trust the UI count.
         const where: Prisma.CategoryWhereInput = { id };
-        if (dto.status === CategoryStatus.HIDDEN) where.products = { none: published };
+        if (dto.status === CategoryStatus.HIDDEN) {
+          // UC-09 publishes under a shared lock on this row. Wait for it in a statement of its own:
+          // a write that waits by itself still judges the products as they were before the wait.
+          await tx.$queryRaw`SELECT id FROM categories WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
+          where.products = { none: published };
+        }
         const result = await tx.category.updateMany({ where, data });
         const category = await tx.category.findUniqueOrThrow({ where: { id } });
         if (result.count === 0) {

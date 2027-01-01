@@ -11,6 +11,7 @@ import { isUUID } from 'class-validator';
 import { isActiveAdmin } from '../../common/auth/permissions';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { BusinessException } from '../../common/exceptions/business.exception';
+import { containsPattern } from '../../common/utils/like';
 import { PrismaService } from '../../infrastructure/prisma/prisma.service';
 import { AssetsService } from '../assets/assets.service';
 import { isVisitingOpen, visitingRelations } from '../village-map/visiting';
@@ -231,10 +232,9 @@ export class ShopsService {
 
   /** BR-8: case and Vietnamese accents are ignored; `%` and `_` match themselves. */
   private async idsByName(q: string): Promise<string[]> {
-    const like = `%${q.replace(/[!%_]/g, (c) => `!${c}`)}%`;
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT id FROM shops
-      WHERE f_unaccent(lower(name)) LIKE f_unaccent(lower(${like})) ESCAPE '!'`;
+      WHERE f_unaccent(lower(name)) LIKE f_unaccent(lower(${containsPattern(q)})) ESCAPE '!'`;
     return rows.map((r) => r.id);
   }
 
@@ -277,7 +277,7 @@ function assertVisible<T extends { ownerId: string; status: ShopStatus }>(
   if (!user || (shop.ownerId !== user.id && !isActiveAdmin(user))) throw unavailable();
 }
 
-function pageInfo(page: number, limit: number, total: number) {
+export function pageInfo(page: number, limit: number, total: number) {
   return { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) };
 }
 
@@ -290,7 +290,7 @@ function excerpt(story: string | null): string | null {
   return `${cut.slice(0, lastSpace > 0 ? lastSpace : SUMMARY_LENGTH).replace(/[\s,;:.]+$/, '')}…`;
 }
 
-function firstByOwner(images: Asset[]): Map<string, Asset> {
+export function firstByOwner(images: Asset[]): Map<string, Asset> {
   const first = new Map<string, Asset>();
   for (const image of images) {
     if (image.ownerId && !first.has(image.ownerId)) first.set(image.ownerId, image);

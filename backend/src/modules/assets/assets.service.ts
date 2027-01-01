@@ -117,6 +117,22 @@ export class AssetsService {
       )
         throw invalidImages();
     }
+    // UC-09 Alt-02, BR-8: a product image is only attached when its own workshop saves the product.
+    if (
+      dto.ownerKind === 'PRODUCT' &&
+      (dto.ownerId !== undefined ||
+        !file ||
+        file.size <= 0 ||
+        file.size > MAX_ASSET_BYTES ||
+        !IMAGE_MIMES.has(file.mimetype) ||
+        !contentMatchesMime(file.buffer, file.mimetype))
+    ) {
+      throw new BusinessException(
+        'ERR-UC09-02',
+        'Ảnh không hợp lệ. Chỉ chấp nhận JPG, PNG, WebP, tối đa 10 MB, tối đa 10 ảnh.',
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
+    }
     // UC-01 Alt-04: seller application proofs and workshop photos accept JPG/PNG/WebP only.
     if (
       dto.ownerKind === 'APPLICATION' &&

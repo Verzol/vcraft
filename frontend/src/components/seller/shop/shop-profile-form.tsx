@@ -145,10 +145,12 @@ function Editor({ initial }: { initial: SellerShop }) {
   const rejected = shop.lastRejectedChange;
   const [acknowledging, setAcknowledging] = useState(false);
 
-  // The NT-UC02-05 link opens /seller/shop#shop-change; the banner renders after the data loads.
+  // NT-UC02-05 opens #shop-change and ERR-UC09-08 opens #delivery; both render after the data loads.
   useEffect(() => {
-    if (window.location.hash === '#shop-change') {
-      document.getElementById('shop-change')?.scrollIntoView({ behavior: 'smooth' });
+    const id = window.location.hash.slice(1);
+    if (id === 'shop-change' || id === 'delivery') {
+      // Not smooth: the navigation that opens this page cuts a smooth scroll short.
+      document.getElementById(id)?.scrollIntoView();
     }
   }, []);
   const nameChanged = values.name.trim() !== shop.name;
@@ -728,6 +730,7 @@ function Editor({ initial }: { initial: SellerShop }) {
       </Card>
 
       <Card
+        id="delivery"
         title="Phương thức giao"
         description={
           shop.hasListedReadyProducts

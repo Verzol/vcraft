@@ -99,6 +99,11 @@ Các ca dưới đây truy vết tới AC của BRD. Chạy qua giao diện ho�
 | TC-9.18 | UC-09-AC-18 · Alt-12, BR-10 | Sản phẩm Có sẵn đã từng Hiển thị | Đổi sang Chỉ nhận đặt riêng | Hiển thị ERR-UC09-07; loại không đổi. Sản phẩm Nháp thì đổi được hai chiều |
 | TC-9.19 | UC-09-AC-19 · Alt-13, BR-10 | Gian hàng chưa bật phương thức giao nào, sản phẩm đặt riêng đang Hiển thị | Đổi sang Có sẵn | Hiển thị ERR-UC09-08; sản phẩm giữ loại cũ |
 | TC-9.20 | UC-09-AC-20 · BR-11 | Sản phẩm Chỉ nhận đặt riêng đang Hiển thị | Guest mở sản phẩm | Không có Thêm vào giỏ; gửi được yêu cầu báo giá kèm sản phẩm này, riêng xưởng của sản phẩm |
+| TC-9.21 | UC-09-AC-21 · Alt-13, BR-12 | Gian hàng chưa bật phương thức giao nào, sản phẩm Có sẵn đủ thông tin đang Nháp hoặc Ẩn | Chọn Cho hiển thị hoặc Hiển thị lại | Hiển thị ERR-UC09-08; sản phẩm giữ trạng thái cũ |
+| TC-9.22 | UC-09-AC-22 · Alt-14, BR-13 | Form sửa mở lúc còn 10, sau đó khách mua 2 | Sửa số lượng thành 15 rồi Lưu | Hiển thị ERR-SYS-09; ô Số lượng hiện 8; không lưu gì |
+| TC-9.23 | UC-09-AC-23 · Alt-04, BR-13 | Form sửa mở lúc còn 10, sau đó khách mua 2 | Chỉ đổi mô tả rồi Lưu | Lưu thành công; số lượng vẫn là 8 |
+| TC-9.24 | UC-09-AC-24 · BR-14, BR-8 | Xưởng có hơn 20 sản phẩm đủ các trạng thái | Mở danh sách, lọc theo trạng thái, tìm tên không dấu | 20 sản phẩm mỗi trang, mới tạo trước; kết quả đúng bộ lọc và chỉ của xưởng mình |
+| TC-9.25 | UC-09-AC-25 · BR-15 | Một sản phẩm đã từng Hiển thị và một sản phẩm Nháp chưa từng Hiển thị | Đổi tên cả hai | Sản phẩm đầu giữ link cũ; sản phẩm Nháp có link theo tên mới |
 
 ## UC-10 — Xem danh sách, tìm kiếm, lọc sản phẩm
 

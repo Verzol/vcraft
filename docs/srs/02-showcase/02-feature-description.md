@@ -120,7 +120,8 @@ Kiểm tra chủ xưởng và trạng thái sản phẩm. Chỉ xóa nháp chưa
 | ERR-UC09-05 | Không có quyền |
 | ERR-UC09-06 | Chưa có phân loại nào đang Hiển thị |
 | ERR-UC09-07 | Đổi sản phẩm Có sẵn đã từng Hiển thị sang Chỉ nhận đặt riêng |
-| ERR-UC09-08 | Đổi sang Có sẵn khi gian hàng chưa có phương thức giao nào |
+| ERR-UC09-08 | Đổi sang Có sẵn, Cho hiển thị hoặc Hiển thị lại sản phẩm Có sẵn khi gian hàng chưa có phương thức giao nào |
+| ERR-SYS-09 | Tồn kho đã đổi trong lúc Artisan sửa số lượng |
 
 ## UC-10 — Xem danh sách, tìm kiếm, lọc sản phẩm
 

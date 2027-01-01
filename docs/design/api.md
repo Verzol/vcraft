@@ -36,7 +36,7 @@
 
 | Method | Path | Vai trò | Mô tả | UC |
 |---|---|---|---|---|
-| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03`. Ảnh `LOT_STEP` chỉ tải tạm bởi Artisan, theo mục 2.4 | Dùng chung |
+| `POST` | `/assets/upload` | Buyer, Artisan, Admin | Upload ảnh (tự sinh thumbnail) hoặc tệp đính kèm, validate MIME/size thực tế ở backend. `ownerKind=APPLICATION` chỉ nhận JPG/PNG/WebP, sai trả `ERR-UC01-03`. Ảnh `PRODUCT` chỉ nhận JPG/PNG/WebP và không nhận `ownerId`, sai trả `ERR-UC09-02`. Ảnh `LOT_STEP` chỉ tải tạm bởi Artisan, theo mục 2.4 | Dùng chung |
 | `GET` | `/assets/{id}/content` | Theo chủ thể | Tải ảnh/tệp có kiểm tra phiên & phạm vi (minh chứng hồ sơ, ảnh mẫu RFQ, tệp tin nội bộ/nháp/ẩn) | UC-01, 02, 18, 19, 21, 27, 28 |
 
 ### 2.2 Nhóm `01-account` (UC-01 → UC-05)
@@ -83,13 +83,25 @@
 | `GET` | `/shops` | Public | Khám phá xưởng `ACTIVE`, `PAUSED`. Query `q?` (≤ 100 ký tự, không phân biệt hoa thường và dấu), `categoryId?` (UUID), `visiting?` (`true` chỉ lấy xưởng đang đón khách), `page` (mặc định 1), `limit` (mặc định 12, ≤ 50). Sắp `first_opened_at` mới nhất trước. Trả `{ items, page, limit, total, totalPages }`; mỗi `items[]`: `id`, `slug`, `name`, `status`, `summary` (phần đầu câu chuyện, ≤ 160 ký tự, hoặc `null`), `cover` (ảnh xưởng đầu tiên, không có thì ảnh đại diện; `{ id, url, thumbnailUrl }` hoặc `null`), `isVisitingOpen`. Lỗi: `ERR-UC08-02`, tham số sai `ERR-SYS-07` | UC-08 |
 | `GET` | `/shops/{slugOrId}` | Public / Owner, Admin | Chi tiết gian hàng (chủ xưởng và Admin xem trước được khi `PREPARING`). Trả `id`, `slug`, `name`, `address`, `status`, `startedYear`, `story`, `publicPhones[]`, `avatar`, `photos[]`, `certificates[]` (`id`, `title`, `verification`, `images[]`), `deliveryOptions[]` (chỉ phương thức đang bật: `method`, `fee`), `isVisitingOpen`, `isOwner`, `categories[]` (`id`, `name`). Ảnh có dạng `{ id, url, thumbnailUrl }`. Lỗi: `ERR-UC08-01` | UC-08 |
 | `GET` | `/shops/{slugOrId}/products` | Public / Owner, Admin | Sản phẩm `PUBLISHED` của gian hàng, mới nhất trước. Query `page` (mặc định 1), `limit` (mặc định 12, ≤ 50). Trả `{ items, page, limit, total, totalPages }`; mỗi `items[]`: `id`, `slug`, `name`, `kind`, `price`, `availableQty`, `image` (`{ id, url, thumbnailUrl }` hoặc `null`). Quyền xem và lỗi như `GET /shops/{slugOrId}` | UC-08 |
-| `GET` | `/seller/products` | Artisan | Danh sách sản phẩm của xưởng | UC-09 |
-| `GET` | `/seller/products/{id}` | Artisan | Chi tiết sản phẩm để chỉnh sửa | UC-09 |
-| `POST` | `/seller/products` | Artisan | Tạo sản phẩm Nháp (`category_id` tùy chọn) hoặc Hiển thị | UC-09 |
-| `PATCH` | `/seller/products/{id}` | Artisan | Sửa sản phẩm, tồn kho, chuyển trạng thái `DRAFT/PUBLISHED/HIDDEN` | UC-09 |
+| `GET` | `/seller/products` | Artisan | Danh sách sản phẩm của xưởng, mới tạo trước. Query `q?` (≤ 100 ký tự, không phân biệt hoa thường và dấu), `visibility?` (`DRAFT`, `PUBLISHED`, `HIDDEN`), `page` (mặc định 1), `limit` (mặc định 20, ≤ 50). Trả `{ items, page, limit, total, totalPages, shopStatus }`; mỗi `items[]`: `id`, `slug`, `name`, `kind`, `price`, `availableQty`, `visibility`, `category` (`{ id, name }` hoặc `null`), `image` (`{ id, url, thumbnailUrl }` hoặc `null`) | UC-09 |
+| `GET` | `/seller/products/{id}` | Artisan | Chi tiết sản phẩm để chỉnh sửa (bảng Quản lý sản phẩm bên dưới) | UC-09 |
+| `POST` | `/seller/products` | Artisan | Tạo sản phẩm Nháp (mặc định, `categoryId` tùy chọn) hoặc Hiển thị. `201`, trả như `GET` chi tiết | UC-09 |
+| `PATCH` | `/seller/products/{id}` | Artisan | Sửa sản phẩm, đổi loại, tồn kho, chuyển trạng thái `DRAFT → PUBLISHED ↔ HIDDEN`. Trả như `GET` chi tiết | UC-09 |
+| `DELETE` | `/seller/products/{id}` | Artisan | Xóa sản phẩm Nháp chưa từng Hiển thị và chưa có lô (`204`); còn lại trả `ERR-UC09-04` | UC-09 |
 | `GET` | `/products` | Public | Danh sách, tìm kiếm không dấu, lọc đa tiêu chí, load-more 12 SP | UC-10 |
 | `GET` | `/products/suggest` | Public | Gợi ý tự động tên sản phẩm (tối đa 8 gợi ý) | UC-10 |
 | `GET` | `/products/{slugOrId}` | Public / Owner | Chi tiết sản phẩm kèm gallery và danh sách lô công khai | UC-11 |
+
+**Quản lý sản phẩm (UC-09).** Áp dụng cho `/seller/products`.
+
+| Part | Content |
+|---|---|
+| Body của `POST`, `PATCH` | `name`, `kind` (bắt buộc khi `POST`), `categoryId?`, `description?`, `price?`, `availableQty?`, `weightGram?`, `lengthCm?`, `widthCm?`, `heightCm?`, `imageAssetIds[]?` (0–10, theo thứ tự hiển thị), `visibility?`. `PATCH`: bỏ trường nào thì giữ nguyên trường đó, gửi `null` để xóa giá trị, gửi `imageAssetIds` thì thay cả danh sách |
+| `expectedAvailableQty` | Chỉ ở `PATCH`. Bắt buộc khi gửi `availableQty` cho sản phẩm đang là `READY`: số lượng lúc mở form. Khác tồn hiện tại trả `409 ERR-SYS-09` với `details.availableQty` là số mới |
+| `kind = CUSTOM_ONLY` | Bỏ qua và xóa `price`, `availableQty`, cân nặng, kích thước (BR-11) |
+| Ảnh | Tải trước bằng `POST /assets/upload` với `ownerKind=PRODUCT`, `purpose=GALLERY` |
+| Response chi tiết | `id`, `slug`, `name`, `kind`, `categoryId`, `category` (`{ id, name, status }` hoặc `null`), `description`, `price`, `availableQty`, `weightGram`, `lengthCm`, `widthCm`, `heightCm`, `visibility`, `everPublished`, `images[]`, `shopStatus`, `createdAt` |
+| Lỗi | `ERR-UC09-01` (`details.fields`), `02`, `03` (`details.missing[]`: `category`, `description`, `images`, `price`, `availableQty`, `weightGram`, `dimensions`), `04`, `05`, `07`, `08`, `ERR-SYS-09`. Một giao dịch: lỗi thì không lưu gì |
 
 **Phân loại (UC-12).** Cả hai danh sách xếp tăng dần theo `sortOrder`, rồi `name` và `id` khi trùng thứ tự.
 

@@ -3,8 +3,8 @@ title: "02 — Triển lãm số"
 group: 02-showcase
 type: brd
 status: draft
-version: 0.4.0
-date: 2026-12-30
+version: 0.5.0
+date: 2027-01-01
 author: Khánh Chi
 ---
 
@@ -546,7 +546,7 @@ Trigger: Artisan chọn Thêm sản phẩm.
 | 3 | Artisan | Artisan nhập tên, mô tả, tải nhiều ảnh và chọn phân loại (phân loại chỉ bắt buộc khi cho hiển thị). | Ảnh hiển thị trong form. |
 | 4 | Artisan | Artisan nhập giá, số lượng còn bán, cân nặng và kích thước đóng gói (nếu loại Có sẵn). | Thông tin sẵn sàng để lưu. |
 | 5 | Artisan | Artisan chọn Lưu nháp. | Backend kiểm tra dữ liệu tối thiểu và lưu sản phẩm ở trạng thái Nháp. |
-| 6 | Artisan | Artisan chọn Cho hiển thị. | Backend kiểm tra đủ thông tin và chuyển sản phẩm sang Hiển thị. |
+| 6 | Artisan | Artisan chọn Cho hiển thị. | Backend kiểm tra đủ thông tin, phương thức giao (loại Có sẵn, BR-12) và chuyển sản phẩm sang Hiển thị. |
 | 7 | Frontend | Frontend cập nhật danh sách sản phẩm. | Sản phẩm hiện trạng thái Hiển thị; công khai ngay nếu gian hàng đã mở. |
 
 Outcome: Sản phẩm ở trạng thái Hiển thị.
@@ -590,7 +590,7 @@ Resume: Quay lại bước 3 hoặc 4 để bổ sung.
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
 | 1 | Artisan | Artisan sửa thông tin và chọn Lưu. | Backend kiểm tra theo ERR-UC09-01, ERR-UC09-02; sản phẩm Hiển thị mà thiếu thông tin thì báo ERR-UC09-03. |
-| 2 | Backend | Backend lưu thay đổi. | Thay đổi có hiệu lực ngay; đơn hàng đã tạo không đổi giá chụp lúc tạo (giỏ hàng luôn lấy lại giá và tồn hiện tại khi xem/checkout). |
+| 2 | Backend | Backend lưu thay đổi. Tồn kho đã đổi trong lúc sửa số lượng thì theo Alt-14. | Thay đổi có hiệu lực ngay; đơn hàng đã tạo không đổi giá chụp lúc tạo (giỏ hàng luôn lấy lại giá và tồn hiện tại khi xem/checkout). |
 
 Resume: Kết thúc.
 
@@ -610,7 +610,7 @@ Resume: Kết thúc.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Backend | Backend kiểm tra đủ thông tin và chuyển sản phẩm sang Hiển thị. | Sản phẩm công khai lại nếu gian hàng đã mở. Thiếu thông tin thì báo ERR-UC09-03. |
+| 1 | Backend | Backend kiểm tra đủ thông tin và chuyển sản phẩm sang Hiển thị. | Sản phẩm công khai lại nếu gian hàng đã mở. Thiếu thông tin thì báo ERR-UC09-03; loại Có sẵn mà gian hàng chưa có phương thức giao thì báo ERR-UC09-08. |
 
 Resume: Kết thúc.
 
@@ -679,13 +679,23 @@ Resume: Kết thúc.
 
 ##### Alt-13 — ERR-UC09-08 — Chưa có phương thức giao
 
-- At step: Alt-11 bước 2 · Trigger: Đổi sản phẩm đang Hiển thị sang Có sẵn khi gian hàng chưa bật phương thức giao nào.
+- At step: 6, Alt-06 bước 1, Alt-11 bước 2 · Trigger: Cho hiển thị hoặc Hiển thị lại sản phẩm Có sẵn, hoặc đổi sản phẩm đang Hiển thị sang Có sẵn, khi gian hàng chưa bật phương thức giao nào.
 
 | Step | Actor / System | Action | Result |
 |---|---|---|---|
-| 1 | Backend | Backend từ chối đổi loại. | Hiển thị ERR-UC09-08 kèm link tới Phương thức giao (UC-07); sản phẩm giữ loại cũ. |
+| 1 | Backend | Backend từ chối thao tác. | Hiển thị ERR-UC09-08 kèm link tới Phương thức giao (UC-07); sản phẩm giữ loại và trạng thái cũ. |
 
 Resume: Kết thúc.
+
+##### Alt-14 — ERR-SYS-09 — Tồn kho vừa thay đổi
+
+- At step: Alt-04 bước 1 · Trigger: Artisan sửa số lượng còn bán, nhưng tồn kho đã khác số lúc mở form (có khách mua hoặc đơn bị hủy).
+
+| Step | Actor / System | Action | Result |
+|---|---|---|---|
+| 1 | Backend | Backend từ chối lưu và trả số lượng hiện tại. | Hiển thị ERR-SYS-09; ô Số lượng hiện số mới, các trường khác giữ nguyên dữ liệu đã nhập. |
+
+Resume: Quay lại Alt-04 bước 1.
 
 #### Data Fields
 
@@ -713,7 +723,8 @@ Resume: Kết thúc.
 | ERR-UC09-05 | Không có quyền | "Bạn không có quyền thực hiện thao tác này." | Trang lỗi | Alt-09 |
 | ERR-UC09-06 | Chưa có phân loại nào đang Hiển thị | "Chưa có phân loại để chọn. Bạn vẫn lưu nháp được; vui lòng liên hệ BQL để thêm phân loại." | Inline | Alt-10 |
 | ERR-UC09-07 | Đổi sản phẩm Có sẵn đã từng Hiển thị sang Chỉ nhận đặt riêng | "Sản phẩm có sẵn đã từng hiển thị không đổi sang chỉ nhận đặt riêng được. Hãy ẩn sản phẩm này và tạo sản phẩm mới." | Toast | Alt-12 |
-| ERR-UC09-08 | Đổi sang Có sẵn khi gian hàng chưa có phương thức giao nào | "Gian hàng cần ít nhất một phương thức giao để bán sản phẩm có sẵn. Vui lòng bật ở mục Phương thức giao." | Inline | Alt-13 |
+| ERR-UC09-08 | Đổi sang Có sẵn, Cho hiển thị hoặc Hiển thị lại sản phẩm Có sẵn khi gian hàng chưa có phương thức giao nào | "Gian hàng cần ít nhất một phương thức giao để bán sản phẩm có sẵn. Vui lòng bật ở mục Phương thức giao." | Inline | Alt-13 |
+| ERR-SYS-09 | Tồn kho đã đổi trong lúc Artisan sửa số lượng | "Dữ liệu vừa được thay đổi bởi thao tác khác. Vui lòng tải lại và thử lại." | Inline | Alt-14 |
 
 #### Business Rules
 
@@ -728,8 +739,12 @@ Resume: Kết thúc.
 | BR-7 | Sản phẩm có số lượng 0 vẫn Hiển thị, ghi "Hết hàng" và không thêm được vào giỏ. | Nhóm đề xuất |
 | BR-8 | Artisan chỉ quản lý sản phẩm của xưởng mình. | Overview mục 1 |
 | BR-9 | Ảnh được backend thu nhỏ để danh sách không tải ảnh gốc. | Đề bài §4.4 |
-| BR-10 | Đổi loại: sản phẩm Nháp đổi hai chiều tự do; sản phẩm đã từng Hiển thị (đang Hiển thị hoặc Ẩn) chỉ đổi được từ Chỉ nhận đặt riêng sang Có sẵn. Đổi sang Có sẵn cần đủ giá, số lượng (và cân nặng, kích thước nếu bật GHN) và gian hàng còn ít nhất một phương thức giao (UC-07 BR-6). | Chốt 2026-11-18 |
+| BR-10 | Đổi loại: sản phẩm Nháp đổi hai chiều tự do; sản phẩm đã từng Hiển thị (đang Hiển thị hoặc Ẩn) chỉ đổi được từ Chỉ nhận đặt riêng sang Có sẵn. Đổi sang Có sẵn cần đủ giá, số lượng (và cân nặng, kích thước nếu bật GHN) và gian hàng còn ít nhất một phương thức giao (UC-07 BR-6); sản phẩm Nháp hoặc Ẩn được kiểm điều kiện này khi Cho hiển thị hoặc Hiển thị lại. | Chốt 2026-11-18 |
 | BR-11 | Sản phẩm Chỉ nhận đặt riêng không có giá, số lượng, cân nặng, kích thước và không thêm được vào giỏ. Buyer chỉ gửi được yêu cầu báo giá gắn sản phẩm này, riêng xưởng của sản phẩm (UC-11, UC-18). | Chốt 2026-11-18 |
+| BR-12 | Cho hiển thị hoặc Hiển thị lại sản phẩm Có sẵn cần gian hàng có ít nhất một phương thức giao đang bật: Nhận tại xưởng hoặc Xưởng tự giao (UC-07 BR-6). | Chốt 2027-01-01 |
+| BR-13 | Sửa số lượng chỉ được lưu khi tồn kho còn bằng số lúc mở form; khác thì báo ERR-SYS-09 và hiện số mới. Không sửa số lượng thì giữ nguyên số trong kho. | Chốt 2027-01-01 |
+| BR-14 | Danh sách sản phẩm của xưởng: 20 sản phẩm mỗi trang, mới tạo trước; lọc theo trạng thái; tìm theo tên, không phân biệt hoa thường và dấu. | Chốt 2027-01-01 |
+| BR-15 | Đổi tên sản phẩm đã từng Hiển thị thì giữ link cũ. Sản phẩm chưa từng Hiển thị thì link đổi theo tên mới. | Chốt 2027-01-01 |
 
 #### Acceptance Criteria
 
@@ -755,6 +770,11 @@ Resume: Kết thúc.
 | UC-09-AC-18 | Sản phẩm Có sẵn đã từng Hiển thị | Đổi sang Chỉ nhận đặt riêng | Hiển thị ERR-UC09-07; loại không đổi. Sản phẩm Nháp thì đổi được hai chiều | Alt-12, BR-10 |
 | UC-09-AC-19 | Gian hàng chưa bật phương thức giao nào, sản phẩm đặt riêng đang Hiển thị | Đổi sang Có sẵn | Hiển thị ERR-UC09-08; sản phẩm giữ loại cũ | Alt-13, BR-10 |
 | UC-09-AC-20 | Sản phẩm Chỉ nhận đặt riêng đang Hiển thị | Guest mở sản phẩm | Không có Thêm vào giỏ; gửi được yêu cầu báo giá kèm sản phẩm này, riêng xưởng của sản phẩm | BR-11 |
+| UC-09-AC-21 | Gian hàng chưa bật phương thức giao nào, sản phẩm Có sẵn đủ thông tin đang Nháp hoặc Ẩn | Chọn Cho hiển thị hoặc Hiển thị lại | Hiển thị ERR-UC09-08; sản phẩm giữ trạng thái cũ | Alt-13, BR-12 |
+| UC-09-AC-22 | Form sửa mở lúc còn 10, sau đó khách mua 2 | Sửa số lượng thành 15 rồi Lưu | Hiển thị ERR-SYS-09; ô Số lượng hiện 8; không lưu gì | Alt-14, BR-13 |
+| UC-09-AC-23 | Form sửa mở lúc còn 10, sau đó khách mua 2 | Chỉ đổi mô tả rồi Lưu | Lưu thành công; số lượng vẫn là 8 | Alt-04, BR-13 |
+| UC-09-AC-24 | Xưởng có hơn 20 sản phẩm đủ các trạng thái | Mở danh sách, lọc theo trạng thái, tìm tên không dấu | 20 sản phẩm mỗi trang, mới tạo trước; kết quả đúng bộ lọc và chỉ của xưởng mình | BR-14, BR-8 |
+| UC-09-AC-25 | Một sản phẩm đã từng Hiển thị và một sản phẩm Nháp chưa từng Hiển thị | Đổi tên cả hai | Sản phẩm đầu giữ link cũ; sản phẩm Nháp có link theo tên mới | BR-15 |
 
 ### UC-10 — Xem danh sách, tìm kiếm, lọc sản phẩm
 

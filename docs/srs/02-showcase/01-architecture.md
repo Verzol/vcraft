@@ -61,11 +61,24 @@ Phân trang xưởng công khai. Lọc phân loại từ sản phẩm Hiển th�
 
 ## UC-09 — Quản lý sản phẩm
 
-`POST /seller/products` · `PATCH, DELETE /seller/products/{id}`
+`GET, POST /seller/products` · `GET, PATCH, DELETE /seller/products/{id}` (body và dữ liệu trả về: [api.md](../../design/api.md) mục 2.3)
 
 Kiểm tra chủ xưởng và trạng thái sản phẩm. Chỉ xóa nháp chưa có lô. Tồn theo sản phẩm, đối chiếu UC-31 trước khi cập nhật đồng thời.
 
-**Dữ liệu liên quan** `products`, `categories`, `assets`, `lots`.
+| Rule | Action |
+|---|---|
+| BR-8, Alt-09 | Xưởng luôn tìm theo `owner_id` của phiên. `@RequireSeller()` chặn trước tài khoản chưa có quyền bán (`ERR-UC04-03` / `ERR-UC04-04`). Sản phẩm của xưởng khác hoặc không tồn tại đều trả `ERR-UC09-05` |
+| BR-6, Alt-03 | Kiểm đủ thông tin ở mọi lần lưu mà kết quả là `PUBLISHED`. Phân loại đang Ẩn tính là thiếu. Kiểm thông tin trước, phương thức giao sau |
+| BR-10, BR-12, Alt-13 | Chỉ tính `PICKUP` và `SHOP_DELIVERY` như UC-07 BR-6. Kiểm khi sản phẩm chuyển thành Có sẵn và Hiển thị. UC-07 và UC-09 cùng khóa dòng `shops` nên không thể vừa tắt hết phương thức giao vừa cho hiển thị |
+| BR-13, Alt-14 | `PATCH` khóa dòng `products` (`FOR UPDATE`, cùng khóa với checkout UC-31). Gửi `availableQty` thì kèm `expectedAvailableQty` là số lúc mở form; lệch trả `ERR-SYS-09` với `details.availableQty`. Form chỉ gửi `availableQty` khi Artisan sửa ô này |
+| BR-5 | `DELETE` khóa dòng `products` rồi kiểm lô, nên lô tạo cùng lúc không bị mất sản phẩm |
+| BR-14 | So tên bằng `f_unaccent(lower(name))` như UC-08 BR-8. Frontend giữ từ khóa, trạng thái và số trang trên URL (`/seller/products?q=&status=&page=`) |
+| BR-15 | Slug tạo từ tên, trùng thì thêm `-2`, `-3`… Cấp slug tuần tự bằng advisory lock |
+| Số lượng khi lưu nháp | `available_qty` không nhận `NULL`: bản nháp để trống số lượng được lưu là 0 |
+| Alt-02 | Ảnh tải trước bằng `POST /assets/upload` với `ownerKind=PRODUCT`, không nhận `ownerId`; chỉ gắn vào sản phẩm khi lưu |
+| Gỡ ảnh, xóa sản phẩm Nháp | Chỉ đặt `assets.owner_id = NULL`, không xóa tệp. Job `assets.delete-orphans` dọn sau 24 giờ và giữ ảnh còn trong bản chụp đơn hàng hoặc yêu cầu báo giá |
+
+**Dữ liệu liên quan** `products`, `categories`, `assets`, `lots`, `shops`, `delivery_options`.
 
 ## UC-10 — Xem danh sách, tìm kiếm, lọc sản phẩm
 
@@ -93,7 +106,7 @@ Tham số `id` sai định dạng UUID trả [`422 ERR-SYS-07`](../../design/api
 
 Ba thao tác quản trị yêu cầu Trưởng BQL hoặc quyền Kiểm duyệt & Danh mục. Sai quyền trả ERR-UC12-03. Danh sách quản trị phân trang, gồm cả phân loại đã ẩn và số sản phẩm đang hiển thị (`productCount`).
 
-Phân loại mới mặc định hiển thị. Khi thêm hoặc đổi tên, chỉ mục duy nhất trên `LOWER(name)` bảo đảm không trùng tên kể cả khi có hai yêu cầu đồng thời (ERR-UC12-01). Admin có thể đổi thứ tự, ẩn và hiện lại, không xóa. Khi ẩn, backend kiểm tra không còn sản phẩm `PUBLISHED` trong chính câu lệnh cập nhật, không dựa vào số đếm trên giao diện (ERR-UC12-02). Các liên kết lịch sử được giữ nguyên. Xem [hợp đồng API](../../design/api.md) mục 2.3.
+Phân loại mới mặc định hiển thị. Khi thêm hoặc đổi tên, chỉ mục duy nhất trên `LOWER(name)` bảo đảm không trùng tên kể cả khi có hai yêu cầu đồng thời (ERR-UC12-01). Admin có thể đổi thứ tự, ẩn và hiện lại, không xóa. Khi ẩn, backend kiểm tra không còn sản phẩm `PUBLISHED` trong chính câu lệnh cập nhật, sau khi khóa dòng `categories`, nên sản phẩm đang được cho hiển thị cùng lúc (UC-09) cũng được tính; không dựa vào số đếm trên giao diện (ERR-UC12-02). Các liên kết lịch sử được giữ nguyên. Xem [hợp đồng API](../../design/api.md) mục 2.3.
 
 **Dữ liệu liên quan** `categories`, `products`, `lots`, `rfqs`.
 

@@ -243,6 +243,26 @@ describe('UC-15 lot step uploads', () => {
     expect(storage.putObject).not.toHaveBeenCalled();
   });
 
+  it('UC-09: a product image must be an image and cannot name its product', async () => {
+    const photo = await image();
+    const product = { ...dto, ownerKind: 'PRODUCT' as const };
+    for (const [file, body] of [
+      [photo, { ...product, ownerId: 'someone-elses-product' }],
+      [{ ...photo, mimetype: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, product],
+      [{ ...photo, size: 10 * 1024 * 1024 + 1 }, product],
+    ] as const) {
+      await expect(service.uploadAsset(file, body, actor)).rejects.toMatchObject({
+        code: 'ERR-UC09-02',
+        status: 422,
+      });
+    }
+    expect(storage.putObject).not.toHaveBeenCalled();
+    await expect(service.uploadAsset(photo, product, actor)).resolves.toMatchObject({
+      ownerKind: 'PRODUCT',
+      ownerId: null,
+    });
+  });
+
   it('rejects documents, mismatched bytes, malformed and oversized images before writing', async () => {
     const photo = await image();
     for (const change of [

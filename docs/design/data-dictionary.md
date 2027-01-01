@@ -234,11 +234,11 @@ Mỗi lần gửi, gửi lại và mỗi quyết định thêm một dòng. Khô
 | `shop_id` | `shopId` | `UUID` | NOT NULL (FK → `shops`) | Khóa ngoại xưởng | Public |
 | `category_id` | `categoryId` | `UUID` | NULL (FK → `categories`) | Nullable khi `DRAFT`; bắt buộc khi `PUBLISHED` | Public |
 | `name` | `name` | `VARCHAR(150)` | NOT NULL | 1–150 ký tự; đánh index unaccent/trigram cho tìm kiếm UC-10 | Public |
-| `slug` | `slug` | `VARCHAR(180)` | NOT NULL, UNIQUE | URL dễ đọc (UC-11 BR-6) | Public |
+| `slug` | `slug` | `VARCHAR(180)` | NOT NULL, UNIQUE | URL dễ đọc (UC-11 BR-6); không đổi khi `ever_published = true` (UC-09 BR-15) | Public |
 | `description` | `description` | `VARCHAR(2000)` | NULL | Bắt buộc khi `PUBLISHED` | Public |
 | `kind` | `kind` | `ProductKind` | NOT NULL | `READY` (có sẵn) hoặc `CUSTOM_ONLY` (chỉ đặt riêng) | Public |
 | `price` | `price` | `BIGINT` | NULL | Bắt buộc `> 0` khi `kind = 'READY'` & `PUBLISHED`; NULL khi `CUSTOM_ONLY` | Public |
-| `available_qty` | `availableQty` | `INT` | NOT NULL, `0` | `>= 0`; khóa `FOR UPDATE` theo thứ tự `id` khi checkout (UC-31) | Public |
+| `available_qty` | `availableQty` | `INT` | NOT NULL, `0` | `>= 0`; khóa `FOR UPDATE` theo thứ tự `id` khi checkout (UC-31) và khi xưởng sửa (UC-09 BR-13). Nháp để trống lưu là `0` | Public |
 | `visibility` | `visibility` | `ProductVisibility` | NOT NULL, `'DRAFT'` | `DRAFT → PUBLISHED ↔ HIDDEN` | Public (chỉ `PUBLISHED`), Owner |
 | `ever_published` | `everPublished` | `BOOLEAN` | NOT NULL, `false` | `true` thì cấm đổi `READY → CUSTOM_ONLY` (`ERR-UC09-07`) và cấm xóa cứng | Owner |
 | `weight_gram` | `weightGram` | `INT` | NULL | `> 0`; bắt buộc khi xưởng bật `GHN` (mức Should) | Owner, Checkout |
@@ -516,7 +516,7 @@ Các trường bổ sung trong [API nhóm 04](api.md#25-nhóm-04-quotation-uc-18
 | `size` | `size` | `INT` | NOT NULL | `1..10_485_760` bytes (≤ 10 MB) | Theo chủ thể |
 | `owner_kind` | `ownerKind` | `VARCHAR(40)` | NOT NULL | `APPLICATION`, `SHOP`, `CERTIFICATE`, `PRODUCT`, `RFQ`, `LOT_STEP`, `ARTICLE` | Theo chủ thể |
 | `owner_id` | `ownerId` | `UUID` | NULL | Nullable tạm cho upload chưa gắn chủ thể hoặc ảnh bị gỡ khỏi chủ thể (kể cả ảnh sản phẩm UC-09). Job `assets.delete-orphans` (`daily-0200`) xóa bản ghi `owner_id IS NULL` có `created_at` cũ hơn 24 giờ; riêng `PRODUCT` còn `object_key` hoặc `thumbnail_key` trong `order_lines.product_snapshot` hoặc `rfqs.sample_product_snapshot` thì được giữ | Theo chủ thể |
-| `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE`. `SHOP`: `AVATAR` (0–1), `GALLERY` (0–10); `CERTIFICATE`: `GALLERY` (1–3) (UC-07) | Theo chủ thể |
+| `purpose` | `purpose` | `VARCHAR(40)` | NOT NULL | `PROOF`, `AVATAR`, `GALLERY`, `COVER`, `INLINE`, `ATTACHMENT`, `SAMPLE`. `SHOP`: `AVATAR` (0–1), `GALLERY` (0–10); `CERTIFICATE`: `GALLERY` (1–3) (UC-07); `PRODUCT`: `GALLERY` (0–10) (UC-09) | Theo chủ thể |
 | `position` | `position` | `SMALLINT` | NOT NULL, `0` | Thứ tự hiển thị | Theo chủ thể |
 | `uploaded_by` | — | `UUID` | NULL (FK → `accounts`, `ON DELETE SET NULL`) | Người tải lên; tệp riêng tư chưa gắn `owner_id` chỉ người này đọc được | `Internal` |
 | `created_at` | `createdAt` | `TIMESTAMPTZ` | NOT NULL, `NOW()` | Mốc tính hạn 24 giờ cho job `assets.delete-orphans`: chỉ xóa khi `owner_id IS NULL` và `created_at` cũ hơn 24 giờ tính tới lúc chạy (đúng 24 giờ hoặc mới hơn thì giữ) | `Internal` |

@@ -20,13 +20,17 @@ function setup() {
     create: jest.fn().mockResolvedValue(category),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
+  const $queryRaw = jest.fn().mockResolvedValue([{ id }]);
+  const tx = { category: categories, $queryRaw };
   const prisma = {
     category: categories,
-    $transaction: jest.fn((operation: (tx: { category: typeof categories }) => unknown) =>
-      operation({ category: categories }),
-    ),
+    $transaction: jest.fn((operation: (client: typeof tx) => unknown) => operation(tx)),
   };
-  return { categories, service: new CategoriesService(prisma as unknown as PrismaService) };
+  return {
+    categories,
+    $queryRaw,
+    service: new CategoriesService(prisma as unknown as PrismaService),
+  };
 }
 
 describe('UC-12 categories', () => {
@@ -128,6 +132,16 @@ describe('UC-12 categories', () => {
       where: { id, products: { none: { visibility: 'PUBLISHED' } } },
       data: { status: 'HIDDEN' },
     });
+  });
+
+  it('locks the category before the conditional hide, so a product being published is seen (BR-3)', async () => {
+    const { service, categories, $queryRaw } = setup();
+    await service.update(id, { status: 'HIDDEN' });
+    expect($queryRaw.mock.calls[0][0].join('?')).toContain('FOR NO KEY UPDATE');
+    expect($queryRaw.mock.calls[0][1]).toBe(id);
+    expect($queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      categories.updateMany.mock.invocationCallOrder[0],
+    );
   });
 
   it('returns ERR-UC12-02 on a blocked hide, without updating other fields (AC-05)', async () => {

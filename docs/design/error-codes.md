@@ -100,7 +100,7 @@
 | `ERR-UC09-05` | 403 | Không có quyền | "Bạn không có quyền thực hiện thao tác này." | Trang lỗi |
 | `ERR-UC09-06` | 422 | Chưa có phân loại nào đang Hiển thị | "Chưa có phân loại để chọn. Bạn vẫn lưu nháp được; vui lòng liên hệ BQL để thêm phân loại." | Inline |
 | `ERR-UC09-07` | 409 | Đổi sản phẩm Có sẵn đã từng Hiển thị sang Chỉ nhận đặt riêng | "Sản phẩm có sẵn đã từng hiển thị không đổi sang chỉ nhận đặt riêng được. Hãy ẩn sản phẩm này và tạo sản phẩm mới." | Toast |
-| `ERR-UC09-08` | 422 | Đổi sang Có sẵn khi gian hàng chưa có phương thức giao nào | "Gian hàng cần ít nhất một phương thức giao để bán sản phẩm có sẵn. Vui lòng bật ở mục Phương thức giao." | Inline |
+| `ERR-UC09-08` | 422 | Đổi sang Có sẵn, Cho hiển thị hoặc Hiển thị lại sản phẩm Có sẵn khi gian hàng chưa có phương thức giao nào | "Gian hàng cần ít nhất một phương thức giao để bán sản phẩm có sẵn. Vui lòng bật ở mục Phương thức giao." | Inline |
 | `ERR-UC10-01` | 500 | Không tải được kết quả | "Không tải được kết quả. Vui lòng thử lại." | Inline |
 | `ERR-UC10-02` | 422 | Giá từ lớn hơn giá đến | "Giá từ phải nhỏ hơn hoặc bằng giá đến." | Inline |
 | `ERR-UC11-01` | 404 | Sản phẩm không khả dụng | "Sản phẩm này không còn khả dụng." | Trang lỗi |

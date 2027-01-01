@@ -76,6 +76,7 @@ describe('SellerShopService (UC-07)', () => {
     product: Table;
     asset: Table;
     account: Table;
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
   let outbox: { emit: jest.Mock };
@@ -117,6 +118,7 @@ describe('SellerShopService (UC-07)', () => {
       account: {
         findMany: jest.fn().mockResolvedValue([{ id: 'super-1' }, { id: 'mod-1' }]),
       },
+      $queryRaw: jest.fn(),
       $transaction: jest.fn(),
     };
     db.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(db));

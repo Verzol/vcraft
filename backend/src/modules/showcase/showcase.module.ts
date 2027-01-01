@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { AssetsModule } from '../assets/assets.module';
 import { AdminCategoriesController, CategoriesController } from './categories.controller';
 import { CategoriesService } from './categories.service';
+import { SellerProductsController } from './seller-products.controller';
+import { SellerProductsService } from './seller-products.service';
 import { SellerShopController } from './seller-shop.controller';
 import { SellerShopService } from './seller-shop.service';
 import { ShopsController } from './shops.controller';
@@ -19,8 +21,9 @@ import { ShopsService } from './shops.service';
     CategoriesController,
     AdminCategoriesController,
     SellerShopController,
+    SellerProductsController,
     ShopsController,
   ],
-  providers: [CategoriesService, SellerShopService, ShopsService],
+  providers: [CategoriesService, SellerShopService, SellerProductsService, ShopsService],
 })
 export class ShowcaseModule {}
